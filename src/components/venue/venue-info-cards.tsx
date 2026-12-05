@@ -60,7 +60,7 @@ export function VenueInfoCards({ venue }: VenueInfoCardsProps) {
           <p className="text-muted mt-0.5 text-[12px]">
             {location.source === 'gps'
               ? 'Dari lokasi kamu saat ini'
-              : `Patokan ${SEMARANG_CENTER.label}`}
+              : `Dari pusat kota (${SEMARANG_CENTER.label})`}
           </p>
         </div>
 

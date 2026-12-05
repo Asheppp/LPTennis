@@ -202,7 +202,9 @@ export function AdminDashboardShell({ user }: { user: PublicUser }) {
           {kpis.map(([label, value]) => (
             <Card key={label} size="sm" className="p-4">
               <p className="text-muted text-[13px] font-medium">{label}</p>
-              <p className="font-display text-ink mt-1 text-[26px] font-extrabold">{now ? value : '–'}</p>
+              <p className="font-display text-ink mt-1 text-[26px] font-extrabold">
+                {now ? value : '–'}
+              </p>
             </Card>
           ))}
         </div>
@@ -210,12 +212,14 @@ export function AdminDashboardShell({ user }: { user: PublicUser }) {
         <div className="mt-6">
           {activeTab === 'venue' ? (
             <Card className="p-4 sm:p-6">
-              <h2 className="font-display text-ink text-[20px] font-bold">Venue &amp; verifikasi</h2>
+              <h2 className="font-display text-ink text-[20px] font-bold">
+                Venue &amp; verifikasi
+              </h2>
               <p className="text-muted text-[13px]">
                 Bisa booking butuh status mitra dan terverifikasi. Unggulan butuh bisa booking.
                 Mematikan satu syarat ikut mematikan turunannya.
               </p>
-              <div className="mt-4 overflow-x-auto">
+              <div className="relative mt-4 overflow-x-auto">
                 <table className="w-full min-w-[900px] text-left text-[14px]">
                   <thead>
                     <tr className="border-border text-muted border-b text-[12px] uppercase">
@@ -360,14 +364,11 @@ export function AdminDashboardShell({ user }: { user: PublicUser }) {
                     Urutan venue unggulan (hero beranda)
                   </h2>
                   <p className="text-muted text-[13px]">
-                    Tambah atau hapus unggulan lewat tab Venue. Urutan di sini langsung dipakai
-                    hero beranda.
+                    Tambah atau hapus unggulan lewat tab Venue. Urutan di sini langsung dipakai hero
+                    beranda.
                   </p>
                 </div>
-                <Link
-                  href="/"
-                  className="text-[14px] font-semibold text-blue-600 hover:underline"
-                >
+                <Link href="/" className="text-[14px] font-semibold text-blue-600 hover:underline">
                   Lihat beranda →
                 </Link>
               </div>
@@ -387,7 +388,9 @@ export function AdminDashboardShell({ user }: { user: PublicUser }) {
                           {index + 1}
                         </span>
                         <div>
-                          <p className="font-display text-ink text-[15px] font-bold">{venue.nama}</p>
+                          <p className="font-display text-ink text-[15px] font-bold">
+                            {venue.nama}
+                          </p>
                           <p className="text-muted text-[12px]">{venue.kecamatan}</p>
                         </div>
                       </div>
@@ -449,7 +452,9 @@ export function AdminDashboardShell({ user }: { user: PublicUser }) {
                     <li key={a.id} className="rounded-card-sm border-border bg-bg border p-4">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                          <p className="font-display text-ink text-[16px] font-bold">{a.namaVenue}</p>
+                          <p className="font-display text-ink text-[16px] font-bold">
+                            {a.namaVenue}
+                          </p>
                           <p className="text-muted text-[13px]">
                             {a.kecamatan} · {a.jumlahLapangan} lapangan · {a.alamat}
                           </p>
@@ -528,7 +533,7 @@ export function AdminDashboardShell({ user }: { user: PublicUser }) {
                     </select>
                   </div>
                 </div>
-                <div className="mt-4 max-h-[560px] overflow-auto">
+                <div className="relative mt-4 max-h-[560px] overflow-auto">
                   <table className="w-full min-w-[820px] text-left text-[14px]">
                     <thead className="bg-surface sticky top-0">
                       <tr className="border-border text-muted border-b text-[12px] uppercase">
@@ -549,7 +554,8 @@ export function AdminDashboardShell({ user }: { user: PublicUser }) {
                           </td>
                           <td className="text-ink py-2.5 pr-3">{venueNama}</td>
                           <td className="text-muted py-2.5 pr-3 whitespace-nowrap">
-                            {booking.tanggal} · {booking.slots.map((s) => formatJam(s.jam)).join(', ')}
+                            {booking.tanggal} ·{' '}
+                            {booking.slots.map((s) => formatJam(s.jam)).join(', ')}
                           </td>
                           <td className="text-ink py-2.5 pr-3">{booking.pemesanNama}</td>
                           <td className="text-muted py-2.5 pr-3">
@@ -592,7 +598,7 @@ export function AdminDashboardShell({ user }: { user: PublicUser }) {
                 <p className="text-muted text-[13px]">
                   Mitra mengajukan pencairan, admin menandai sudah ditransfer (simulasi).
                 </p>
-                <div className="mt-4 overflow-x-auto">
+                <div className="relative mt-4 overflow-x-auto">
                   <table className="w-full min-w-[720px] text-left text-[14px]">
                     <thead>
                       <tr className="border-border text-muted border-b text-[12px] uppercase">
@@ -613,7 +619,9 @@ export function AdminDashboardShell({ user }: { user: PublicUser }) {
                           </td>
                           <td className="text-ink py-2.5 pr-3">{formatRupiah(p.kotor)}</td>
                           <td className="text-muted py-2.5 pr-3">{formatRupiah(p.komisi)}</td>
-                          <td className="text-ink py-2.5 pr-3 font-bold">{formatRupiah(p.bersih)}</td>
+                          <td className="text-ink py-2.5 pr-3 font-bold">
+                            {formatRupiah(p.bersih)}
+                          </td>
                           <td className="py-2.5">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="text-ink text-[12px] font-semibold">
@@ -647,8 +655,8 @@ export function AdminDashboardShell({ user }: { user: PublicUser }) {
               <h2 className="font-display text-ink text-[20px] font-bold">Data demo</h2>
               <p className="text-muted mt-1 max-w-2xl text-[14px]">
                 Prototipe ini tidak memakai server atau database. Data venue, akun, dan booking
-                contoh dibuat dari kode; semua perubahan (booking baru, walk-in, blokir, edit
-                venue, pengajuan) disimpan di localStorage browser ini dengan awalan{' '}
+                contoh dibuat dari kode; semua perubahan (booking baru, walk-in, blokir, edit venue,
+                pengajuan) disimpan di localStorage browser ini dengan awalan{' '}
                 <code className="bg-bg rounded-xs px-1">lptennis:</code>. Reset mengembalikan
                 semuanya ke kondisi awal.
               </p>

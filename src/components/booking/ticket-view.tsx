@@ -24,7 +24,11 @@ export function TicketView({ kode }: { kode: string }) {
   }, [state, kode, now]);
 
   const qrPayload = view
-    ? JSON.stringify({ kode: view.booking.kode, venue: view.venueSlug, tanggal: view.booking.tanggal })
+    ? JSON.stringify({
+        kode: view.booking.kode,
+        venue: view.venueSlug,
+        tanggal: view.booking.tanggal,
+      })
     : '';
   const qrUrl = useQrDataUrl(qrPayload || 'LPTENNIS', 220);
 
@@ -62,7 +66,10 @@ export function TicketView({ kode }: { kode: string }) {
   const isPaid = status === 'lunas' || status === 'selesai';
   const dateLabel = formatWibDateLabel(booking.tanggal).fullLabel;
   const hoursText = view.hours.map((h) => formatJam(h)).join(', ');
-  const statusText = isPaid && !booking.checkedInAt ? 'Lunas · Siap main' : bookingStatusLabel(status, Boolean(booking.checkedInAt));
+  const statusText =
+    isPaid && !booking.checkedInAt
+      ? 'Lunas · Siap main'
+      : bookingStatusLabel(status, Boolean(booking.checkedInAt));
 
   return (
     <div className="mx-auto max-w-2xl">

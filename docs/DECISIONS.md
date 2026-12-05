@@ -57,3 +57,76 @@ Catatan keputusan teknis dan klarifikasi yang tidak tertulis rinci di `docs/PRD.
 - **Pemisahan data contoh & Semarang (`SEED_MODE`):**
   - `SEED_MODE=demo|semarang|all` (default `all` di development, `semarang` di production).
   - `npm run seed:semarang` menjalankan `prisma/seed-venues-semarang.ts` secara idempoten lewat `upsert` berdasarkan `slug`.
+
+## 2026-12-05 — Mode prototipe tanpa backend (branch `prototype-dummy`)
+
+Sesuai PRD §1.1 dan permintaan revisi: website berjalan tanpa database, server, atau layanan luar.
+`main` tidak diubah; semua perubahan ada di branch `prototype-dummy`.
+
+### Yang dihapus
+
+- **Prisma** (`@prisma/client`, `prisma`, folder `prisma/`, `src/lib/prisma.ts`, skrip `prisma:*`
+  dan `seed:*`) beserta `tsx` yang hanya dipakai untuk seed. `zod` juga dihapus karena validasi
+  sekarang ada di fungsi store.
+- **Auth.js** (`next-auth`, `src/lib/auth.ts`, `api-auth.ts`, `password.ts`, provider sesi,
+  `types/next-auth.d.ts`) diganti sesi demo di localStorage (`src/lib/store/auth.ts`).
+- **Semua API route** (`src/app/api/**`: auth, bookings, cron pelepas kunci, webhook pembayaran,
+  mitra, admin, slot venue). Static export tidak mendukung route handler yang membaca request.
+- **PaymentProvider** (mock & Xendit) dan **Notifier** (console) diganti simulasi di halaman
+  pembayaran dan notifikasi toast.
+- **Environment variable**: tidak ada yang dipakai lagi, jadi `.env.example` dihapus. File `.env`
+  lokal (di-gitignore) tidak disentuh dan tidak dibaca.
+- **Tes yang butuh database**: `booking-constraint`, `booking-flow`, `mitra`, `admin`,
+  `venue-queries`, `semarang-import` (Vitest) serta `admin`, `mitra-walkin`, `booking-concurrency`,
+  `semarang-venues` (Playwright). Penggantinya: `store-*.test.ts` dan `e2e/demo-flow.spec.ts`.
+
+### Lapisan data
+
+- `src/data/` berisi data statis: 19 venue dari `venues-semarang.json` (8 venue prioritas 1 bisa
+  booking dan terverifikasi, 5 di antaranya unggulan), fasilitas, 4 akun demo (password
+  `demo123`), dan generator ±40 booking contoh untuk 7 hari ke depan.
+- Field yang kosong di JSON (harga, lapangan, parkir, fasilitas, add-on) diisi deterministik dari
+  hash slug: off-peak Rp 80–150 rb, prime time Rp 120–250 rb, lapangan indoor +Rp 20 rb.
+- `src/lib/store/` adalah satu-satunya pintu data. Perubahan pengguna disimpan per kunci
+  `lptennis:*` (`venue-overrides`, `venues-baru`, `bookings`, `booking-updates`, `slot-blocks`,
+  `users`, `session`, `pengajuan-venue`, `payout-updates`, `banner-prototipe-ditutup`), dibaca
+  dengan `useSyncExternalStore`, dan disinkronkan antar tab lewat event `storage`.
+- Booking contoh dibuat ulang dari tanggal hari ini setiap kali dibuka, jadi perubahannya
+  (check-in, refund, reschedule) disimpan terpisah di `booking-updates` berdasarkan kode.
+
+### Keputusan interpretasi
+
+1. **Isi slot ±30% berlaku untuk semua slot** yang tidak ditempati booking/blokir, bukan hanya
+   tanggal tanpa data. Booking contoh (±40 untuk 8 venue × 7 hari) terlalu jarang untuk membuat
+   jadwal terlihat realistis. Hash `slug|lapangan|tanggal|jam`, jadi hasilnya selalu sama. Di
+   papan mitra, slot ini tampil sebagai "Terisi (contoh, di luar aplikasi)".
+2. **QR memakai library `qrcode`** yang sudah terpasang (bukan `qrcode.react`), dibuat di browser.
+3. **Rute dengan kode dinamis memakai query string**: `/pembayaran?kode=…` dan `/tiket?kode=…`,
+   karena kode booking baru ada setelah build. `useSearchParams` dibungkus `Suspense`.
+4. **Venue baru hasil pengajuan** dibuat di browser sehingga tidak punya halaman statis. Statusnya
+   `draf` (hanya terlihat di admin) sampai admin menekan "Terbitkan"; setelah itu tampil di
+   `/venue/baru?slug=…`. Semua tautan venue dibuat lewat `venueHref()`.
+5. **Menyetujui pengajuan membuat akun mitra** dengan email pengaju dan password `demo123`,
+   supaya alur pengajuan → kelola venue bisa dicoba sampai habis.
+6. **Tanggal dan jam hanya dihitung di browser** (`useClientNow()` bernilai `null` saat build dan
+   hydration). HTML statis membawa info venue tanpa jadwal; jadwal muncul setelah halaman terbuka.
+   Ini mencegah jadwal tanggal build tersimpan di HTML dan mencegah hydration mismatch.
+7. **Kunci 15 menit tanpa job terjadwal**: booking `menunggu_bayar` yang lewat `dikunciSampai`
+   langsung dianggap `batal` saat dibaca (`getEffectiveStatus`), jadi slotnya otomatis lepas.
+8. **Aturan 24 jam** memakai `venue.batasRescheduleJam` (default 24). Batal ≥ 24 jam sebelum main
+   dapat refund penuh (simulasi); kurang dari itu tetap bisa batal tanpa refund, sesuai kebijakan
+   refund contoh. Reschedule harus dengan jumlah jam yang sama; selisih harga hanya dicatat.
+9. **Check-in hanya untuk booking lunas di hari main.** Kode bisa diketik atau berupa isi JSON QR
+   e-tiket.
+10. **Pencairan dihitung per minggu** (Senin–Minggu) dari booking online yang lunas dikurangi
+    komisi venue. Walk-in tunai tidak masuk karena dibayar langsung di venue. Status: belum
+    diajukan → diproses (mitra) → dicairkan (admin).
+11. **Foto dari mitra** diperkecil di browser (maks. lebar 1280 px, JPEG) dan disimpan sebagai data
+    URL, dengan batas ±600 KB per foto supaya muat di localStorage.
+12. **Banner prototipe** disembunyikan oleh skrip kecil di `<head>` sebelum halaman tampil bila
+    sudah ditutup, supaya tidak berkedip dan tidak menggeser tata letak (CLS).
+13. **Geolokasi**: tanpa izin lokasi, jarak dihitung dari Simpang Lima dengan label "dari pusat
+    kota".
+14. **`trailingSlash: true`** pada static export supaya setiap halaman menjadi `…/index.html` yang
+    bisa disajikan hosting statis apa pun. `npm start` menjalankan `scripts/serve-out.mjs`, server
+    statis kecil tanpa dependensi, karena `next start` tidak berlaku untuk static export.

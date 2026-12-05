@@ -40,14 +40,17 @@ describe('geo & pricing utilities', () => {
   });
 
   it('mengurai dan menyimpan filter & urutan pencarian di query string URL', () => {
-    const parsed = parseVenueSearchParams({
-      area: 'Banyumanik',
-      jam: '19',
-      permukaan: 'hard_court',
-      tipe: 'indoor',
-      fasilitas: 'parkir-mobil,shower',
-      urut: 'harga_terendah',
-    }, '2026-12-05');
+    const parsed = parseVenueSearchParams(
+      {
+        area: 'Banyumanik',
+        jam: '19',
+        permukaan: 'hard_court',
+        tipe: 'indoor',
+        fasilitas: 'parkir-mobil,shower',
+        urut: 'harga_terendah',
+      },
+      '2026-12-05',
+    );
 
     expect(parsed.area).toBe('Banyumanik');
     expect(parsed.jam).toBe(19);

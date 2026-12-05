@@ -31,7 +31,13 @@ function ScheduleSkeleton() {
 }
 
 /** Membaca `?tanggal=&jam=` dari URL untuk preseleksi jadwal. */
-function BookingSectionWithQuery({ venue, todayStr }: { venue: VenueDetailData; todayStr: string }) {
+function BookingSectionWithQuery({
+  venue,
+  todayStr,
+}: {
+  venue: VenueDetailData;
+  todayStr: string;
+}) {
   const searchParams = useSearchParams();
   const initialDate = searchParams.get('tanggal') ?? undefined;
   const parsedHour = Number.parseInt(searchParams.get('jam') ?? '', 10);

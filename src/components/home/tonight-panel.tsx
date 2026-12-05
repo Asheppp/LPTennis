@@ -77,6 +77,9 @@ export function TonightPanel({ todayStr, venues }: TonightPanelProps) {
                       <span className="text-muted-dark inline-flex shrink-0 items-center gap-1 text-[12px]">
                         <MapPinIcon className="h-3.5 w-3.5 text-sky-300" />
                         {formatDistanceKm(venue.liveDistanceKm)}
+                        {source !== 'gps' ? (
+                          <span className="sr-only"> dari pusat kota</span>
+                        ) : null}
                       </span>
                     </div>
                     <p className="text-muted-dark mt-0.5 text-[13px]">

@@ -48,7 +48,7 @@ export function MobileScheduleBar({
     >
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-muted text-[12px] font-medium">Mulai dari</p>
+          <p className="text-muted text-[12px] font-medium">Mulai dari · data contoh</p>
           <p className="font-display text-ink text-[17px] font-extrabold">
             {formatRupiah(startingPrice)}
             <span className="text-muted font-sans text-[12px] font-normal"> / jam</span>

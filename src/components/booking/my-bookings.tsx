@@ -117,7 +117,8 @@ export function MyBookings({ user }: { user: PublicUser }) {
 function statusChipClass(view: BookingView): string {
   if (view.status === 'batal') return 'bg-danger-bg text-danger';
   if (view.status === 'lunas') return 'bg-sky-100 text-navy-900';
-  if (view.status === 'menunggu_bayar' || view.status === 'dikunci') return 'bg-slot-prime text-ink';
+  if (view.status === 'menunggu_bayar' || view.status === 'dikunci')
+    return 'bg-slot-prime text-ink';
   return 'bg-bg text-muted';
 }
 
@@ -367,7 +368,9 @@ function ReschedulePanel({
 
       <div className="mt-4 flex flex-wrap gap-2">
         <Button type="button" variant="primary" disabled={hours.length !== needed} onClick={submit}>
-          {hours.length === needed ? 'Simpan jadwal baru' : `Pilih ${needed - hours.length} jam lagi`}
+          {hours.length === needed
+            ? 'Simpan jadwal baru'
+            : `Pilih ${needed - hours.length} jam lagi`}
         </Button>
         <Button type="button" variant="secondary" onClick={onDone}>
           Batal

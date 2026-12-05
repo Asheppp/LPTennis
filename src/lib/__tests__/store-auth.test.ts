@@ -59,7 +59,12 @@ describe('login demo', () => {
   });
 
   it('menolak email yang sudah terdaftar dan input tidak valid', () => {
-    const base = { nama: 'Uji', email: 'pemain@lptennis.test', noWa: '081234567890', password: 'abcdef' };
+    const base = {
+      nama: 'Uji',
+      email: 'pemain@lptennis.test',
+      noWa: '081234567890',
+      password: 'abcdef',
+    };
     expect(() => registerPlayer(base)).toThrow('sudah terdaftar');
     expect(() => registerPlayer({ ...base, email: 'baru@contoh.test', noWa: '12345' })).toThrow(
       'WhatsApp',

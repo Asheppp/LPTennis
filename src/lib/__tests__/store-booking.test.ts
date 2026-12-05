@@ -32,7 +32,11 @@ function findFreeHours(tanggal: string, count: number, now = NOW, fromHour = 6) 
   const court = venue.courts[0]!;
   const occupied = getSlotOccupancy(getDemoState(), venue, tanggal, now).get(court.id)!;
   const hours: number[] = [];
-  for (let h = Math.max(fromHour, venue.jamBuka!); h < venue.jamTutup! && hours.length < count; h++) {
+  for (
+    let h = Math.max(fromHour, venue.jamBuka!);
+    h < venue.jamTutup! && hours.length < count;
+    h++
+  ) {
     if (!occupied.has(h)) hours.push(h);
   }
   if (hours.length < count) throw new Error('Tidak cukup jam kosong untuk tes');

@@ -218,7 +218,7 @@ export default function StyleguidePage() {
             >
               4. Radius &amp; Token Gerak
             </h2>
-            <div className="mt-4 grid gap-6 lg:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2">
               <Card className="p-6">
                 <h3 className="font-display text-ink text-[18px] font-bold">Bentuk &amp; Radius</h3>
                 <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -251,7 +251,7 @@ export default function StyleguidePage() {
 
               <Card className="p-6">
                 <h3 className="font-display text-ink text-[18px] font-bold">Token Gerak (9.1)</h3>
-                <div className="mt-3 overflow-x-auto">
+                <div className="relative mt-3 overflow-x-auto">
                   <table className="w-full text-left text-[13px]">
                     <thead>
                       <tr className="border-border text-muted border-b">

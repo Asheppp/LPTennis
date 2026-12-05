@@ -71,7 +71,7 @@ function LoginFormContent() {
       {neededRole ? (
         <p
           role="status"
-          className="rounded-control border border-sky-300 bg-sky-100 px-4 py-3 text-[14px] font-medium text-navy-900"
+          className="rounded-control text-navy-900 border border-sky-300 bg-sky-100 px-4 py-3 text-[14px] font-medium"
         >
           {currentUser
             ? `Kamu masuk sebagai ${currentUser.nama} (${ROLE_LABEL[currentUser.peran].toLowerCase()}). `

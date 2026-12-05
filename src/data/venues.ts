@@ -159,12 +159,30 @@ function buildAddons(slug: string, facilities: string[]): AddonRecord[] {
   const addons: AddonRecord[] = [];
   if (facilities.includes('sewa-raket')) {
     addons.push(
-      { id: `${slug}-addon-raket`, nama: 'Sewa Raket Tenis', harga: 35_000, satuan: 'per jam', aktif: true },
-      { id: `${slug}-addon-bola`, nama: 'Bola Tenis Baru (1 Tabung)', harga: 45_000, satuan: 'per tabung', aktif: true },
+      {
+        id: `${slug}-addon-raket`,
+        nama: 'Sewa Raket Tenis',
+        harga: 35_000,
+        satuan: 'per jam',
+        aktif: true,
+      },
+      {
+        id: `${slug}-addon-bola`,
+        nama: 'Bola Tenis Baru (1 Tabung)',
+        harga: 45_000,
+        satuan: 'per tabung',
+        aktif: true,
+      },
     );
   }
   if (facilities.includes('kantin')) {
-    addons.push({ id: `${slug}-addon-air`, nama: 'Air Mineral Dingin', harga: 8_000, satuan: 'per botol', aktif: true });
+    addons.push({
+      id: `${slug}-addon-air`,
+      nama: 'Air Mineral Dingin',
+      harga: 8_000,
+      satuan: 'per botol',
+      aktif: true,
+    });
   }
   return addons;
 }

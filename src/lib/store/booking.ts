@@ -383,11 +383,7 @@ export interface BookingView {
 }
 
 /** Booking lengkap dengan nama venue/lapangan dan status efektif, untuk ditampilkan. */
-export function describeBooking(
-  state: DemoState,
-  booking: BookingRecord,
-  now: Date,
-): BookingView {
+export function describeBooking(state: DemoState, booking: BookingRecord, now: Date): BookingView {
   const venue = findVenue(state, booking.venueId);
   return {
     booking,

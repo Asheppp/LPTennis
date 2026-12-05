@@ -75,17 +75,20 @@ export default function DaftarVenuePage() {
                   <p className="font-semibold">Coba alurnya di mode demo:</p>
                   <ol className="text-muted mt-1 list-decimal space-y-1 pl-5">
                     <li>
-                      Masuk sebagai admin, buka tab <span className="text-ink">Pengajuan venue</span>,
-                      lalu klik Setujui.
+                      Masuk sebagai admin, buka tab{' '}
+                      <span className="text-ink">Pengajuan venue</span>, lalu klik Setujui.
                     </li>
                     <li>
-                      Masuk dengan <span className="text-ink">{submitted.email}</span> dan kata sandi{' '}
-                      <span className="text-ink">demo123</span> untuk mengelola venue draf.
+                      Masuk dengan <span className="text-ink">{submitted.email}</span> dan kata
+                      sandi <span className="text-ink">demo123</span> untuk mengelola venue draf.
                     </li>
                   </ol>
                 </div>
                 <div className="mt-5 flex flex-wrap gap-3">
-                  <Link href="/masuk?callbackUrl=%2Fadmin" className={buttonVariants({ variant: 'primary' })}>
+                  <Link
+                    href="/masuk?callbackUrl=%2Fadmin"
+                    className={buttonVariants({ variant: 'primary' })}
+                  >
                     Masuk sebagai admin
                   </Link>
                   <Link href="/" className={buttonVariants({ variant: 'secondary' })}>

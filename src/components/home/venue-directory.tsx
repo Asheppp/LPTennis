@@ -309,6 +309,9 @@ export function VenueDirectory({ venues, kecamatans, filters, todayStr }: VenueD
                         <span className="text-muted inline-flex shrink-0 items-center gap-1 text-[13px] font-medium">
                           <MapPinIcon className="h-3.5 w-3.5 text-blue-600" />
                           {formatDistanceKm(venue.distanceKm)}
+                          {location.source !== 'gps' ? (
+                            <span className="text-[12px] font-normal">dari pusat kota</span>
+                          ) : null}
                         </span>
                       </div>
                       <p className="text-muted mt-1 text-[14px]">{venue.courtsSummary}</p>
@@ -354,6 +357,7 @@ export function VenueDirectory({ venues, kecamatans, filters, todayStr }: VenueD
                                 / jam
                               </span>
                             </p>
+                            <p className="text-muted text-[11px] font-medium">Data contoh</p>
                           </div>
                           <Link
                             href={detailHref}

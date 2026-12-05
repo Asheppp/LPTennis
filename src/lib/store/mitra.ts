@@ -43,14 +43,7 @@ export class MitraError extends Error {
   }
 }
 
-export type ScheduleCellStatus =
-  | 'paid'
-  | 'wait'
-  | 'member'
-  | 'blocked'
-  | 'demo'
-  | 'past'
-  | 'empty';
+export type ScheduleCellStatus = 'paid' | 'wait' | 'member' | 'blocked' | 'demo' | 'past' | 'empty';
 
 export interface ScheduleCell {
   hour: number;
@@ -160,7 +153,8 @@ export function getVenuePayouts(state: DemoState, venue: VenueRecord, now: Date)
     .sort(([a], [b]) => b.localeCompare(a))
     .map(([start, bookings]) => {
       const kotor = bookings.reduce((sum, b) => sum + b.total, 0);
-      const komisi = venue.skemaBiaya === 'komisi' ? Math.round((kotor * venue.komisiPersen) / 100) : 0;
+      const komisi =
+        venue.skemaBiaya === 'komisi' ? Math.round((kotor * venue.komisiPersen) / 100) : 0;
       const id = `${venue.id}|${start}`;
       return {
         id,
@@ -205,7 +199,11 @@ export function getMitraDashboard(
       const status = getEffectiveStatus(occ.booking, now);
       return {
         hour,
-        status: occ.booking.rutinId ? 'member' : status === 'lunas' || status === 'selesai' ? 'paid' : 'wait',
+        status: occ.booking.rutinId
+          ? 'member'
+          : status === 'lunas' || status === 'selesai'
+            ? 'paid'
+            : 'wait',
         bookingKode: occ.booking.kode,
         customerName: occ.booking.pemesanNama,
       };
@@ -570,7 +568,9 @@ export function addVenuePhoto(
   const venue = requireOwnedVenue(state, userId, venueId);
   if (!input.dataUrl.startsWith('data:image/')) throw new MitraError('File harus berupa gambar.');
   if (input.dataUrl.length > MAX_PHOTO_DATA_URL_LENGTH) {
-    throw new MitraError('Foto terlalu besar untuk disimpan di browser. Pakai foto yang lebih kecil.');
+    throw new MitraError(
+      'Foto terlalu besar untuk disimpan di browser. Pakai foto yang lebih kecil.',
+    );
   }
   const photo = {
     id: `foto-${Date.now().toString(36)}`,
@@ -602,5 +602,9 @@ export function setPayoutStatus(payoutId: string, status: PayoutStatus): void {
 }
 
 export function payoutStatusLabel(status: PayoutStatus): string {
-  return status === 'menunggu' ? 'Belum diajukan' : status === 'diproses' ? 'Diproses' : 'Dicairkan';
+  return status === 'menunggu'
+    ? 'Belum diajukan'
+    : status === 'diproses'
+      ? 'Diproses'
+      : 'Dicairkan';
 }

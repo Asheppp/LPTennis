@@ -52,7 +52,10 @@ function requireVenue(state: DemoState, venueId: string): VenueRecord {
 export function getFeaturedVenues(state: DemoState): VenueRecord[] {
   return getAllVenues(state)
     .filter((v) => v.unggulan)
-    .sort((a, b) => (a.urutanUnggulan ?? 99) - (b.urutanUnggulan ?? 99) || a.nama.localeCompare(b.nama, 'id'));
+    .sort(
+      (a, b) =>
+        (a.urutanUnggulan ?? 99) - (b.urutanUnggulan ?? 99) || a.nama.localeCompare(b.nama, 'id'),
+    );
 }
 
 /** Simpan urutan unggulan 1..n sesuai daftar id. */
@@ -80,12 +83,17 @@ export function setVenueFlag(venueId: string, flag: VenueFlag, value: boolean): 
   const withoutThis = featured.filter((id) => id !== venue.id);
 
   if (flag === 'terverifikasi') {
-    patchVenue(venue.id, value ? { terverifikasi: true } : {
-      terverifikasi: false,
-      bisaBooking: false,
-      unggulan: false,
-      urutanUnggulan: null,
-    });
+    patchVenue(
+      venue.id,
+      value
+        ? { terverifikasi: true }
+        : {
+            terverifikasi: false,
+            bisaBooking: false,
+            unggulan: false,
+            urutanUnggulan: null,
+          },
+    );
     if (!value) writeFeaturedOrder(withoutThis);
     return;
   }
@@ -143,7 +151,11 @@ export function setVenueStatus(venueId: string, status: Exclude<VenueStatus, 'dr
   }
   patchVenue(venue.id, { status, bisaBooking: false, unggulan: false, urutanUnggulan: null });
   if (venue.unggulan) {
-    writeFeaturedOrder(getFeaturedVenues(state).filter((v) => v.id !== venue.id).map((v) => v.id));
+    writeFeaturedOrder(
+      getFeaturedVenues(state)
+        .filter((v) => v.id !== venue.id)
+        .map((v) => v.id),
+    );
   }
 }
 
@@ -189,7 +201,11 @@ export function submitVenueApplication(
   if (namaVenue.length < 3) throw new AdminError('Nama venue minimal 3 karakter.');
   if (!kecamatan) throw new AdminError('Pilih kecamatan.');
   if (alamat.length < 5) throw new AdminError('Alamat minimal 5 karakter.');
-  if (!Number.isInteger(input.jumlahLapangan) || input.jumlahLapangan < 1 || input.jumlahLapangan > 12) {
+  if (
+    !Number.isInteger(input.jumlahLapangan) ||
+    input.jumlahLapangan < 1 ||
+    input.jumlahLapangan > 12
+  ) {
     throw new AdminError('Jumlah lapangan 1–12.');
   }
   if (!input.pengelolaResmi) {
@@ -314,7 +330,9 @@ export function approveVenueApplication(
   if (!existingUser) updateDemoState('users', (prev) => [...prev, owner]);
   updateDemoState('extraVenues', (prev) => [...prev, venue]);
   updateDemoState('applications', (prev) =>
-    prev.map((a) => (a.id === applicationId ? { ...a, status: 'disetujui', venueId: venue.id } : a)),
+    prev.map((a) =>
+      a.id === applicationId ? { ...a, status: 'disetujui', venueId: venue.id } : a,
+    ),
   );
   const publicOwner: Partial<UserRecord> = { ...owner };
   delete publicOwner.password;

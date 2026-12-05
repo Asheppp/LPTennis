@@ -1,148 +1,119 @@
-# LP Tennis
+# LP Tennis — prototipe
 
-Website pencarian, perbandingan jadwal kosong, dan booking lapangan tenis se-Kota Semarang.
+Website pencarian, perbandingan jadwal kosong, dan booking lapangan tenis se-Kota Semarang,
+dalam **mode prototipe tanpa backend** (PRD §1.1).
 
 - Spesifikasi produk: [docs/PRD.md](docs/PRD.md)
 - Panduan desain & animasi: [docs/DESIGN.md](docs/DESIGN.md)
 - Catatan keputusan teknis: [docs/DECISIONS.md](docs/DECISIONS.md)
 
----
+## Kenapa tanpa backend?
 
-## Stack Utama
+Prototipe ini dibuat untuk tugas dan demo alur produk, jadi tidak memakai database, server, atau
+layanan pembayaran sungguhan:
 
-- **Framework:** Next.js 16 (App Router) + React 19 + TypeScript (`strict`)
-- **Styling:** Tailwind CSS v4 dengan CSS variables & token tema di `src/app/globals.css`
-- **Database & ORM:** PostgreSQL + Prisma 6 (`booking_slots` unik `(court_id, tanggal, jam)`)
-- **Autentikasi:** Auth.js v5 (`next-auth@beta`) berbasis peran (`pemain`, `mitra`, `admin`)
-- **Validasi:** Zod pada semua form dan API route
-- **Pembayaran:** Interface `PaymentProvider` (`MockPaymentProvider` untuk dev, `XenditProvider` mode sandbox)
-- **Notifikasi:** Interface `Notifier` (`ConsoleNotifier` mencetak pesan WhatsApp & email ke console)
-- **Pengujian:** Vitest + React Testing Library & Playwright E2E + `axe-core`
+- **Data statis** ada di `src/data/`: 19 venue tenis Semarang (nama, kecamatan, alamat, koordinat,
+  jam buka dari riset Google Maps), dilengkapi harga, lapangan, fasilitas, akun demo, dan sekitar
+  40 booking contoh untuk 7 hari ke depan. Semua venue bertanda `dataContoh: true`; nomor telepon
+  asli tidak pernah ditampilkan (`08xx-xxxx-xxxx`).
+- **Perubahan pengguna** (login, booking, walk-in, blokir slot, edit venue, pengajuan venue)
+  disimpan di `localStorage` dengan awalan `lptennis:`. Kalau localStorage tidak tersedia, data
+  disimpan di memori selama halaman terbuka.
+- **Semua akses data lewat `src/lib/store/`.** Komponen tidak membaca `src/data/` atau
+  localStorage langsung, jadi backend sungguhan bisa dipasang nanti cukup dengan mengganti isi
+  folder itu.
+- **Pembayaran dan notifikasi disimulasikan.** Tidak ada uang yang ditagih; "E-tiket dikirim ke
+  WhatsApp" hanya berupa notifikasi di layar.
+- Data demo tersimpan **per browser**: booking di satu perangkat tidak terlihat di perangkat lain.
 
----
+## Menjalankan
 
-## Prasyarat
-
-- Node.js 20+ (diuji pada Node v24) & npm 10+
-- PostgreSQL 15+ (bisa memakai PostgreSQL eksternal seperti Supabase/Neon, atau server dev lokal bawaan Prisma `npx prisma dev`)
-
----
-
-## Cara Instalasi
-
-1. Clone repositori dan pasang dependensi:
-
-   ```bash
-   npm install
-   ```
-
-2. Salin `.env.example` menjadi `.env`:
-
-   ```bash
-   cp .env.example .env
-   ```
-
-   (Pada Windows PowerShell: `Copy-Item .env.example .env`)
-
-3. Konfigurasi database di `.env`:
-   - **Opsi A — PostgreSQL eksternal (Supabase / Neon / lokal):**
-     Isi `DATABASE_URL`, `DIRECT_URL`, dan `SHADOW_DATABASE_URL` di `.env` sesuai kredensial database kamu.
-   - **Opsi B — Server dev lokal bawaan Prisma (tanpa instal PostgreSQL/Docker terpisah):**
-     Jalankan di terminal terpisah:
-     ```bash
-     npx prisma dev -n lp-tennis
-     ```
-     Lalu gunakan URL yang ditampilkan (`127.0.0.1:51217` dengan `?pgbouncer=true` untuk `DATABASE_URL`, tanpa `pgbouncer=true` untuk `DIRECT_URL`, dan `127.0.0.1:51218` untuk `SHADOW_DATABASE_URL`).
-
----
-
-## Migrasi & Seed Data Contoh
+Butuh Node.js 20+ dan npm. Tidak perlu `.env`, Postgres, Docker, atau akun layanan apa pun.
 
 ```bash
-npx prisma migrate dev
-npx prisma db seed
-```
-
-Data seed membuat:
-
-- **6 venue mitra contoh terverifikasi (`SEED_MODE=demo` / `all`):** `[Venue A]` s/d `[Venue F]` di Banyumanik, Candisari, Gajahmungkur, Gayamsari, Tembalang, dan Semarang Barat (5 di antaranya `unggulan = true` untuk hero beranda).
-- **19 venue tenis nyata di Kota Semarang (`SEED_MODE=semarang` / `all`):** bersumber dari `prisma/data/venues-semarang.json` berstatus `info_saja` & `instansi` (`bisa_booking = false`, `terverifikasi = false`). Atur `SEED_MODE=semarang` di `.env` saat deploy production agar venue demo tidak ikut ter-seed, atau jalankan khusus `npm run seed:semarang`.
-- **Akun contoh development** (kata sandi semua akun demo: `lptennis123`):
-  - Admin: `admin@lptennis.id`
-  - Mitra Selatan (`[Venue A]`–`[Venue C]`): `mitra@lptennis.id`
-  - Mitra Timur & Barat (`[Venue D]`–`[Venue F]`): `mitra-timur@lptennis.id`
-  - Pemain: `pemain@lptennis.id`
-
----
-
-## Menjalankan Aplikasi
-
-Mode pengembangan:
-
-```bash
+npm install
 npm run dev
 ```
 
-Mode produksi lokal:
+Buka http://localhost:3000.
+
+## Akun demo
+
+Semua kata sandi: **`demo123`**. Di `/masuk` juga ada tombol cepat "Masuk sebagai Pemain / Mitra /
+Admin".
+
+| Peran         | Email                         | Catatan                        |
+| ------------- | ----------------------------- | ------------------------------ |
+| Pemain        | `pemain@lptennis.test`        | Sudah punya 3 booking contoh   |
+| Mitra OnoSant | `mitra.onosant@lptennis.test` | Mengelola OnoSant Tennis Court |
+| Mitra Unity   | `mitra.unity@lptennis.test`   | Mengelola Unity Sports Center  |
+| Admin         | `admin@lptennis.test`         |                                |
+
+Akun pemain baru bisa dibuat di `/daftar`. Akun mitra baru dibuat otomatis saat admin menyetujui
+pengajuan dari `/daftar-venue`.
+
+## Alur yang bisa dicoba
+
+1. **Cari → venue → jadwal.** Filter kecamatan, permukaan, fasilitas, dan jam di beranda. Slot
+   terisi berasal dari booking contoh, booking kamu, blokir mitra, dan sekitar 30% slot yang
+   ditandai terisi secara deterministik.
+2. **Booking.** Pilih jam, isi data (terisi otomatis kalau sudah masuk), tekan "Bayar Sekarang".
+   Slot dikunci 15 menit.
+3. **Pembayaran (simulasi)** di `/pembayaran?kode=…`: pilih QRIS, e-wallet, atau VA contoh, lalu
+   "Saya sudah bayar (simulasi)". Kalau 15 menit habis, slot dilepas lagi.
+4. **E-tiket** di `/tiket?kode=…`: kode `LPT-XXXXX`, QR dibuat di browser, bisa diunduh atau
+   dicetak.
+5. **Booking Saya** (`/akun/booking`): reschedule atau batal. Reschedule dan refund penuh hanya
+   sampai 24 jam sebelum main.
+6. **Dashboard Mitra** (`/mitra`): papan jadwal, walk-in, blokir slot, check-in dengan kode atau
+   isi QR, lapangan & tarif, profil & foto, pembayaran & pencairan. Perubahan langsung terlihat di
+   halaman pemain, termasuk di tab lain.
+7. **Dashboard Admin** (`/admin`): toggle Terverifikasi / Bisa booking / Unggulan, urutan venue
+   unggulan hero, pengajuan venue (setujui → venue draf + akun mitra), transaksi & refund,
+   pencairan.
+8. **Daftarkan venue** (`/daftar-venue`) → setujui di admin → masuk dengan email pengaju dan
+   `demo123` → terbitkan dan nyalakan booking di admin → venue tampil di `/venue/baru?slug=…`.
+
+## Reset data demo
+
+Tombol **"Reset data demo"** ada di footer setiap halaman dan di Dashboard Admin (sidebar dan tab
+"Data demo"). Tombol ini menghapus semua kunci `lptennis:` di browser lalu memuat ulang halaman.
+Bisa juga lewat DevTools → Application → Local Storage.
+
+## Build & deploy statis
 
 ```bash
-npm run build
-npm run start
+npm run build   # menghasilkan folder out/
+npm start       # menyajikan out/ di http://localhost:3000 (tanpa dependensi tambahan)
 ```
 
-Halaman penting:
+`next.config.ts` memakai `output: 'export'`, jadi folder `out/` bisa diunggah ke hosting statis
+apa pun (Netlify, Vercel, GitHub Pages, Cloudflare Pages, atau server web biasa). Tidak ada
+environment variable yang perlu diatur.
 
-- `/` — Beranda (Hero Timed Cards Opening, Form Cari, Masih kosong malam ini, Daftar Venue)
-- `/venue/[slug]` — Detail venue, galeri, kartu info jarak/parkir/jam/lapangan, pilih jadwal & checkout
-- `/pembayaran/[kode]` — Halaman pembayaran dengan hitung mundur kunci slot 15 menit
-- `/tiket/[kode]` — E-tiket dengan QR code
-- `/mitra` — Dashboard Mitra (peran `mitra`, khusus venue miliknya)
-- `/admin` — Dashboard Admin (peran `admin`)
-- `/styleguide` — Panduan desain & komponen dasar
+Catatan halaman statis:
 
----
+- Halaman venue bawaan dibuat saat build (`/venue/{slug}/`). Venue baru hasil pengajuan dibuat di
+  browser, jadi memakai `/venue/baru?slug=…`.
+- Pembayaran dan e-tiket memakai query string (`/pembayaran?kode=…`, `/tiket?kode=…`) karena kode
+  booking baru ada setelah build.
 
-## Menjalankan Pengujian & Pemeriksaan
+## Foto venue
+
+Simpan foto di `public/venues/{slug}/1.jpg`, `2.jpg`, dst. Skrip `scripts/scan-venue-photos.mjs`
+berjalan otomatis sebelum `dev` dan `build` dan mencatat foto yang ada. Venue tanpa foto memakai
+ilustrasi lapangan. Tidak ada hotlink ke situs lain.
+
+## Pemeriksaan
 
 ```bash
-# TypeScript type-check
 npm run typecheck
-
-# ESLint
 npm run lint
-
-# Prettier format check
-npm run format:check
-
-# Unit & integration test (Vitest — termasuk constraint unik booking_slots & transaksi konkuren)
-npm run test
-
-# End-to-End test & audit aksesibilitas/performa (Playwright)
-npm run test:e2e
+npm test          # Vitest: harga, slot deterministik, kunci 15 menit, aturan 24 jam, reset, dll.
+npm run test:e2e  # Playwright: hero, styleguide, audit axe, alur demo (butuh Chrome)
 ```
 
----
+## Stack
 
-## Deploy ke Vercel + PostgreSQL
-
-1. **Siapkan database PostgreSQL** (mis. Supabase atau Neon) dan catat:
-   - `DATABASE_URL` (connection pooler URL, tambahkan `?pgbouncer=true` jika memakai PgBouncer)
-   - `DIRECT_URL` (direct connection URL untuk menjalankan migrasi Prisma)
-2. **Import repositori ke Vercel** dan atur Environment Variables:
-   - `DATABASE_URL`
-   - `DIRECT_URL`
-   - `AUTH_SECRET` (string acak minimal 32 karakter)
-   - `AUTH_URL` (`https://domain-kamu.vercel.app`)
-   - `NEXT_PUBLIC_APP_URL` (`https://domain-kamu.vercel.app`)
-   - `PAYMENT_PROVIDER` (`mock` untuk uji coba atau `xendit` untuk sandbox/produksi)
-   - `XENDIT_SECRET_KEY` dan `XENDIT_WEBHOOK_TOKEN` (bila memakai `xendit`)
-   - `TZ` (`Asia/Jakarta`)
-3. **Jalankan migrasi & seed** ke database produksi:
-   ```bash
-   npx prisma migrate deploy
-   npx prisma db seed
-   ```
-4. **Build command di Vercel:**
-   `npx prisma generate && npm run build`
-5. **Job pelepas kunci slot 15 menit:**
-   Tambahkan Vercel Cron (atau scheduler eksternal setiap 1–5 menit) ke endpoint `GET /api/cron/release-locks`. Selain cron, setiap pengecekan jadwal dan transaksi booking baru juga otomatis melepas kunci yang kedaluwarsa.
+Next.js 16 (App Router, static export) · React 19 · TypeScript strict · Tailwind CSS v4 ·
+`qrcode` untuk QR di browser · Vitest + Testing Library · Playwright + axe-core.

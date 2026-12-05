@@ -34,10 +34,11 @@ test.describe('Audit aksesibilitas (axe) & performa/stabilitas layout', () => {
   }) => {
     for (const url of [
       '/',
-      '/venue/venue-a',
+      '/venue/onosant-tennis-court',
       '/styleguide',
       '/masuk',
       '/daftar',
+      '/daftar-venue',
       '/halaman-tidak-ada',
     ]) {
       await page.goto(url);
@@ -56,9 +57,8 @@ test.describe('Audit aksesibilitas (axe) & performa/stabilitas layout', () => {
   test('dashboard mitra dan admin lolos audit axe WCAG 2.1 AA', async ({ page }) => {
     // Audit /mitra
     await page.goto('/masuk');
-    await page.getByRole('button', { name: 'Mitra (Venue A–C)' }).click();
-    await page.getByRole('button', { name: 'Masuk' }).click();
-    await page.waitForURL((u) => u.pathname === '/mitra');
+    await page.getByRole('button', { name: /Masuk sebagai Mitra/ }).click();
+    await page.waitForURL((u) => u.pathname.startsWith('/mitra'));
     await page.waitForLoadState('networkidle');
     const mitraViolations = await runAxeOnCurrentPage(page);
     expect(
@@ -70,9 +70,8 @@ test.describe('Audit aksesibilitas (axe) & performa/stabilitas layout', () => {
     await page.waitForURL((u) => u.pathname === '/');
 
     await page.goto('/masuk');
-    await page.getByRole('button', { name: 'Admin', exact: true }).click();
-    await page.getByRole('button', { name: 'Masuk' }).click();
-    await page.waitForURL((u) => u.pathname === '/admin');
+    await page.getByRole('button', { name: /Masuk sebagai Admin/ }).click();
+    await page.waitForURL((u) => u.pathname.startsWith('/admin'));
     await page.waitForLoadState('networkidle');
     const adminViolations = await runAxeOnCurrentPage(page);
     expect(

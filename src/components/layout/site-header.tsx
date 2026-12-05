@@ -46,7 +46,13 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
   }, [mobileOpen]);
 
   const dashboardHref =
-    user?.peran === 'mitra' ? '/mitra' : user?.peran === 'admin' ? '/admin' : user ? '/akun/booking' : null;
+    user?.peran === 'mitra'
+      ? '/mitra'
+      : user?.peran === 'admin'
+        ? '/admin'
+        : user
+          ? '/akun/booking'
+          : null;
   const dashboardLabel =
     user?.peran === 'mitra'
       ? 'Dashboard Mitra'
@@ -100,12 +106,7 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
               ) : (
                 <span className="text-muted-dark px-2 text-[13px] font-semibold">{user.nama}</span>
               )}
-              <Button
-                type="button"
-                variant="secondary"
-                surface="dark"
-                onClick={handleLogout}
-              >
+              <Button type="button" variant="secondary" surface="dark" onClick={handleLogout}>
                 Keluar
               </Button>
             </>

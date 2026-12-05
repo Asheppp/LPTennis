@@ -6,11 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { showToast } from '@/components/ui/toast';
 import { cn, formatJam, formatRupiah } from '@/lib/format';
-import {
-  formatPhotoCategoryLabel,
-  formatSurfaceLabel,
-  summarizeCourtPrices,
-} from '@/lib/pricing';
+import { formatPhotoCategoryLabel, formatSurfaceLabel, summarizeCourtPrices } from '@/lib/pricing';
 import type { CourtRecord, CourtSurface, PhotoCategory, VenueRecord } from '@/lib/store';
 import { paymentMethodLabel } from '@/lib/store/booking';
 import {
@@ -133,7 +129,9 @@ export function CourtsAndPricingTab({ userId, venue }: { userId: string; venue: 
                 }}
                 className={cn(
                   'rounded-card-sm w-full cursor-pointer border p-3.5 text-left',
-                  active ? 'border-navy-900 bg-sky-100' : 'border-border bg-bg hover:border-navy-600',
+                  active
+                    ? 'border-navy-900 bg-sky-100'
+                    : 'border-border bg-bg hover:border-navy-600',
                 )}
               >
                 <p className="font-display text-ink flex items-center justify-between gap-2 text-[15px] font-bold">
@@ -354,7 +352,9 @@ export function VenueProfileAndPhotosTab({
   return (
     <div className="space-y-6">
       <Card className="p-5 sm:p-6">
-        <h2 className="font-display text-ink text-[19px] font-bold">Profil venue &amp; fasilitas</h2>
+        <h2 className="font-display text-ink text-[19px] font-bold">
+          Profil venue &amp; fasilitas
+        </h2>
         <form onSubmit={handleSaveProfile} className="mt-4 space-y-4">
           <Input
             name="prof-alamat"
@@ -623,7 +623,7 @@ export function PaymentsAndPayoutsTab({
           Dihitung otomatis dari booking online yang lunas, dikurangi komisi LP Tennis. Mode demo:
           tidak ada transfer sungguhan.
         </p>
-        <div className="mt-4 overflow-x-auto">
+        <div className="relative mt-4 overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-[14px]">
             <thead>
               <tr className="border-border text-muted border-b text-[12px] uppercase">
@@ -656,7 +656,11 @@ export function PaymentsAndPayoutsTab({
                       <td className="text-ink py-3 pr-4 font-bold">{formatRupiah(p.bersih)}</td>
                       <td className="py-3">
                         {p.status === 'menunggu' ? (
-                          <Button type="button" variant="secondary" onClick={() => handleRequest(p)}>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => handleRequest(p)}
+                          >
                             Ajukan pencairan
                           </Button>
                         ) : (
@@ -684,7 +688,7 @@ export function PaymentsAndPayoutsTab({
 
       <Card className="p-5 sm:p-6">
         <h2 className="font-display text-ink text-[19px] font-bold">Riwayat transaksi lunas</h2>
-        <div className="mt-4 overflow-x-auto">
+        <div className="relative mt-4 overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-[14px]">
             <thead>
               <tr className="border-border text-muted border-b text-[12px] uppercase">

@@ -39,7 +39,9 @@ function formatCountdown(msRemaining: number): string {
 
 /** Nomor VA contoh yang tetap sama untuk satu kode booking. */
 function dummyVaNumber(kode: string, bank: string): string {
-  const digits = String(hashString(`${bank}|${kode}`)).padStart(10, '0').slice(0, 10);
+  const digits = String(hashString(`${bank}|${kode}`))
+    .padStart(10, '0')
+    .slice(0, 10);
   return `8808 ${digits.slice(0, 4)} ${digits.slice(4, 8)} ${digits.slice(8)}`;
 }
 
@@ -135,7 +137,8 @@ export function PaymentPanel({ kode }: { kode: string }) {
                 Waktu pembayaran sudah habis
               </h1>
               <p className="text-muted text-[15px]">
-                Slot yang ditahan selama 15 menit sudah dilepas lagi supaya bisa dipesan pemain lain.
+                Slot yang ditahan selama 15 menit sudah dilepas lagi supaya bisa dipesan pemain
+                lain.
               </p>
               <Link
                 href={venueHref(view.venueSlug, undefined, 'pilih-jadwal')}
@@ -148,7 +151,9 @@ export function PaymentPanel({ kode }: { kode: string }) {
             <div className="space-y-5">
               <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b pb-4">
                 <div>
-                  <p className="text-[13px] font-semibold text-blue-600">Kode booking: {booking.kode}</p>
+                  <p className="text-[13px] font-semibold text-blue-600">
+                    Kode booking: {booking.kode}
+                  </p>
                   <h1 className="font-display text-ink mt-1 text-[26px] font-extrabold sm:text-[28px]">
                     Selesaikan pembayaran
                   </h1>
@@ -226,8 +231,8 @@ export function PaymentPanel({ kode }: { kode: string }) {
                     <div className="text-muted text-[13px]">
                       <p className="text-ink font-semibold">QRIS LP Tennis (contoh)</p>
                       <p className="mt-1">
-                        QR ini hanya contoh dan tidak bisa dibayar. Di versi sungguhan, kamu scan
-                        QR ini dari aplikasi bank atau e-wallet.
+                        QR ini hanya contoh dan tidak bisa dibayar. Di versi sungguhan, kamu scan QR
+                        ini dari aplikasi bank atau e-wallet.
                       </p>
                     </div>
                   </div>
@@ -246,7 +251,7 @@ export function PaymentPanel({ kode }: { kode: string }) {
                           className={cn(
                             'rounded-control min-h-[44px] cursor-pointer border px-4 text-[14px] font-semibold',
                             ewallet === name
-                              ? 'border-blue-600 bg-sky-100 text-ink'
+                              ? 'text-ink border-blue-600 bg-sky-100'
                               : 'border-border-strong bg-surface text-ink hover:bg-bg',
                           )}
                         >
@@ -278,7 +283,9 @@ export function PaymentPanel({ kode }: { kode: string }) {
                         </option>
                       ))}
                     </select>
-                    <p className="text-muted mt-3 text-[13px]">Nomor Virtual Account {bank} (contoh)</p>
+                    <p className="text-muted mt-3 text-[13px]">
+                      Nomor Virtual Account {bank} (contoh)
+                    </p>
                     <p className="font-display text-ink text-[20px] font-extrabold tracking-wide tabular-nums">
                       {dummyVaNumber(booking.kode, bank)}
                     </p>

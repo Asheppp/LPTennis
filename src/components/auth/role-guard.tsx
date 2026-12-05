@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
@@ -27,11 +27,20 @@ export function RoleGuard({ role, children }: RoleGuardProps) {
   const router = useRouter();
   const pathname = usePathname();
 
+  // Sesi yang tadinya sah lalu hilang berarti pengguna menekan "Keluar": kembali ke beranda,
+  // bukan ke halaman masuk.
+  const wasAllowed = useRef(false);
+
   useEffect(() => {
-    if (mounted && !allowed) {
+    if (!mounted) return;
+    if (allowed) {
+      wasAllowed.current = true;
+    } else if (wasAllowed.current && !user) {
+      router.replace('/');
+    } else {
       router.replace(`/masuk?callbackUrl=${encodeURIComponent(pathname)}&perlu=${role}`);
     }
-  }, [mounted, allowed, router, pathname, role]);
+  }, [mounted, allowed, user, router, pathname, role]);
 
   if (!mounted || !user || !allowed) {
     return (

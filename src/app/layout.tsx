@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Inter, Kanit, Plus_Jakarta_Sans } from 'next/font/google';
+import { PrototypeBanner } from '@/components/layout/prototype-banner';
 import { Toaster } from '@/components/ui/toast';
+import { PROTOTYPE_BANNER_SCRIPT } from '@/lib/store/banner';
 import './globals.css';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -41,7 +43,12 @@ export default function RootLayout({
       lang="id"
       data-scroll-behavior="smooth"
       className={`${plusJakartaSans.variable} ${inter.variable} ${kanitItalic.variable}`}
+      // Skrip banner menambah atribut data-proto-banner sebelum hydration.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PROTOTYPE_BANNER_SCRIPT }} />
+      </head>
       <body className="bg-bg text-ink flex min-h-dvh flex-col font-sans">
         <a
           href="#main-content"
@@ -49,6 +56,7 @@ export default function RootLayout({
         >
           Langsung ke konten utama
         </a>
+        <PrototypeBanner />
         {children}
         <Toaster />
       </body>

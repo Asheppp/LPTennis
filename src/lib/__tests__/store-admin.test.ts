@@ -92,7 +92,9 @@ describe('dashboard admin (data dummy)', () => {
     expect(detail.bisaBooking).toBe(true);
     expect(detail.scheduleDays).toHaveLength(7);
     expect(venueHref(venue.slug)).toBe(`/venue/baru?slug=${venue.slug}`);
-    expect(venueHref('onosant-tennis-court', { jam: 19 })).toBe('/venue/onosant-tennis-court?jam=19');
+    expect(venueHref('onosant-tennis-court', { jam: 19 })).toBe(
+      '/venue/onosant-tennis-court?jam=19',
+    );
   });
 
   it('menolak pengajuan tidak valid dan bisa menolak pengajuan', () => {

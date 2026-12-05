@@ -51,7 +51,7 @@ const CELL_STYLE: Record<ScheduleCellStatus, string> = {
   member: 'bg-status-member text-surface border-status-member',
   blocked: 'bg-status-blocked text-surface border-status-blocked',
   demo: 'bg-slot-booked text-muted border-border',
-  past: 'bg-bg text-muted border-border opacity-70',
+  past: 'bg-bg text-muted border-border border-dashed',
   empty: 'bg-status-empty text-ink border-border hover:border-navy-600',
 };
 
@@ -250,7 +250,10 @@ export function MitraDashboardShell({ user }: { user: PublicUser }) {
         </div>
 
         {!dashboard ? (
-          <div className="rounded-card-lg bg-slot-booked mt-6 h-96 animate-pulse" aria-busy="true" />
+          <div
+            className="rounded-card-lg bg-slot-booked mt-6 h-96 animate-pulse"
+            aria-busy="true"
+          />
         ) : (
           <>
             <div
@@ -307,7 +310,7 @@ export function MitraDashboardShell({ user }: { user: PublicUser }) {
                       ))}
                     </div>
 
-                    <div className="mt-4 overflow-x-auto pb-2">
+                    <div className="relative mt-4 overflow-x-auto pb-2">
                       <table className="w-full border-collapse text-left text-[12px]">
                         <caption className="sr-only">
                           Jadwal lapangan per jam untuk {dashboard.tanggal}
@@ -343,7 +346,8 @@ export function MitraDashboardShell({ user }: { user: PublicUser }) {
                               {row.cells.map((cell) => {
                                 const label = cell.customerName ?? CELL_LABEL[cell.status];
                                 const describe = `${row.courtNama} jam ${formatJam(cell.hour)}: ${CELL_LABEL[cell.status]}${cell.customerName ? `, ${cell.customerName} (${cell.bookingKode})` : ''}${cell.blockReason ? `, ${cell.blockReason}` : ''}`;
-                                const clickable = cell.status === 'empty' || cell.status === 'blocked';
+                                const clickable =
+                                  cell.status === 'empty' || cell.status === 'blocked';
                                 const className = cn(
                                   'rounded-control flex min-h-[44px] w-full min-w-[64px] flex-col items-center justify-center border px-1.5 py-1 text-center font-semibold',
                                   CELL_STYLE[cell.status],
@@ -362,7 +366,11 @@ export function MitraDashboardShell({ user }: { user: PublicUser }) {
                                         {CELL_LABEL[cell.status]}
                                       </button>
                                     ) : (
-                                      <div title={describe} aria-label={describe} className={className}>
+                                      <div
+                                        title={describe}
+                                        aria-label={describe}
+                                        className={className}
+                                      >
                                         <span className="max-w-[76px] truncate">{label}</span>
                                       </div>
                                     )}
@@ -411,7 +419,7 @@ export function MitraDashboardShell({ user }: { user: PublicUser }) {
                       </p>
                     ) : null}
 
-                    <div className="mt-4 overflow-x-auto">
+                    <div className="relative mt-4 overflow-x-auto">
                       <table className="w-full min-w-[640px] text-left text-[14px]">
                         <thead>
                           <tr className="border-border text-muted border-b text-[12px] uppercase">
@@ -498,7 +506,7 @@ export function MitraDashboardShell({ user }: { user: PublicUser }) {
               {activeTab === 'booking' ? (
                 <Card className="p-4 sm:p-6">
                   <h2 className="font-display text-ink text-[20px] font-bold">Semua booking</h2>
-                  <div className="mt-4 overflow-x-auto">
+                  <div className="relative mt-4 overflow-x-auto">
                     <table className="w-full min-w-[760px] text-left text-[14px]">
                       <thead>
                         <tr className="border-border text-muted border-b text-[12px] uppercase">
@@ -627,7 +635,9 @@ function ReportTab({ rows }: { rows: MitraBookingRow[] }) {
   return (
     <Card className="p-5 sm:p-6">
       <h2 className="font-display text-ink text-[20px] font-bold">Ringkasan laporan</h2>
-      <p className="text-muted text-[13px]">Dihitung dari data contoh dan booking di browser ini.</p>
+      <p className="text-muted text-[13px]">
+        Dihitung dari data contoh dan booking di browser ini.
+      </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map(([label, value]) => (
           <div key={label} className="rounded-card-sm border-border bg-bg border p-4">
