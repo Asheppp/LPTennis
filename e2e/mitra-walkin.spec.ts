@@ -40,9 +40,15 @@ test.describe('Dashboard Mitra & sinkronisasi walk-in', () => {
       await firstEmptyCell.click();
       await mitraPage.getByLabel('Nama pemesan').fill('Walk-in E2E');
       await mitraPage.getByLabel('Nomor WhatsApp / Telepon').fill('081234569999');
-      await mitraPage.getByRole('button', { name: 'Simpan Booking Walk-in' }).click();
+      await Promise.all([
+        mitraPage.waitForResponse(
+          (r) => r.url().includes('/api/mitra/walk-in') && r.request().method() === 'POST',
+        ),
+        mitraPage.getByRole('button', { name: 'Simpan Booking Walk-in' }).click(),
+      ]);
 
-      // 5. Pastikan muncul di tabel check-in berikutnya di Dashboard Mitra
+      // 5. Tunggu modal tertutup & pastikan muncul di tabel check-in berikutnya di Dashboard Mitra
+      await expect(mitraPage.getByRole('dialog')).toHaveCount(0);
       await expect(mitraPage.getByText('Walk-in E2E').first()).toBeVisible();
 
       // 6. Cek di halaman pemain (/venue/venue-a) bahwa jam tersebut sekarang TERISI (disabled)
