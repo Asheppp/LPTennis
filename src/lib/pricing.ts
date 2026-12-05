@@ -40,7 +40,8 @@ const SURFACE_LABELS: Record<CourtSurface, string> = {
   rumput_sintetis: 'Rumput Sintetis',
 };
 
-export function formatSurfaceLabel(surface: CourtSurface): string {
+export function formatSurfaceLabel(surface: CourtSurface | null | undefined): string {
+  if (!surface) return 'Permukaan belum dirinci';
   return SURFACE_LABELS[surface];
 }
 

@@ -185,13 +185,15 @@ export async function updateVenueByAdmin(rawInput: unknown) {
 
   const nextStatus = (input.status ?? existing.status) as VenueStatus;
   const nextVerified = input.terverifikasi ?? existing.terverifikasi;
-  const nextUnggulan = nextStatus === VenueStatus.mitra && nextVerified ? existing.unggulan : false;
+  const nextBisaBooking = nextStatus === VenueStatus.mitra && nextVerified;
+  const nextUnggulan = nextBisaBooking ? existing.unggulan : false;
 
   return prisma.venue.update({
     where: { id: existing.id },
     data: {
       status: nextStatus,
       terverifikasi: nextVerified,
+      bisaBooking: nextBisaBooking,
       unggulan: nextUnggulan,
       urutanUnggulan: nextUnggulan ? existing.urutanUnggulan : null,
       ...(input.kontakResmi !== undefined

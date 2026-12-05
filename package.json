@@ -15,7 +15,8 @@
     "test:e2e": "playwright test",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:seed": "tsx prisma/seed.ts"
+    "prisma:seed": "tsx prisma/seed.ts",
+    "seed:semarang": "tsx prisma/seed-venues-semarang.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -208,9 +208,19 @@ export async function createAtomicBooking(rawInput: CreateBookingInput) {
         },
       });
 
-      if (!venue || venue.status !== 'mitra' || !venue.terverifikasi) {
-        throw new BookingError(404, 'Venue tidak ditemukan atau belum aktif.');
+      if (!venue || venue.status !== 'mitra' || !venue.terverifikasi || !venue.bisaBooking) {
+        throw new BookingError(
+          400,
+          'Venue ini belum bergabung dengan LP Tennis, jadi belum bisa dibooking online.',
+        );
       }
+
+      if (venue.jamBuka === null || venue.jamTutup === null) {
+        throw new BookingError(400, 'Jam operasional venue belum tersedia.');
+      }
+
+      const jamBuka = venue.jamBuka;
+      const jamTutup = venue.jamTutup;
 
       const court = await tx.court.findFirst({
         where: { id: input.courtId, venueId: venue.id, aktif: true },
@@ -236,7 +246,7 @@ export async function createAtomicBooking(rawInput: CreateBookingInput) {
       let courtSubtotal = 0;
 
       for (const hour of uniqueHours) {
-        if (hour < venue.jamBuka || hour >= venue.jamTutup) {
+        if (hour < jamBuka || hour >= jamTutup) {
           throw new BookingError(400, `Jam ${formatJam(hour)} di luar jam operasional venue.`);
         }
         if (input.tanggal === todayStr && hour <= currentWibHour) {

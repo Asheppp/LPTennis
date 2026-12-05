@@ -17,7 +17,15 @@ const registerSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const body: unknown = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: 'Body request harus berupa JSON yang valid.' },
+        { status: 400 },
+      );
+    }
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(

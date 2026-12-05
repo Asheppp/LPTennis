@@ -65,8 +65,8 @@ npx prisma db seed
 
 Data seed membuat:
 
-- **6 venue mitra fiktif terverifikasi:** `[Venue A]` s/d `[Venue F]` di Banyumanik, Candisari, Gajahmungkur, Gayamsari, Tembalang, dan Semarang Barat (5 di antaranya `unggulan = true` untuk hero beranda).
-- **2 venue `info_saja` (`terverifikasi = false`):** hanya tampil di Dashboard Admin untuk verifikasi & outreach.
+- **6 venue mitra contoh terverifikasi (`SEED_MODE=demo` / `all`):** `[Venue A]` s/d `[Venue F]` di Banyumanik, Candisari, Gajahmungkur, Gayamsari, Tembalang, dan Semarang Barat (5 di antaranya `unggulan = true` untuk hero beranda).
+- **19 venue tenis nyata di Kota Semarang (`SEED_MODE=semarang` / `all`):** bersumber dari `prisma/data/venues-semarang.json` berstatus `info_saja` & `instansi` (`bisa_booking = false`, `terverifikasi = false`). Atur `SEED_MODE=semarang` di `.env` saat deploy production agar venue demo tidak ikut ter-seed, atau jalankan khusus `npm run seed:semarang`.
 - **Akun contoh development** (kata sandi semua akun demo: `lptennis123`):
   - Admin: `admin@lptennis.id`
   - Mitra Selatan (`[Venue A]`–`[Venue C]`): `mitra@lptennis.id`

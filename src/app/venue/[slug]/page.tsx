@@ -6,11 +6,13 @@ import { SiteHeader } from '@/components/layout/site-header';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CheckIcon, ChevronRightIcon, InfoIcon, ShieldCheckIcon } from '@/components/ui/icons';
+import { CourtSurfaceIllustration } from '@/components/venue/court-surface-illustration';
 import { MobileScheduleBar } from '@/components/venue/mobile-schedule-bar';
 import { ShareVenueButton } from '@/components/venue/share-venue-button';
 import { VenueBookingSection } from '@/components/venue/venue-booking-section';
 import { VenueGallery } from '@/components/venue/venue-gallery';
 import { VenueInfoCards } from '@/components/venue/venue-info-cards';
+import { formatSurfaceLabel } from '@/lib/pricing';
 import { getWibTodayString } from '@/lib/timezone';
 import { getVenueDetailBySlug } from '@/lib/venues';
 
@@ -25,7 +27,7 @@ export async function generateMetadata({ params }: VenuePageProps): Promise<Meta
   const { slug } = await params;
   const venue = await getVenueDetailBySlug(slug);
   if (!venue) {
-    return { title: 'Venue tidak ditemukan — LP Tennis' };
+    notFound();
   }
   return {
     title: `${venue.nama} (${venue.kecamatan}) — LP Tennis`,
@@ -56,12 +58,19 @@ export default async function VenueDetailPage({ params, searchParams }: VenuePag
     return Math.min(minDay, dayMin);
   }, Number.POSITIVE_INFINITY);
 
+  const isBookable = venue.bisaBooking && venue.terverifikasi;
+  const mapsSearchUrl = venue.googlePlaceId
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue.nama)}&query_place_id=${encodeURIComponent(venue.googlePlaceId)}`
+    : `https://www.google.com/maps/dir/?api=1&destination=${venue.lat},${venue.lng}`;
+
   return (
     <>
       <SiteHeader mode="solid" />
       <main
         id="main-content"
-        className="lp-container lp-anim-page-enter flex-1 py-8 pb-24 sm:py-10 md:pb-10"
+        className={`lp-container lp-anim-page-enter flex-1 py-8 sm:py-10 ${
+          isBookable ? 'pb-24 md:pb-10' : 'pb-12'
+        }`}
       >
         {/* Langkah booking & breadcrumb (DESIGN.md §6.2 & PRD 4.4) */}
         <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b pb-4">
@@ -82,13 +91,17 @@ export default async function VenueDetailPage({ params, searchParams }: VenuePag
             </span>
           </nav>
 
-          <p className="text-muted text-[13px] font-medium">
-            <span className="text-ink font-semibold">1. Pilih jadwal</span> › 2. Data &amp; bayar ›
-            3. E-tiket
-          </p>
+          {isBookable ? (
+            <p className="text-muted text-[13px] font-medium">
+              <span className="text-ink font-semibold">1. Pilih jadwal</span> › 2. Data &amp; bayar
+              › 3. E-tiket
+            </p>
+          ) : (
+            <p className="text-muted text-[13px] font-medium">Informasi venue Semarang</p>
+          )}
         </div>
 
-        {/* Judul venue, alamat, tombol Bagikan & Pilih jadwal */}
+        {/* Judul venue, alamat, tombol Bagikan & Pilih jadwal / Google Maps */}
         <div className="mt-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -100,26 +113,67 @@ export default async function VenueDetailPage({ params, searchParams }: VenuePag
                   <ShieldCheckIcon className="h-4 w-4 text-blue-600" />
                   Mitra Terverifikasi
                 </span>
+              ) : (
+                <span className="rounded-pill border-border bg-bg text-ink inline-flex items-center border px-3 py-1 text-[12px] font-semibold">
+                  Belum bermitra
+                </span>
+              )}
+              {venue.status === 'instansi' ? (
+                <span className="rounded-pill text-navy-900 border border-sky-300 bg-sky-100 px-3 py-1 text-[12px] font-semibold">
+                  Instansi
+                </span>
               ) : null}
             </div>
-            <p className="text-muted mt-1.5 text-[15px]">{venue.alamat}</p>
+            <p className="text-muted mt-1.5 text-[15px]">
+              {venue.alamat}
+              {venue.kodePos ? `, ${venue.kodePos}` : ''}
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <ShareVenueButton venueName={venue.nama} />
-            <a
-              id="top-schedule-cta"
-              href="#pilih-jadwal"
-              className={buttonVariants({ variant: 'primary' })}
-            >
-              Pilih jadwal
-            </a>
+            {isBookable ? (
+              <a
+                id="top-schedule-cta"
+                href="#pilih-jadwal"
+                className={buttonVariants({ variant: 'primary' })}
+              >
+                Pilih jadwal
+              </a>
+            ) : (
+              <a
+                href={mapsSearchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants({ variant: 'primary' })}
+              >
+                Buka di Google Maps
+              </a>
+            )}
           </div>
         </div>
 
-        {/* Galeri foto */}
-        <section aria-label="Galeri foto venue" className="mt-6">
-          <VenueGallery venueName={venue.nama} photos={venue.photos} />
+        {venue.status === 'instansi' ? (
+          <Card size="sm" className="mt-5 flex items-start gap-3 border-sky-300 bg-sky-100/70 p-4">
+            <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
+            <p className="text-navy-900 text-[14px] font-semibold">
+              Lapangan milik instansi, akses bisa terbatas
+            </p>
+          </Card>
+        ) : null}
+
+        {/* Galeri foto atau ilustrasi permukaan */}
+        <section
+          aria-label={
+            venue.photos.length > 0 ? 'Galeri foto venue' : 'Ilustrasi permukaan lapangan'
+          }
+          className="mt-6"
+        >
+          {venue.photos.length > 0 ? (
+            <VenueGallery venueName={venue.nama} photos={venue.photos} />
+          ) : (
+            <CourtSurfaceIllustration tone={venue.surfaceTone} variant="banner" />
+          )}
         </section>
 
         {/* 4 Kartu Info */}
@@ -127,73 +181,148 @@ export default async function VenueDetailPage({ params, searchParams }: VenuePag
           <VenueInfoCards venue={venue} />
         </section>
 
-        {/* Fasilitas & Aturan Venue */}
-        <section className="mt-6 grid gap-6 lg:grid-cols-12">
-          <Card size="lg" className="p-5 sm:p-6 lg:col-span-6">
-            <h2 className="font-display text-ink text-[20px] font-bold">Fasilitas venue</h2>
-            <ul className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {venue.facilities.map((facility) => (
-                <li key={facility.slug} className="text-ink flex items-center gap-2.5 text-[14px]">
-                  <span className="rounded-control inline-flex h-7 w-7 shrink-0 items-center justify-center bg-sky-100 text-blue-600">
-                    <CheckIcon className="h-4 w-4" />
-                  </span>
-                  <span>{facility.nama}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
+        {isBookable ? (
+          <>
+            {/* Fasilitas & Aturan Venue */}
+            <section className="mt-6 grid gap-6 lg:grid-cols-12">
+              <Card size="lg" className="p-5 sm:p-6 lg:col-span-6">
+                <h2 className="font-display text-ink text-[20px] font-bold">Fasilitas venue</h2>
+                <ul className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {venue.facilities.map((facility) => (
+                    <li
+                      key={facility.slug}
+                      className="text-ink flex items-center gap-2.5 text-[14px]"
+                    >
+                      <span className="rounded-control inline-flex h-7 w-7 shrink-0 items-center justify-center bg-sky-100 text-blue-600">
+                        <CheckIcon className="h-4 w-4" />
+                      </span>
+                      <span>{facility.nama}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
 
-          <Card size="lg" className="p-5 sm:p-6 lg:col-span-6">
-            <h2 className="font-display text-ink text-[20px] font-bold">
-              Aturan &amp; kebijakan venue
-            </h2>
-            <ul className="text-ink mt-4 space-y-2 text-[14px]">
-              {venue.aturanList.map((rule) => (
-                <li key={rule} className="flex items-start gap-2.5">
-                  <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                  <span>{rule}</span>
-                </li>
-              ))}
-              <li className="flex items-start gap-2.5">
-                <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                <span>
-                  Batas reschedule: maksimal {venue.batasRescheduleJam} jam sebelum jadwal main.
-                </span>
-              </li>
-              {venue.kebijakanRefund ? (
-                <li className="flex items-start gap-2.5">
-                  <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                  <span>{venue.kebijakanRefund}</span>
-                </li>
+              <Card size="lg" className="p-5 sm:p-6 lg:col-span-6">
+                <h2 className="font-display text-ink text-[20px] font-bold">
+                  Aturan &amp; kebijakan venue
+                </h2>
+                <ul className="text-ink mt-4 space-y-2 text-[14px]">
+                  {venue.aturanList.map((rule) => (
+                    <li key={rule} className="flex items-start gap-2.5">
+                      <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                      <span>{rule}</span>
+                    </li>
+                  ))}
+                  <li className="flex items-start gap-2.5">
+                    <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                    <span>
+                      Batas reschedule: maksimal {venue.batasRescheduleJam} jam sebelum jadwal main.
+                    </span>
+                  </li>
+                  {venue.kebijakanRefund ? (
+                    <li className="flex items-start gap-2.5">
+                      <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                      <span>{venue.kebijakanRefund}</span>
+                    </li>
+                  ) : null}
+                </ul>
+
+                {venue.terverifikasi && venue.kontakResmi ? (
+                  <div className="border-border mt-5 border-t pt-4">
+                    <a
+                      href={`https://wa.me/${venue.kontakResmi}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={buttonVariants({ variant: 'secondary' })}
+                    >
+                      Hubungi pengelola resmi (WhatsApp)
+                    </a>
+                  </div>
+                ) : null}
+              </Card>
+            </section>
+
+            {/* Pilih jadwal & checkout */}
+            <VenueBookingSection
+              venue={venue}
+              initialDate={initialDate}
+              initialHour={initialHour}
+              todayStr={todayStr}
+            />
+          </>
+        ) : (
+          <section className="mt-6 grid gap-6 lg:grid-cols-12">
+            <Card size="lg" className="p-5 sm:p-6 lg:col-span-6">
+              <h2 className="font-display text-ink text-[20px] font-bold">
+                Informasi lapangan &amp; catatan
+              </h2>
+              {venue.ringkasanLapangan ? (
+                <p className="text-ink mt-3 text-[15px] font-medium">{venue.ringkasanLapangan}</p>
               ) : null}
-            </ul>
+              {venue.courts.length > 0 ? (
+                <ul className="mt-3 space-y-2 text-[14px]">
+                  {venue.courts.map((court) => (
+                    <li key={court.id} className="text-ink flex items-center gap-2.5">
+                      <span className="rounded-control inline-flex h-7 w-7 shrink-0 items-center justify-center bg-sky-100 text-blue-600">
+                        <CheckIcon className="h-4 w-4" />
+                      </span>
+                      <span>
+                        {court.nama} — {formatSurfaceLabel(court.permukaan)} ·{' '}
+                        {court.indoor ? 'Indoor' : 'Outdoor'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {venue.catatan ? (
+                <div className="border-border bg-bg mt-4 rounded-[var(--radius-card-sm)] border p-4">
+                  <p className="text-muted text-[12px] font-semibold tracking-wide uppercase">
+                    Catatan lokasi
+                  </p>
+                  <p className="text-ink mt-1 text-[14px] leading-relaxed">{venue.catatan}</p>
+                </div>
+              ) : (
+                <p className="text-muted mt-3 text-[14px]">
+                  Belum ada catatan tambahan untuk lokasi ini.
+                </p>
+              )}
+            </Card>
 
-            {venue.terverifikasi && venue.kontakResmi ? (
-              <div className="border-border mt-5 border-t pt-4">
+            <Card
+              size="lg"
+              id="pilih-jadwal"
+              className="flex flex-col justify-between p-5 sm:p-6 lg:col-span-6"
+            >
+              <div>
+                <h2 className="font-display text-ink text-[20px] font-bold">
+                  Booking online belum tersedia
+                </h2>
+                <p className="text-muted mt-3 text-[15px] leading-relaxed">
+                  Venue ini belum bergabung dengan LP Tennis, jadi belum bisa dibooking online.
+                </p>
+              </div>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <Link href="/daftar" className={buttonVariants({ variant: 'primary' })}>
+                  Pemilik venue ini? Ajukan pendaftaran
+                </Link>
                 <a
-                  href={`https://wa.me/${venue.kontakResmi}`}
+                  href={mapsSearchUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={buttonVariants({ variant: 'secondary' })}
                 >
-                  Hubungi pengelola resmi (WhatsApp)
+                  Buka di Google Maps
                 </a>
               </div>
-            ) : null}
-          </Card>
-        </section>
-
-        {/* Pilih jadwal & checkout */}
-        <VenueBookingSection
-          venue={venue}
-          initialDate={initialDate}
-          initialHour={initialHour}
-          todayStr={todayStr}
-        />
+            </Card>
+          </section>
+        )}
       </main>
-      <MobileScheduleBar
-        startingPrice={minStartingPrice < Number.POSITIVE_INFINITY ? minStartingPrice : 100000}
-      />
+      {isBookable ? (
+        <MobileScheduleBar
+          startingPrice={minStartingPrice < Number.POSITIVE_INFINITY ? minStartingPrice : 100000}
+        />
+      ) : null}
       <SiteFooter />
     </>
   );

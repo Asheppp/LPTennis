@@ -9,6 +9,7 @@ import {
 } from '@prisma/client';
 import { hashPassword } from '../src/lib/password';
 import { getWibTodayString, wibDateStringToDbDate } from '../src/lib/timezone';
+import { seedSemarangVenues } from './seed-venues-semarang';
 
 const prisma = new PrismaClient();
 
@@ -85,7 +86,7 @@ const VENUE_SEEDS: SeedVenueInput[] = [
     kontakResmi: '628110000001',
     status: VenueStatus.mitra,
     terverifikasi: true,
-    unggulan: true,
+    unggulan: false,
     urutanUnggulan: 1,
     batasRescheduleJam: 24,
     kebijakanRefund: 'Refund 100% jika dibatalkan minimal 24 jam sebelum jadwal main.',
@@ -178,7 +179,7 @@ const VENUE_SEEDS: SeedVenueInput[] = [
     kontakResmi: '628110000002',
     status: VenueStatus.mitra,
     terverifikasi: true,
-    unggulan: true,
+    unggulan: false,
     urutanUnggulan: 2,
     batasRescheduleJam: 24,
     kebijakanRefund: 'Refund 80% untuk pembatalan H-1; hangus jika kurang dari 12 jam.',
@@ -264,7 +265,7 @@ const VENUE_SEEDS: SeedVenueInput[] = [
     kontakResmi: '628110000003',
     status: VenueStatus.mitra,
     terverifikasi: true,
-    unggulan: true,
+    unggulan: false,
     urutanUnggulan: 3,
     batasRescheduleJam: 12,
     kebijakanRefund: 'Bisa pindah jadwal sekali tanpa biaya hingga 12 jam sebelum main.',
@@ -356,7 +357,7 @@ const VENUE_SEEDS: SeedVenueInput[] = [
     kontakResmi: '628110000004',
     status: VenueStatus.mitra,
     terverifikasi: true,
-    unggulan: true,
+    unggulan: false,
     urutanUnggulan: 4,
     batasRescheduleJam: 24,
     kebijakanRefund: 'Refund 100% jika hujan deras menghentikan lapangan outdoor.',
@@ -450,7 +451,7 @@ const VENUE_SEEDS: SeedVenueInput[] = [
     kontakResmi: '628110000005',
     status: VenueStatus.mitra,
     terverifikasi: true,
-    unggulan: true,
+    unggulan: false,
     urutanUnggulan: 5,
     batasRescheduleJam: 24,
     kebijakanRefund: 'Dana kembali penuh jika batal minimal 24 jam sebelumnya.',
@@ -603,29 +604,8 @@ const VENUE_SEEDS: SeedVenueInput[] = [
   },
 ];
 
-const INFO_SAJA_SEEDS = [
-  {
-    slug: 'info-lapangan-gajahmungkur',
-    nama: 'Lapangan Tenis Gajahmungkur (Info)',
-    kecamatan: 'Gajahmungkur',
-    alamat: 'Kawasan Gajahmungkur, Kota Semarang (data awal belum terverifikasi)',
-    lat: -7.0091,
-    lng: 110.4092,
-    kontakResmi: null,
-  },
-  {
-    slug: 'info-lapangan-tambora',
-    nama: 'Lapangan Tenis Tambora (Info)',
-    kecamatan: 'Candisari',
-    alamat: 'Jl. Tambora, Candisari, Kota Semarang (data awal belum terverifikasi)',
-    lat: -7.0112,
-    lng: 110.4184,
-    kontakResmi: null,
-  },
-];
-
-async function main() {
-  console.log('Memulai seed database LP Tennis...');
+async function seedDemo(facilityMap: Map<string, string>) {
+  console.log('Menjalankan seed data contoh ([Venue A]..[Venue F])...');
 
   // 1. Seed users (kata sandi dev default: lptennis123)
   const devPasswordHash = hashPassword('lptennis123');
@@ -692,18 +672,7 @@ async function main() {
     ['admin@lptennis.id', adminUser.id],
   ]);
 
-  // 2. Seed facilities
-  const facilityMap = new Map<string, string>();
-  for (const fac of FACILITIES) {
-    const record = await prisma.facility.upsert({
-      where: { slug: fac.slug },
-      update: { nama: fac.nama },
-      create: { slug: fac.slug, nama: fac.nama },
-    });
-    facilityMap.set(fac.slug, record.id);
-  }
-
-  // 3. Seed 6 active fictional venues ([Venue A] - [Venue F])
+  // 2. Seed 6 active fictional venues ([Venue A] - [Venue F])
   const todayStr = getWibTodayString();
   const todayDbDate = wibDateStringToDbDate(todayStr);
 
@@ -728,6 +697,7 @@ async function main() {
         kontakResmi: v.kontakResmi,
         status: v.status,
         terverifikasi: v.terverifikasi,
+        bisaBooking: true,
         unggulan: v.unggulan,
         urutanUnggulan: v.urutanUnggulan,
         batasRescheduleJam: v.batasRescheduleJam,
@@ -753,6 +723,7 @@ async function main() {
         kontakResmi: v.kontakResmi,
         status: v.status,
         terverifikasi: v.terverifikasi,
+        bisaBooking: true,
         unggulan: v.unggulan,
         urutanUnggulan: v.urutanUnggulan,
         batasRescheduleJam: v.batasRescheduleJam,
@@ -844,37 +815,12 @@ async function main() {
     }
   }
 
-  // 4. Seed unverified info_saja venues (tidak tampil sebagai venue aktif terverifikasi)
-  for (const info of INFO_SAJA_SEEDS) {
-    await prisma.venue.upsert({
-      where: { slug: info.slug },
-      update: {
-        nama: info.nama,
-        kecamatan: info.kecamatan,
-        alamat: info.alamat,
-        lat: info.lat,
-        lng: info.lng,
-        status: VenueStatus.info_saja,
-        terverifikasi: false,
-        unggulan: false,
-      },
-      create: {
-        slug: info.slug,
-        nama: info.nama,
-        kecamatan: info.kecamatan,
-        alamat: info.alamat,
-        lat: info.lat,
-        lng: info.lng,
-        jamBuka: 6,
-        jamTutup: 21,
-        status: VenueStatus.info_saja,
-        terverifikasi: false,
-        unggulan: false,
-      },
-    });
-  }
+  // Hapus entri dummy info_saja lama agar tidak duplikat dengan data nyata Semarang
+  await prisma.venue.deleteMany({
+    where: { slug: { in: ['info-lapangan-gajahmungkur', 'info-lapangan-tambora'] } },
+  });
 
-  // 5. Seed 1 contoh booking terbayar pada [Venue A] untuk hari ini agar jadwal menunjukkan slot terisi
+  // 3. Seed 1 contoh booking terbayar pada [Venue A] untuk hari ini agar jadwal menunjukkan slot terisi
   const venueA = await prisma.venue.findUnique({
     where: { slug: 'venue-a' },
     include: { courts: true },
@@ -946,7 +892,34 @@ async function main() {
     }
   }
 
-  console.log('Seed LP Tennis selesai: 6 venue mitra ([Venue A]..[Venue F]) + 2 info_saja.');
+  console.log('Seed data contoh selesai: 6 venue mitra ([Venue A]..[Venue F]).');
+}
+
+async function main() {
+  const defaultMode = 'semarang';
+  const rawMode = (process.env.SEED_MODE ?? defaultMode).toLowerCase();
+  const mode =
+    rawMode === 'demo' || rawMode === 'semarang' || rawMode === 'all' ? rawMode : defaultMode;
+
+  console.log(`Memulai seed database LP Tennis (SEED_MODE=${mode})...`);
+
+  const facilityMap = new Map<string, string>();
+  for (const fac of FACILITIES) {
+    const record = await prisma.facility.upsert({
+      where: { slug: fac.slug },
+      update: { nama: fac.nama },
+      create: { slug: fac.slug, nama: fac.nama },
+    });
+    facilityMap.set(fac.slug, record.id);
+  }
+
+  if (mode === 'demo' || mode === 'all') {
+    await seedDemo(facilityMap);
+  }
+
+  if (mode === 'semarang' || mode === 'all') {
+    await seedSemarangVenues(prisma);
+  }
 }
 
 main()

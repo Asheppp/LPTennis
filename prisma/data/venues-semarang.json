@@ -1,0 +1,604 @@
+{
+  "meta": {
+    "keterangan": "Data awal venue tenis Kota Semarang untuk LP Tennis. Belum terverifikasi.",
+    "sumber": "Google Maps (nama, alamat, koordinat, place_id, jam buka) dan ulasan publik (jumlah/jenis lapangan), diambil 4 Desember 2026. Jumlah lapangan GOR Pamularsih dari Popmama.com.",
+    "aturan": [
+      "Semua venue terverifikasi=false dan bisa_booking=false sampai dicek langsung ke pengelola.",
+      "Harga, kontak, dan foto sengaja kosong. Jangan diisi dari internet, minta langsung ke pengelola.",
+      "Nilai null berarti belum diketahui, bukan nol.",
+      "jam_operasional null berarti jam di Google Maps tidak ada atau tidak konsisten."
+    ],
+    "jumlah_venue": 19
+  },
+  "venues": [
+    {
+      "slug": "onosant-tennis-court",
+      "nama": "OnoSant Tennis Court",
+      "kecamatan": "Gayamsari",
+      "kota": "Semarang",
+      "alamat": "Jl. Unta Raya No.12, Pandean Lamper",
+      "kode_pos": "50249",
+      "lat": -6.9917419,
+      "lng": 110.4407363,
+      "google_place_id": "ChIJjVVyuBeNcC4RVl4O-7OCBbo",
+      "jam_operasional": {
+        "buka": "06:00",
+        "tutup": "23:00"
+      },
+      "status": "info_saja",
+      "prioritas_kemitraan": 1,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": 6,
+        "rincian": [
+          {
+            "permukaan": "hard_court",
+            "indoor": true,
+            "jumlah": 3
+          },
+          {
+            "permukaan": "hard_court",
+            "indoor": false,
+            "jumlah": 2
+          },
+          {
+            "permukaan": "clay",
+            "indoor": false,
+            "jumlah": 1
+          }
+        ]
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": "Satu-satunya yang tercatat punya lapangan clay. Ada kelas pelatih."
+    },
+    {
+      "slug": "unity-sports-center",
+      "nama": "Unity Sports Center",
+      "kecamatan": "Candisari",
+      "kota": "Semarang",
+      "alamat": "Jl. Sisingamangaraja No.24, Kaliwiru",
+      "kode_pos": "50253",
+      "lat": -7.0159434,
+      "lng": 110.4239082,
+      "google_place_id": "ChIJEaQmyFqLcC4RVWIp9MjuzAM",
+      "jam_operasional": {
+        "buka": "06:00",
+        "tutup": "23:00"
+      },
+      "status": "info_saja",
+      "prioritas_kemitraan": 1,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": 3,
+        "rincian": [
+          {
+            "permukaan": "hard_court",
+            "indoor": true,
+            "jumlah": 3
+          }
+        ]
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": "Lapangan tenis di lantai 2, ada juga lapangan padel."
+    },
+    {
+      "slug": "utc-tennis-court-indoor",
+      "nama": "UTC Tennis Court Indoor",
+      "kecamatan": "Gajahmungkur",
+      "kota": "Semarang",
+      "alamat": "Jl. Kelud Raya No.2, Petompon",
+      "kode_pos": "50237",
+      "lat": -7.0034848,
+      "lng": 110.4026455,
+      "google_place_id": "ChIJUaLUYqGLcC4RZ_Gu4DVDMPs",
+      "jam_operasional": null,
+      "status": "info_saja",
+      "prioritas_kemitraan": 1,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": null,
+        "rincian": [
+          {
+            "permukaan": "hard_court",
+            "indoor": true,
+            "jumlah": null
+          }
+        ]
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": "Indoor, parkir di gedung. Booking lewat reservasi hotel. Jam buka di Google Maps tertulis 24 jam, perlu dicek."
+    },
+    {
+      "slug": "cross-court-tennis-pickleball",
+      "nama": "Cross Court Tennis & Pickleball",
+      "kecamatan": "Banyumanik",
+      "kota": "Semarang",
+      "alamat": "Jl. Bukit Puncak No.7-5, Ngesrep",
+      "kode_pos": "50261",
+      "lat": -7.04509,
+      "lng": 110.4254352,
+      "google_place_id": "ChIJgeKugxGLcC4RRY29VrRbJk4",
+      "jam_operasional": {
+        "buka": "06:00",
+        "tutup": "22:00"
+      },
+      "status": "info_saja",
+      "prioritas_kemitraan": 1,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": 1,
+        "rincian": [
+          {
+            "permukaan": "hard_court",
+            "indoor": true,
+            "jumlah": 1
+          }
+        ]
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": "Ada juga lapangan pickleball. Ulasan menyebut sewa sekitar Rp150.000/jam (belum dicek)."
+    },
+    {
+      "slug": "gor-indoor-pamularsih",
+      "nama": "GOR Indoor Pamularsih",
+      "kecamatan": "Semarang Barat",
+      "kota": "Semarang",
+      "alamat": "Jl. Pamularsih Raya No.42-44, Salamanmloyo",
+      "kode_pos": "50149",
+      "lat": -6.988206,
+      "lng": 110.393071,
+      "google_place_id": "ChIJ0Q9QZACLcC4Rgd-S9lh1a5Q",
+      "jam_operasional": {
+        "buka": "06:00",
+        "tutup": "23:00"
+      },
+      "status": "info_saja",
+      "prioritas_kemitraan": 1,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": 2,
+        "rincian": [
+          {
+            "permukaan": "hard_court",
+            "indoor": true,
+            "jumlah": 2
+          }
+        ]
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": "Satu gedung dengan lapangan bulutangkis. Ada musala, ruang ganti, dan penjual minuman."
+    },
+    {
+      "slug": "jjtc-bukitsari-tennis-park",
+      "nama": "JJTC Bukitsari Tennis Park",
+      "kecamatan": "Banyumanik",
+      "kota": "Semarang",
+      "alamat": "Jl. Bukit Sari Raya No.3, Ngesrep",
+      "kode_pos": "50261",
+      "lat": -7.041476,
+      "lng": 110.431648,
+      "google_place_id": "ChIJX_1yHjmNcC4R36s3K-nXlNg",
+      "jam_operasional": null,
+      "status": "info_saja",
+      "prioritas_kemitraan": 1,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": null,
+        "rincian": [
+          {
+            "permukaan": "hard_court",
+            "indoor": true,
+            "jumlah": null
+          },
+          {
+            "permukaan": "hard_court",
+            "indoor": false,
+            "jumlah": null
+          }
+        ]
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": "Lapangan indoor dan outdoor, area luas dengan pemandangan."
+    },
+    {
+      "slug": "metro-sports",
+      "nama": "Metro Sports",
+      "kecamatan": "Semarang Utara",
+      "kota": "Semarang",
+      "alamat": "Jl. Imam Bonjol No.47-49, Purwosari",
+      "kode_pos": "50172",
+      "lat": -6.9708651,
+      "lng": 110.4193542,
+      "google_place_id": "ChIJn1XbEaz0cC4RoNBo7gwwY08",
+      "jam_operasional": {
+        "buka": "06:00",
+        "tutup": "23:00"
+      },
+      "status": "info_saja",
+      "prioritas_kemitraan": 1,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": null,
+        "rincian": [
+          {
+            "permukaan": "hard_court",
+            "indoor": true,
+            "jumlah": null
+          }
+        ]
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": "Tenis indoor ber-AC, satu kompleks dengan badminton dan futsal. Sudah memakai aplikasi booking Laparaga."
+    },
+    {
+      "slug": "srondol-bumi-indah-tennis-court",
+      "nama": "Srondol Bumi Indah Tennis Court",
+      "kecamatan": "Banyumanik",
+      "kota": "Semarang",
+      "alamat": "Jl. Srondol Bumi Indah No.7, Sumurboto",
+      "kode_pos": "50269",
+      "lat": -7.0554939,
+      "lng": 110.4184777,
+      "google_place_id": "ChIJFfFpvv2LcC4RmzbWdDcigkA",
+      "jam_operasional": {
+        "buka": "06:00",
+        "tutup": "22:00"
+      },
+      "status": "info_saja",
+      "prioritas_kemitraan": 1,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": null,
+        "rincian": []
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": null
+    },
+    {
+      "slug": "lapangan-tenis-gajahmungkur",
+      "nama": "Lapangan Tenis Gajahmungkur",
+      "kecamatan": "Gajahmungkur",
+      "kota": "Semarang",
+      "alamat": "Gajahmungkur",
+      "kode_pos": "50232",
+      "lat": -7.0079842,
+      "lng": 110.4103496,
+      "google_place_id": "ChIJKyDTD7KLcC4RNJBHbLYbxyY",
+      "jam_operasional": {
+        "buka": "08:00",
+        "tutup": "18:00"
+      },
+      "status": "info_saja",
+      "prioritas_kemitraan": 2,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": null,
+        "rincian": []
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": "Sering dipakai latihan klub. Ulasan memperingatkan penipuan lewat nomor yang mengaku pengelola."
+    },
+    {
+      "slug": "lapangan-tenis-bni-kelud",
+      "nama": "Lapangan Tenis BNI Kelud",
+      "kecamatan": "Gajahmungkur",
+      "kota": "Semarang",
+      "alamat": "Jl. Kelud Selatan II No.23, Petompon",
+      "kode_pos": "50237",
+      "lat": -7.003988,
+      "lng": 110.402483,
+      "google_place_id": "ChIJJ-6KxPuLcC4RnfK9JyRFvUs",
+      "jam_operasional": {
+        "buka": "06:00",
+        "tutup": "21:00"
+      },
+      "status": "info_saja",
+      "prioritas_kemitraan": 2,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": null,
+        "rincian": []
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": null
+    },
+    {
+      "slug": "lapangan-tenis-tambora",
+      "nama": "Lapangan Tenis Tambora",
+      "kecamatan": "Candisari",
+      "kota": "Semarang",
+      "alamat": "Jl. Tambora, Tegalsari",
+      "kode_pos": "50614",
+      "lat": -7.0032286,
+      "lng": 110.4188281,
+      "google_place_id": "ChIJURkkaGSLcC4R41xAdZDNaOc",
+      "jam_operasional": null,
+      "status": "info_saja",
+      "prioritas_kemitraan": 2,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": 2,
+        "rincian": [
+          {
+            "permukaan": "hard_court",
+            "indoor": false,
+            "jumlah": 2
+          }
+        ]
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": "Ada kantin. Jam buka di Google Maps berbeda-beda tiap hari, perlu dicek."
+    },
+    {
+      "slug": "lapangan-tenis-gayamsari",
+      "nama": "Lapangan Tenis Gayamsari",
+      "kecamatan": "Gayamsari",
+      "kota": "Semarang",
+      "alamat": "Gayamsari, dekat tol Gayamsari",
+      "kode_pos": "50248",
+      "lat": -7.0007091,
+      "lng": 110.4493114,
+      "google_place_id": "ChIJR9B5SJOMcC4RSCPTb9xtWuo",
+      "jam_operasional": null,
+      "status": "info_saja",
+      "prioritas_kemitraan": 2,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": null,
+        "rincian": [
+          {
+            "permukaan": null,
+            "indoor": false,
+            "jumlah": null
+          }
+        ]
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": "Tempat latihan rutin Fun Tennis Club. Ada kantin dan tempat teduh."
+    },
+    {
+      "slug": "lapangan-tennis-jagalan",
+      "nama": "Lapangan Tennis Jagalan",
+      "kecamatan": "Semarang Tengah",
+      "kota": "Semarang",
+      "alamat": "Jl. Jagalan No.33-F, Gabahan",
+      "kode_pos": "50135",
+      "lat": -6.9794715,
+      "lng": 110.42835,
+      "google_place_id": "ChIJD7N2jlOLcC4RXn_2NSoX9ag",
+      "jam_operasional": null,
+      "status": "info_saja",
+      "prioritas_kemitraan": 2,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": null,
+        "rincian": []
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": "Lapangan sederhana di tengah kota."
+    },
+    {
+      "slug": "lapangan-tenis-graha-mukti",
+      "nama": "Lapangan Tenis Graha Mukti",
+      "kecamatan": "Pedurungan",
+      "kota": "Semarang",
+      "alamat": "Tlogosari Kulon",
+      "kode_pos": "50196",
+      "lat": -6.9912785,
+      "lng": 110.4647401,
+      "google_place_id": "ChIJQcqXAd2McC4Rp26-5cACsuA",
+      "jam_operasional": null,
+      "status": "info_saja",
+      "prioritas_kemitraan": 2,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": null,
+        "rincian": []
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": null
+    },
+    {
+      "slug": "lapangan-tenis-gusti-putri",
+      "nama": "Lapangan Tenis Gusti Putri",
+      "kecamatan": "Pedurungan",
+      "kota": "Semarang",
+      "alamat": "Jl. Taman Gusti Putri, Tlogosari Kulon",
+      "kode_pos": "50196",
+      "lat": -6.9848051,
+      "lng": 110.456952,
+      "google_place_id": "ChIJ7-PEo3CNcC4RDaR9ZcgdU_4",
+      "jam_operasional": null,
+      "status": "info_saja",
+      "prioritas_kemitraan": 2,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": null,
+        "rincian": []
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": null
+    },
+    {
+      "slug": "lapangan-tenis-taman-setiabudi",
+      "nama": "Lapangan Tenis Taman Setiabudi",
+      "kecamatan": "Banyumanik",
+      "kota": "Semarang",
+      "alamat": "Srondol Wetan",
+      "kode_pos": "50263",
+      "lat": -7.0657467,
+      "lng": 110.4189521,
+      "google_place_id": "ChIJ8bYq61GJcC4RqMa5MWZgz-E",
+      "jam_operasional": {
+        "buka": "06:00",
+        "tutup": "18:00"
+      },
+      "status": "info_saja",
+      "prioritas_kemitraan": 2,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": null,
+        "rincian": []
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": "Parkir terbatas."
+    },
+    {
+      "slug": "lapangan-tenis-jatidiri",
+      "nama": "Lapangan Tenis Jatidiri",
+      "kecamatan": "Gajahmungkur",
+      "kota": "Semarang",
+      "alamat": "Kompleks Stadion Jatidiri, Karangrejo",
+      "kode_pos": "50231",
+      "lat": -7.0258254,
+      "lng": 110.4084617,
+      "google_place_id": "ChIJqTLjIwaLcC4RvYoL_8A6G8U",
+      "jam_operasional": null,
+      "status": "instansi",
+      "prioritas_kemitraan": 3,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": 6,
+        "rincian": []
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": "Milik pemerintah, di kompleks stadion. Jumlah 6 lapangan menurut ulasan."
+    },
+    {
+      "slug": "undip-tennis-court",
+      "nama": "UNDIP Tennis Court",
+      "kecamatan": "Tembalang",
+      "kota": "Semarang",
+      "alamat": "Kampus UNDIP, Bulusan",
+      "kode_pos": "50277",
+      "lat": -7.0549329,
+      "lng": 110.4453287,
+      "google_place_id": "ChIJRdgpFx6McC4R2j-TPruKyYs",
+      "jam_operasional": {
+        "buka": "07:00",
+        "tutup": "18:00"
+      },
+      "status": "instansi",
+      "prioritas_kemitraan": 3,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": null,
+        "rincian": [
+          {
+            "permukaan": "hard_court",
+            "indoor": false,
+            "jumlah": null
+          }
+        ]
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": "Bukan untuk umum, masuk harus izin satpam. Sudah beratap. Ulasan memperingatkan penipuan lewat nomor yang mengaku pengelola."
+    },
+    {
+      "slug": "lapangan-tenis-rsj-gondo-amino",
+      "nama": "Lapangan Tenis RSJ Gondo Amino",
+      "kecamatan": "Pedurungan",
+      "kota": "Semarang",
+      "alamat": "Jl. Gemah Barat I No.78, Gemah",
+      "kode_pos": "50246",
+      "lat": -7.0114704,
+      "lng": 110.4638658,
+      "google_place_id": "ChIJc0RINwCNcC4RlsW-ahM55AM",
+      "jam_operasional": {
+        "buka": "06:00",
+        "tutup": "18:00"
+      },
+      "status": "instansi",
+      "prioritas_kemitraan": 3,
+      "terverifikasi": false,
+      "bisa_booking": false,
+      "unggulan": false,
+      "lapangan": {
+        "jumlah": 3,
+        "rincian": [
+          {
+            "permukaan": null,
+            "indoor": false,
+            "jumlah": 3
+          }
+        ]
+      },
+      "harga_per_jam": null,
+      "kontak_resmi": null,
+      "foto": [],
+      "catatan": "Di lingkungan rumah sakit, ada kantin."
+    }
+  ]
+}

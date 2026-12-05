@@ -37,6 +37,31 @@ describe('Venue search & detail queries', () => {
     }
   });
 
+  it('menampilkan venue belum bermitra saat booking=semua dengan venue bisa booking di urutan atas', async () => {
+    const onlyBookable = await queryVenuesWithAvailability(parseVenueSearchParams({}));
+    expect(onlyBookable.length).toBe(6);
+    expect(onlyBookable.every((v) => v.bisaBooking)).toBe(true);
+
+    const allVenues = await queryVenuesWithAvailability(
+      parseVenueSearchParams({ booking: 'semua' }),
+    );
+    expect(allVenues.length).toBeGreaterThanOrEqual(25);
+
+    const firstNonBookableIdx = allVenues.findIndex((v) => !v.bisaBooking);
+    expect(firstNonBookableIdx).toBeGreaterThan(0);
+    for (let i = 0; i < firstNonBookableIdx; i++) {
+      expect(allVenues[i]?.bisaBooking).toBe(true);
+    }
+    for (let i = firstNonBookableIdx; i < allVenues.length; i++) {
+      expect(allVenues[i]?.bisaBooking).toBe(false);
+    }
+
+    const onosant = allVenues.find((v) => v.slug === 'onosant-tennis-court');
+    expect(onosant).toBeDefined();
+    expect(onosant?.bisaBooking).toBe(false);
+    expect(onosant?.coverPhotoUrl).toBeNull();
+  });
+
   it('mengurutkan venue berdasarkan harga terendah', async () => {
     const sorted = await queryVenuesWithAvailability(
       parseVenueSearchParams({ urut: 'harga_terendah' }),
@@ -47,15 +72,22 @@ describe('Venue search & detail queries', () => {
     }
   });
 
-  it('mengembalikan detail venue terverifikasi dan menyembunyikan info_saja yang belum terverifikasi', async () => {
+  it('mengembalikan detail venue terverifikasi dan data info_saja tanpa kontak/jadwal', async () => {
     const venueA = await getVenueDetailBySlug('venue-a');
     expect(venueA).not.toBeNull();
     expect(venueA?.nama).toBe('[Venue A]');
     expect(venueA?.scheduleDays).toHaveLength(7);
     expect(venueA?.kontakResmi).toBe('628110000001');
+    expect(venueA?.bisaBooking).toBe(true);
 
-    const unverified = await getVenueDetailBySlug('info-lapangan-gajahmungkur');
-    expect(unverified).toBeNull();
+    const onosant = await getVenueDetailBySlug('onosant-tennis-court');
+    expect(onosant).not.toBeNull();
+    expect(onosant?.bisaBooking).toBe(false);
+    expect(onosant?.terverifikasi).toBe(false);
+    expect(onosant?.kontakResmi).toBeNull();
+    expect(onosant?.scheduleDays).toEqual([]);
+    expect(onosant?.googlePlaceId).toBe('ChIJjVVyuBeNcC4RVl4O-7OCBbo');
+    expect(onosant?.courts).toHaveLength(6);
 
     const heroSlides = await getHeroFeaturedVenues();
     expect(heroSlides).toHaveLength(5);

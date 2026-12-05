@@ -26,6 +26,7 @@ export function VenueInfoCards({ venue }: VenueInfoCardsProps) {
   const km = haversineDistanceKm(location.lat, location.lng, venue.lat, venue.lng);
   const { motorMin, carMin } = estimateTravelMinutes(km);
 
+  const isBookable = venue.bisaBooking && venue.terverifikasi;
   const surfaceSummary = Array.from(
     new Set(venue.courts.map((c) => formatSurfaceLabel(c.permukaan))),
   ).join(', ');
@@ -38,7 +39,9 @@ export function VenueInfoCards({ venue }: VenueInfoCardsProps) {
     .filter(Boolean)
     .join(' · ');
 
-  const mapsDirectionUrl = `https://www.google.com/maps/dir/?api=1&destination=${venue.lat},${venue.lng}`;
+  const mapsUrl = venue.googlePlaceId
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue.nama)}&query_place_id=${encodeURIComponent(venue.googlePlaceId)}`
+    : `https://www.google.com/maps/dir/?api=1&destination=${venue.lat},${venue.lng}`;
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -63,12 +66,12 @@ export function VenueInfoCards({ venue }: VenueInfoCardsProps) {
 
         <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] font-semibold">
           <a
-            href={mapsDirectionUrl}
+            href={mapsUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-navy-900 text-blue-600 underline underline-offset-2"
           >
-            Petunjuk arah
+            {venue.googlePlaceId ? 'Buka di Google Maps' : 'Petunjuk arah'}
           </a>
           {location.source !== 'gps' ? (
             <button
@@ -89,10 +92,15 @@ export function VenueInfoCards({ venue }: VenueInfoCardsProps) {
           <CarIcon className="h-4 w-4 text-blue-600" />
         </div>
         <p className="font-display text-ink mt-1.5 text-[17px] font-bold">
-          {venue.parkirMobil} mobil · {venue.parkirMotor} motor
+          {!isBookable && venue.parkirMobil === 0 && venue.parkirMotor === 0
+            ? 'Belum terdata'
+            : `${venue.parkirMobil} mobil · ${venue.parkirMotor} motor`}
         </p>
         <p className="text-muted mt-1 text-[13px]">
-          {venue.parkirCatatan ?? 'Area parkir tersedia di lokasi venue.'}
+          {venue.parkirCatatan ??
+            (!isBookable && venue.parkirMobil === 0 && venue.parkirMotor === 0
+              ? 'Kapasitas parkir belum dicatat di direktori.'
+              : 'Area parkir tersedia di lokasi venue.')}
         </p>
       </Card>
 
@@ -102,10 +110,18 @@ export function VenueInfoCards({ venue }: VenueInfoCardsProps) {
           <ClockIcon className="h-4 w-4 text-blue-600" />
         </div>
         <p className="font-display text-ink mt-1.5 text-[17px] font-bold">
-          {formatJam(venue.jamBuka)} – {formatJam(venue.jamTutup)} WIB
+          {venue.jamBuka !== null && venue.jamTutup !== null
+            ? `${formatJam(venue.jamBuka)} – ${formatJam(venue.jamTutup)} WIB`
+            : 'Jam buka belum tersedia'}
         </p>
         <p className="text-muted mt-1 text-[13px]">
-          {venue.jamLampu ? `Lampu menyala ${venue.jamLampu}` : 'Lampu malam tersedia'}
+          {venue.jamBuka !== null && venue.jamTutup !== null
+            ? venue.jamLampu
+              ? `Lampu menyala ${venue.jamLampu}`
+              : isBookable
+                ? 'Lampu malam tersedia'
+                : 'Jam operasional venue'
+            : 'Cek informasi terbaru di Google Maps'}
         </p>
       </Card>
 
@@ -115,10 +131,12 @@ export function VenueInfoCards({ venue }: VenueInfoCardsProps) {
           <LayersIcon className="h-4 w-4 text-blue-600" />
         </div>
         <p className="font-display text-ink mt-1.5 text-[17px] font-bold">
-          {venue.courts.length} lapangan
+          {venue.courts.length > 0 ? `${venue.courts.length} lapangan` : 'Belum dirinci'}
         </p>
         <p className="text-muted mt-1 text-[13px]">
-          {surfaceSummary} · {envSummary}
+          {venue.courts.length > 0
+            ? [surfaceSummary, envSummary].filter(Boolean).join(' · ')
+            : (venue.ringkasanLapangan ?? 'Informasi jumlah lapangan belum tersedia')}
         </p>
       </Card>
     </div>

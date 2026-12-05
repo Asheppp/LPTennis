@@ -138,10 +138,6 @@ export function VenueCardPreview({
             {photoCount} foto
           </span>
         </div>
-
-        <span className="rounded-control bg-navy-900/65 text-muted-dark relative z-10 self-end px-2 py-0.5 text-[11px] font-medium">
-          [Foto]
-        </span>
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">

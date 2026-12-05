@@ -4,7 +4,15 @@ import { BookingError, createAtomicBooking } from '@/lib/booking';
 
 export async function POST(request: Request) {
   try {
-    const body: unknown = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: 'Body request harus berupa JSON yang valid.' },
+        { status: 400 },
+      );
+    }
     const result = await createAtomicBooking(body as Parameters<typeof createAtomicBooking>[0]);
     return NextResponse.json(result, { status: 201 });
   } catch (error) {

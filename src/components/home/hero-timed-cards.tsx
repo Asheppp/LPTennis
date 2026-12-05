@@ -28,6 +28,8 @@ export interface HeroTimedCardsProps {
   dateOptions: string[];
   todayStr: string;
   initialFilters: VenueSearchFilters;
+  fallbackCounts: { venueCount: number; kecamatanCount: number };
+  defaultHeroImageUrl: string | null;
 }
 
 /**
@@ -40,9 +42,12 @@ export function HeroTimedCards({
   dateOptions,
   todayStr,
   initialFilters,
+  fallbackCounts,
+  defaultHeroImageUrl,
 }: HeroTimedCardsProps) {
   const reducedMotion = usePrefersReducedMotion();
   const totalSlides = slides.length;
+  const carouselActive = totalSlides >= 3;
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [shiftCount, setShiftCount] = useState(0);
@@ -181,7 +186,7 @@ export function HeroTimedCards({
     isFocusedInside ||
     isTabHidden ||
     !introFinished ||
-    totalSlides <= 1;
+    !carouselActive;
 
   const isIntroPlaying = introActive && !reducedMotion;
 
@@ -280,8 +285,10 @@ export function HeroTimedCards({
 
       <section
         ref={heroRef}
-        aria-roledescription="carousel"
-        aria-label="Venue tenis unggulan di Semarang"
+        aria-roledescription={carouselActive ? 'carousel' : undefined}
+        aria-label={
+          carouselActive ? 'Venue tenis unggulan di Semarang' : 'Cari lapangan tenis di Semarang'
+        }
         data-active-slide={activeIndex}
         data-paused={effectivelyPaused ? 'true' : 'false'}
         onMouseEnter={() => setIsHovered(true)}
@@ -301,40 +308,58 @@ export function HeroTimedCards({
         />
 
         {/* Progress bar tunggal di tepi paling atas hero (DESIGN.md §9.2) */}
-        <div
-          aria-hidden="true"
-          className="bg-surface/20 pointer-events-none absolute top-0 right-0 left-0 z-50 h-[3px]"
-        >
+        {carouselActive ? (
           <div
-            data-testid="hero-progress-bar"
-            data-progress={progressRatio.toFixed(3)}
-            style={{ transform: `scaleX(${progressRatio})` }}
-            className="h-full w-full origin-left bg-sky-300"
-          />
-        </div>
+            aria-hidden="true"
+            className="bg-surface/20 pointer-events-none absolute top-0 right-0 left-0 z-50 h-[3px]"
+          >
+            <div
+              data-testid="hero-progress-bar"
+              data-progress={progressRatio.toFixed(3)}
+              style={{ transform: `scaleX(${progressRatio})` }}
+              className="h-full w-full origin-left bg-sky-300"
+            />
+          </div>
+        ) : null}
 
         {/* Foto latar crossfade */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          {slides.map((slide, index) => {
-            const isActive = index === activeIndex;
-            return (
+          {!carouselActive ? (
+            defaultHeroImageUrl ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
-                key={slide.id}
-                src={slide.imageHeroUrl}
-                alt={slide.imageHeroAlt}
-                fetchPriority={index === 0 ? 'high' : 'auto'}
-                loading={index === 0 ? 'eager' : 'lazy'}
-                aria-hidden={!isActive}
-                className={cn(
-                  'absolute inset-0 h-full w-full object-cover',
-                  !reducedMotion && 'duration-photo ease-out-expo transition-opacity',
-                  isActive ? 'z-[1] opacity-100' : 'z-0 opacity-0',
-                  index === 0 && introActive && !reducedMotion && 'lp-anim-intro-photo',
-                )}
+                src={defaultHeroImageUrl}
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover"
               />
-            );
-          })}
+            ) : (
+              <div
+                aria-hidden="true"
+                className="from-navy-900 via-navy-700 to-navy-900 absolute inset-0 bg-gradient-to-br"
+              />
+            )
+          ) : null}
+          {carouselActive &&
+            slides.map((slide, index) => {
+              const isActive = index === activeIndex;
+              return (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  key={slide.id}
+                  src={slide.imageHeroUrl}
+                  alt={slide.imageHeroAlt}
+                  fetchPriority={index === 0 ? 'high' : 'auto'}
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  aria-hidden={!isActive}
+                  className={cn(
+                    'absolute inset-0 h-full w-full object-cover',
+                    !reducedMotion && 'duration-photo ease-out-expo transition-opacity',
+                    isActive ? 'z-[1] opacity-100' : 'z-0 opacity-0',
+                    index === 0 && introActive && !reducedMotion && 'lp-anim-intro-photo',
+                  )}
+                />
+              );
+            })}
           <div
             aria-hidden="true"
             className="from-navy-900/90 via-navy-900/50 to-navy-900/25 absolute inset-0 z-[2] bg-gradient-to-t"
@@ -354,7 +379,7 @@ export function HeroTimedCards({
             !reducedMotion && 'duration-fast ease-out-expo transition-opacity',
           )}
         >
-          {activeSlide ? (
+          {carouselActive && activeSlide ? (
             <div className="grid gap-5 lg:grid-cols-12 lg:items-end">
               {/* Kolom kiri: label, judul, deskripsi, tombol + nomor & panah */}
               <div className="min-w-0 lg:col-span-6">
@@ -504,7 +529,30 @@ export function HeroTimedCards({
                 </div>
               ) : null}
             </div>
-          ) : null}
+          ) : (
+            <div className="grid gap-5 lg:grid-cols-12 lg:items-end">
+              <div className="min-w-0 lg:col-span-8">
+                <p className="text-muted-dark text-[13px] font-semibold tracking-[2px] uppercase sm:text-[14px]">
+                  SEMARANG
+                </p>
+                <h1 className="font-display text-surface mt-2 text-[36px] leading-none font-extrabold sm:text-[48px] lg:text-[68px]">
+                  Cari &amp; booking lapangan tenis di Semarang
+                </h1>
+                <p className="text-muted-dark mt-3 max-w-xl text-[16px]">
+                  {fallbackCounts.venueCount} venue tenis di {fallbackCounts.kecamatanCount}{' '}
+                  kecamatan
+                </p>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <a
+                    href="#daftar-venue"
+                    className={buttonVariants({ variant: 'primary', surface: 'dark' })}
+                  >
+                    Lihat semua venue
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Form cari menempel di bawah hero dan tidak ikut beranimasi saat slide berganti */}
           <div className={cn(introActive && !reducedMotion && 'lp-anim-intro-search')}>

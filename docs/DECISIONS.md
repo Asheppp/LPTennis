@@ -38,3 +38,22 @@ Catatan keputusan teknis dan klarifikasi yang tidak tertulis rinci di `docs/PRD.
 
 - **Database dev lokal (`npx prisma dev -n lp-tennis`):** Karena `psql` dan `docker` tidak terpasang di mesin lokal dan `.env` belum diisi URL eksternal, pengembangan lokal menggunakan server PostgreSQL bawaan Prisma (`npx prisma dev -n lp-tennis`, port utama `51217` dengan `?pgbouncer=true` pada `DATABASE_URL` dan port shadow DB `51218` pada `SHADOW_DATABASE_URL`). Untuk produksi/staging (Supabase/Neon), cukup mengganti `DATABASE_URL`, `DIRECT_URL`, dan `SHADOW_DATABASE_URL` di `.env` sesuai `.env.example`.
 - **Tanggal kalender WIB (`@db.Date`):** Kolom `tanggal` pada `bookings`, `booking_slots`, dan `slot_blocks` disimpan sebagai `DATE` (`@db.Date`) yang dikonversi lewat helper `wibDateStringToDbDate` / `dbDateToWibDateString` (`src/lib/timezone.ts`), sedangkan timestamp seperti `dikunci_sampai`, `dibayar_pada`, `created_at` disimpan sebagai UTC dan ditampilkan dalam WIB (`Asia/Jakarta`).
+
+## 2026-12-05 — Pemetaan Field Import Data 19 Venue Semarang (`venues-semarang.json`)
+
+- **Kolom baru di tabel `venues`:**
+  - `kode_pos` (`kodePos String?`) ← `kode_pos`
+  - `google_place_id` (`googlePlaceId String?`) ← `google_place_id`
+  - `prioritas_kemitraan` (`prioritasKemitraan Int?`) ← `prioritas_kemitraan`
+  - `bisa_booking` (`bisaBooking Boolean @default(false)`) ← `bisa_booking` (`true` untuk venue mitra terverifikasi demo `[Venue A]`–`[Venue F]`, `false` untuk 19 venue Semarang yang belum bermitra)
+  - `catatan` (`catatan String?`) ← `catatan`
+  - `ringkasan_lapangan` (`ringkasanLapangan String?`) ← ringkasan dari `lapangan.jumlah` & `lapangan.rincian` bila jumlah tidak diketahui (`null`)
+- **Penyesuaian nullable tanpa mengganti nama kolom:**
+  - `venues.jam_buka` dan `venues.jam_tutup` diubah menjadi nullable (`Int?`) karena `jam_operasional: null` di `venues-semarang.json` berarti jam belum diketahui/tidak konsisten (bukan `0`).
+  - `courts.permukaan` diubah menjadi nullable (`CourtSurface?`) karena beberapa venue di JSON memiliki jumlah lapangan yang diketahui tetapi `permukaan: null` (mis. `Lapangan Tenis RSJ Gondo Amino`).
+- **Field JSON yang tidak disimpan sebagai kolom terpisah:**
+  - `kota`: seluruh data cakupan adalah Kota Semarang.
+  - `harga_per_jam`, `kontak_resmi`, `foto`: sengaja `null`/`[]` di JSON sehingga tidak dibuat baris `price_rules`, `addons`, `venue_photos`, atau kontak pada seed Semarang.
+- **Pemisahan data contoh & Semarang (`SEED_MODE`):**
+  - `SEED_MODE=demo|semarang|all` (default `all` di development, `semarang` di production).
+  - `npm run seed:semarang` menjalankan `prisma/seed-venues-semarang.ts` secara idempoten lewat `upsert` berdasarkan `slug`.

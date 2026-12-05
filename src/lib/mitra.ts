@@ -209,8 +209,10 @@ export async function getMitraDashboardData(
     return { ownedVenues, activeVenue: null };
   }
 
+  const jamBuka = venue.jamBuka ?? 6;
+  const jamTutup = venue.jamTutup ?? 22;
   const hours: number[] = [];
-  for (let h = venue.jamBuka; h < venue.jamTutup; h++) {
+  for (let h = jamBuka; h < jamTutup; h++) {
     hours.push(h);
   }
 
@@ -318,8 +320,8 @@ export async function getMitraDashboardData(
       alamat: venue.alamat,
       lat: venue.lat,
       lng: venue.lng,
-      jamBuka: venue.jamBuka,
-      jamTutup: venue.jamTutup,
+      jamBuka: venue.jamBuka ?? 6,
+      jamTutup: venue.jamTutup ?? 22,
       jamLampu: venue.jamLampu,
       parkirMobil: venue.parkirMobil,
       parkirMotor: venue.parkirMotor,
@@ -344,7 +346,7 @@ export async function getMitraDashboardData(
         return {
           id: c.id,
           nama: c.nama,
-          permukaan: c.permukaan,
+          permukaan: c.permukaan ?? 'hard_court',
           indoor: c.indoor,
           lampu: c.lampu,
           aktif: c.aktif,
@@ -429,7 +431,9 @@ export async function createWalkInBooking(ownerId: string, rawInput: unknown) {
       }> = [];
 
       for (const hour of uniqueHours) {
-        if (hour < venue.jamBuka || hour >= venue.jamTutup) {
+        const jamBuka = venue.jamBuka ?? 6;
+        const jamTutup = venue.jamTutup ?? 22;
+        if (hour < jamBuka || hour >= jamTutup) {
           throw new MitraError(400, `Jam ${formatJam(hour)} di luar jam operasional venue.`);
         }
         if (blocks.some((b) => hour >= b.jamMulai && hour < b.jamSelesai)) {
@@ -599,8 +603,8 @@ export async function saveCourtAndPricing(ownerId: string, rawInput: unknown) {
   const input = courtUpdateSchema.parse(rawInput);
   const venue = await assertOwnedVenue(ownerId, input.venueId);
 
-  const jamBuka = input.jamBuka ?? venue.jamBuka;
-  const jamTutup = input.jamTutup ?? venue.jamTutup;
+  const jamBuka = input.jamBuka ?? venue.jamBuka ?? 6;
+  const jamTutup = input.jamTutup ?? venue.jamTutup ?? 22;
   if (jamTutup <= jamBuka) {
     throw new MitraError(400, 'Jam tutup harus lebih besar dari jam buka.');
   }

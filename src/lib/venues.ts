@@ -1,4 +1,4 @@
-import { BookingStatus, CourtSurface, Prisma } from '@prisma/client';
+import { BookingStatus, CourtSurface, Prisma, VenueStatus } from '@prisma/client';
 import { haversineDistanceKm, SEMARANG_CENTER } from './geo';
 import { formatSurfaceLabel, resolveSlotPrice } from './pricing';
 import { prisma } from './prisma';
@@ -12,6 +12,7 @@ import {
 
 export type VenueSortOption = 'terdekat' | 'harga_terendah' | 'slot_terbanyak';
 export type CourtTypeFilter = 'all' | 'indoor' | 'outdoor';
+export type SurfaceTone = 'hard' | 'clay' | 'grass' | 'indoor';
 
 export interface VenueSearchFilters {
   area: string;
@@ -21,6 +22,7 @@ export interface VenueSearchFilters {
   tipe: CourtTypeFilter;
   fasilitas: string[];
   urut: VenueSortOption;
+  hanyaBooking: boolean;
 }
 
 export interface VenueListItem {
@@ -32,17 +34,21 @@ export interface VenueListItem {
   lat: number;
   lng: number;
   distanceKm: number;
-  jamBuka: number;
-  jamTutup: number;
+  jamBuka: number | null;
+  jamTutup: number | null;
   parkirMobil: number;
   parkirMotor: number;
   parkirCatatan: string | null;
+  status: VenueStatus;
+  terverifikasi: boolean;
+  bisaBooking: boolean;
+  catatan: string | null;
   photoCount: number;
-  coverPhotoUrl: string;
+  coverPhotoUrl: string | null;
   coverPhotoAlt: string;
   courtsCount: number;
   courtsSummary: string;
-  primarySurface: CourtSurface;
+  surfaceTone: SurfaceTone;
   hasIndoor: boolean;
   facilities: Array<{ slug: string; nama: string }>;
   availableSlotsCount: number;
@@ -76,6 +82,15 @@ export interface TonightVenueSlot {
 
 const VALID_SURFACES: ReadonlySet<string> = new Set(['hard_court', 'clay', 'rumput_sintetis']);
 const VALID_SORTS: ReadonlySet<string> = new Set(['terdekat', 'harga_terendah', 'slot_terbanyak']);
+const DEMO_VENUE_SLUGS = ['venue-a', 'venue-b', 'venue-c', 'venue-d', 'venue-e', 'venue-f'];
+
+function isDemoMode() {
+  return process.env.SEED_MODE?.toLowerCase() === 'demo';
+}
+
+function withoutDemoVenues(where: Prisma.VenueWhereInput = {}): Prisma.VenueWhereInput {
+  return isDemoMode() ? where : { ...where, slug: { notIn: DEMO_VENUE_SLUGS } };
+}
 
 /**
  * Mengurai parameter query URL menjadi filter pencarian yang tervalidasi.
@@ -125,6 +140,9 @@ export function parseVenueSearchParams(
     ? (rawUrut as VenueSortOption)
     : 'terdekat';
 
+  const rawBooking = pickOne('booking');
+  const hanyaBooking = rawBooking !== 'semua';
+
   return {
     area,
     tanggal,
@@ -133,6 +151,7 @@ export function parseVenueSearchParams(
     tipe,
     fasilitas,
     urut,
+    hanyaBooking,
   };
 }
 
@@ -150,6 +169,7 @@ export function buildVenueSearchQuery(filters: VenueSearchFilters): string {
   if (filters.tipe !== 'all') params.set('tipe', filters.tipe);
   if (filters.fasilitas.length > 0) params.set('fasilitas', filters.fasilitas.join(','));
   if (filters.urut !== 'terdekat') params.set('urut', filters.urut);
+  if (!filters.hanyaBooking) params.set('booking', 'semua');
 
   return params.toString();
 }
@@ -165,32 +185,65 @@ function isSlotBlockedByBooking(
   return true;
 }
 
-function summarizeCourts(courts: Array<{ permukaan: CourtSurface; indoor: boolean }>): {
-  summary: string;
-  primarySurface: CourtSurface;
-  hasIndoor: boolean;
-} {
-  const count = courts.length;
-  const firstSurface = courts[0]?.permukaan ?? 'hard_court';
-  const surfaceLabels = Array.from(new Set(courts.map((c) => formatSurfaceLabel(c.permukaan))));
+function resolveSurfaceTone(
+  courts: Array<{ permukaan: CourtSurface | null; indoor: boolean }>,
+  ringkasanLapangan?: string | null,
+): SurfaceTone {
+  if (courts.some((c) => c.permukaan === 'clay')) return 'clay';
+  if (courts.some((c) => c.permukaan === 'rumput_sintetis')) return 'grass';
+  if (courts.length > 0 && courts.every((c) => c.indoor)) return 'indoor';
+  if (courts.length === 0 && ringkasanLapangan) {
+    const lower = ringkasanLapangan.toLowerCase();
+    if (lower.includes('clay')) return 'clay';
+    if (lower.includes('indoor') && !lower.includes('outdoor')) return 'indoor';
+  }
+  return 'hard';
+}
+
+function summarizeCourts(
+  courts: Array<{ permukaan: CourtSurface | null; indoor: boolean }>,
+  ringkasanLapangan?: string | null,
+): { summary: string; surfaceTone: SurfaceTone; hasIndoor: boolean } {
+  const surfaceTone = resolveSurfaceTone(courts, ringkasanLapangan);
   const hasIndoor = courts.some((c) => c.indoor);
+
+  if (courts.length === 0) {
+    return {
+      summary: ringkasanLapangan ?? 'Jumlah & jenis lapangan belum diketahui',
+      surfaceTone,
+      hasIndoor: ringkasanLapangan?.toLowerCase().includes('indoor') ?? false,
+    };
+  }
+
+  const count = courts.length;
+  const surfaceLabels = Array.from(
+    new Set(
+      courts
+        .map((c) => (c.permukaan ? formatSurfaceLabel(c.permukaan) : null))
+        .filter((s): s is string => Boolean(s)),
+    ),
+  );
   const hasOutdoor = courts.some((c) => !c.indoor);
   const envLabel = hasIndoor && hasOutdoor ? 'Indoor & Outdoor' : hasIndoor ? 'Indoor' : 'Outdoor';
 
+  const summaryParts = [`${count} lapangan`];
+  if (surfaceLabels.length > 0) summaryParts.push(surfaceLabels.join(', '));
+  summaryParts.push(envLabel);
+
   return {
-    summary: `${count} lapangan · ${surfaceLabels.join(', ')} · ${envLabel}`,
-    primarySurface: firstSurface,
+    summary: summaryParts.join(' · '),
+    surfaceTone,
     hasIndoor,
   };
 }
 
 /**
- * Mengambil daftar kecamatan unik dan fasilitas dari venue mitra terverifikasi.
+ * Mengambil daftar kecamatan unik dan fasilitas dari seluruh venue Semarang di database.
  */
 export async function getFilterMetadata() {
   const [venues, facilities] = await Promise.all([
     prisma.venue.findMany({
-      where: { status: 'mitra', terverifikasi: true },
+      where: withoutDemoVenues(),
       select: { kecamatan: true },
       orderBy: { kecamatan: 'asc' },
     }),
@@ -203,16 +256,31 @@ export async function getFilterMetadata() {
   return { kecamatans, facilities };
 }
 
+/** Jumlah venue dan kecamatan yang ditampilkan pada hero umum Semarang. */
+export async function getSemarangVenueCounts() {
+  const venues = await prisma.venue.findMany({
+    where: withoutDemoVenues(),
+    select: { kecamatan: true },
+  });
+
+  return {
+    venueCount: venues.length,
+    kecamatanCount: new Set(venues.map((venue) => venue.kecamatan)).size,
+  };
+}
+
 /**
  * Mengambil daftar venue unggulan untuk Hero Beranda (PRD §7.1).
+ * Hanya venue mitra terverifikasi yang bisa booking dan punya foto lapangan yang boleh tampil.
  */
 export async function getHeroFeaturedVenues(): Promise<HeroSlideItem[]> {
   const venues = await prisma.venue.findMany({
-    where: {
+    where: withoutDemoVenues({
       status: 'mitra',
       terverifikasi: true,
+      bisaBooking: true,
       unggulan: true,
-    },
+    }),
     orderBy: [{ urutanUnggulan: 'asc' }, { nama: 'asc' }],
     include: {
       photos: {
@@ -228,7 +296,7 @@ export async function getHeroFeaturedVenues(): Promise<HeroSlideItem[]> {
 
   const slides: HeroSlideItem[] = [];
   for (const venue of venues) {
-    const heroPhoto = venue.photos[0];
+    const heroPhoto = venue.photos.find((photo) => !photo.url.startsWith('/placeholders/'));
     if (!heroPhoto) continue;
 
     const minPrice = venue.courts.reduce((min, court) => {
@@ -239,7 +307,7 @@ export async function getHeroFeaturedVenues(): Promise<HeroSlideItem[]> {
       return Math.min(min, courtMin);
     }, Number.POSITIVE_INFINITY);
 
-    const { summary } = summarizeCourts(venue.courts);
+    const { summary } = summarizeCourts(venue.courts, venue.ringkasanLapangan);
     const startingFormatted =
       minPrice < Number.POSITIVE_INFINITY
         ? `Mulai Rp ${new Intl.NumberFormat('id-ID').format(minPrice)}/jam`
@@ -263,7 +331,8 @@ export async function getHeroFeaturedVenues(): Promise<HeroSlideItem[]> {
 }
 
 /**
- * Mengambil daftar venue terverifikasi sesuai filter pencarian dan urutan (F-01 s/d F-04).
+ * Mengambil daftar venue sesuai filter pencarian dan urutan (F-01 s/d F-04 & import Semarang).
+ * Venue yang bisa dibooking selalu tampil lebih dulu.
  */
 export async function queryVenuesWithAvailability(
   filters: VenueSearchFilters,
@@ -274,10 +343,13 @@ export async function queryVenuesWithAvailability(
   const dbDate = wibDateStringToDbDate(filters.tanggal);
   const isWeekend = isWibWeekend(filters.tanggal);
 
-  const where: Prisma.VenueWhereInput = {
-    status: 'mitra',
-    terverifikasi: true,
-  };
+  const where: Prisma.VenueWhereInput = withoutDemoVenues();
+
+  if (filters.hanyaBooking) {
+    where.status = 'mitra';
+    where.terverifikasi = true;
+    where.bisaBooking = true;
+  }
 
   if (filters.area) {
     where.kecamatan = {
@@ -338,6 +410,7 @@ export async function queryVenuesWithAvailability(
   const results: VenueListItem[] = [];
 
   for (const venue of venues) {
+    const isBookable = venue.status === 'mitra' && venue.terverifikasi && venue.bisaBooking;
     const matchingCourts = venue.courts.filter((court) => {
       if (filters.permukaan !== 'all' && court.permukaan !== filters.permukaan) return false;
       if (filters.tipe === 'indoor' && !court.indoor) return false;
@@ -345,54 +418,61 @@ export async function queryVenuesWithAvailability(
       return true;
     });
 
-    if (matchingCourts.length === 0) continue;
+    if ((filters.permukaan !== 'all' || filters.tipe !== 'all') && matchingCourts.length === 0) {
+      continue;
+    }
 
     const openHoursSet = new Set<number>();
     let availableSlotsCount = 0;
     let minPrice = Number.POSITIVE_INFINITY;
     let matchesRequestedHour = filters.jam === null;
 
-    for (const court of matchingCourts) {
-      const bookedHours = new Set(
-        court.bookingSlots
-          .filter((slot) => isSlotBlockedByBooking(slot.booking, now))
-          .map((slot) => slot.jam),
-      );
+    if (isBookable && venue.jamBuka !== null && venue.jamTutup !== null) {
+      for (const court of matchingCourts) {
+        const bookedHours = new Set(
+          court.bookingSlots
+            .filter((slot) => isSlotBlockedByBooking(slot.booking, now))
+            .map((slot) => slot.jam),
+        );
 
-      for (let hour = venue.jamBuka; hour < venue.jamTutup; hour++) {
-        if (filters.tanggal === todayStr && hour <= currentHour) continue;
+        for (let hour = venue.jamBuka; hour < venue.jamTutup; hour++) {
+          if (filters.tanggal === todayStr && hour <= currentHour) continue;
 
-        const isBlocked = court.slotBlocks.some((b) => hour >= b.jamMulai && hour < b.jamSelesai);
-        if (isBlocked || bookedHours.has(hour)) continue;
+          const isBlocked = court.slotBlocks.some((b) => hour >= b.jamMulai && hour < b.jamSelesai);
+          if (isBlocked || bookedHours.has(hour)) continue;
 
-        const priceInfo = resolveSlotPrice(court.priceRules, isWeekend, hour);
-        if (!priceInfo) continue;
+          const priceInfo = resolveSlotPrice(court.priceRules, isWeekend, hour);
+          if (!priceInfo) continue;
 
-        availableSlotsCount += 1;
-        openHoursSet.add(hour);
-        if (priceInfo.harga < minPrice) minPrice = priceInfo.harga;
+          availableSlotsCount += 1;
+          openHoursSet.add(hour);
+          if (priceInfo.harga < minPrice) minPrice = priceInfo.harga;
 
-        if (filters.jam !== null && hour === filters.jam) {
-          matchesRequestedHour = true;
+          if (filters.jam !== null && hour === filters.jam) {
+            matchesRequestedHour = true;
+          }
+        }
+      }
+
+      if (minPrice === Number.POSITIVE_INFINITY) {
+        for (const court of matchingCourts) {
+          for (const rule of court.priceRules) {
+            if (rule.hargaPerJam < minPrice) minPrice = rule.hargaPerJam;
+          }
         }
       }
     }
 
-    if (filters.jam !== null && !matchesRequestedHour) {
+    if (filters.jam !== null && (!isBookable || !matchesRequestedHour)) {
       continue;
     }
 
-    // Jika semua slot hari terpilih penuh tetapi tanpa filter jam spesifik, hitung harga terendah dari price_rules
-    if (minPrice === Number.POSITIVE_INFINITY) {
-      for (const court of matchingCourts) {
-        for (const rule of court.priceRules) {
-          if (rule.hargaPerJam < minPrice) minPrice = rule.hargaPerJam;
-        }
-      }
-    }
-
-    const coverPhoto = venue.photos.find((p) => p.kategori === 'lapangan') ?? venue.photos[0];
-    const { summary, primarySurface, hasIndoor } = summarizeCourts(venue.courts);
+    const realPhotos = venue.photos.filter((photo) => !photo.url.startsWith('/placeholders/'));
+    const coverPhoto = realPhotos.find((p) => p.kategori === 'lapangan') ?? realPhotos[0] ?? null;
+    const { summary, surfaceTone, hasIndoor } = summarizeCourts(
+      venue.courts,
+      venue.ringkasanLapangan,
+    );
 
     results.push({
       id: venue.id,
@@ -413,12 +493,16 @@ export async function queryVenuesWithAvailability(
       parkirMobil: venue.parkirMobil,
       parkirMotor: venue.parkirMotor,
       parkirCatatan: venue.parkirCatatan,
-      photoCount: venue.photos.length,
-      coverPhotoUrl: coverPhoto?.url ?? '/placeholders/court-hard.svg',
-      coverPhotoAlt: coverPhoto?.alt ?? `Lapangan tenis di ${venue.nama}`,
+      status: venue.status,
+      terverifikasi: venue.terverifikasi,
+      bisaBooking: isBookable,
+      catatan: venue.catatan,
+      photoCount: realPhotos.length,
+      coverPhotoUrl: coverPhoto?.url ?? null,
+      coverPhotoAlt: coverPhoto?.alt ?? `Ilustrasi lapangan tenis di ${venue.nama}`,
       courtsCount: venue.courts.length,
       courtsSummary: summary,
-      primarySurface,
+      surfaceTone,
       hasIndoor,
       facilities: venue.facilities.map((vf) => ({
         slug: vf.facility.slug,
@@ -433,8 +517,14 @@ export async function queryVenuesWithAvailability(
   }
 
   results.sort((a, b) => {
+    // Venue yang bisa dibooking selalu tampil lebih dulu
+    if (a.bisaBooking !== b.bisaBooking) {
+      return a.bisaBooking ? -1 : 1;
+    }
     if (filters.urut === 'harga_terendah') {
-      return a.startingPrice - b.startingPrice || a.distanceKm - b.distanceKm;
+      const priceA = a.startingPrice > 0 ? a.startingPrice : Number.POSITIVE_INFINITY;
+      const priceB = b.startingPrice > 0 ? b.startingPrice : Number.POSITIVE_INFINITY;
+      return priceA - priceB || a.distanceKm - b.distanceKm;
     }
     if (filters.urut === 'slot_terbanyak') {
       return b.availableSlotsCount - a.availableSlotsCount || a.distanceKm - b.distanceKm;
@@ -460,7 +550,7 @@ export async function getTonightAvailableVenues(): Promise<{
   const isWeekend = isWibWeekend(todayStr);
 
   const venues = await prisma.venue.findMany({
-    where: { status: 'mitra', terverifikasi: true },
+    where: withoutDemoVenues({ status: 'mitra', terverifikasi: true, bisaBooking: true }),
     include: {
       courts: {
         where: { aktif: true },
@@ -479,6 +569,7 @@ export async function getTonightAvailableVenues(): Promise<{
   const tonightList: TonightVenueSlot[] = [];
 
   for (const venue of venues) {
+    if (venue.jamBuka === null || venue.jamTutup === null) continue;
     const hoursSet = new Set<number>();
     let minTonightPrice = Number.POSITIVE_INFINITY;
 
@@ -549,18 +640,25 @@ export interface VenueDetailData {
   nama: string;
   kecamatan: string;
   alamat: string;
+  kodePos: string | null;
   lat: number;
   lng: number;
-  jamBuka: number;
-  jamTutup: number;
+  googlePlaceId: string | null;
+  jamBuka: number | null;
+  jamTutup: number | null;
   jamLampu: string | null;
   parkirMobil: number;
   parkirMotor: number;
   parkirCatatan: string | null;
   aturanList: string[];
+  catatan: string | null;
+  ringkasanLapangan: string | null;
+  surfaceTone: SurfaceTone;
   batasRescheduleJam: number;
   kebijakanRefund: string | null;
+  status: VenueStatus;
   terverifikasi: boolean;
+  bisaBooking: boolean;
   /** Hanya terisi jika `terverifikasi = true` (aturan keamanan #4). */
   kontakResmi: string | null;
   photos: Array<{
@@ -573,7 +671,7 @@ export interface VenueDetailData {
   courts: Array<{
     id: string;
     nama: string;
-    permukaan: CourtSurface;
+    permukaan: CourtSurface | null;
     indoor: boolean;
     lampu: boolean;
   }>;
@@ -587,7 +685,8 @@ export interface VenueDetailData {
 }
 
 /**
- * Mengambil detail lengkap venue beserta jadwal 7 hari ke depan dalam WIB.
+ * Mengambil detail venue (baik mitra aktif maupun info_saja / instansi).
+ * Jadwal booking hanya dibuat jika `terverifikasi = true` dan `bisaBooking = true`.
  */
 export async function getVenueDetailBySlug(slug: string): Promise<VenueDetailData | null> {
   const now = new Date();
@@ -632,61 +731,75 @@ export async function getVenueDetailBySlug(slug: string): Promise<VenueDetailDat
     },
   });
 
-  if (!venue || venue.status !== 'mitra' || !venue.terverifikasi) {
+  if (!venue) {
     return null;
   }
 
-  const scheduleDays: VenueSlotMatrixDay[] = dateStrings.map((dateStr) => {
-    const isWeekend = isWibWeekend(dateStr);
-    const courtsData = venue.courts.map((court) => {
-      const bookedHours = new Set(
-        court.bookingSlots
-          .filter(
-            (slot) =>
-              slot.tanggal.toISOString().slice(0, 10) === dateStr &&
-              isSlotBlockedByBooking(slot.booking, now),
-          )
-          .map((slot) => slot.jam),
-      );
+  const isBookable =
+    venue.status === 'mitra' &&
+    venue.terverifikasi &&
+    venue.bisaBooking &&
+    venue.jamBuka !== null &&
+    venue.jamTutup !== null;
 
-      const blocksForDay = court.slotBlocks.filter(
-        (b) => b.tanggal.toISOString().slice(0, 10) === dateStr,
-      );
+  const scheduleDays: VenueSlotMatrixDay[] = isBookable
+    ? dateStrings.map((dateStr) => {
+        const isWeekend = isWibWeekend(dateStr);
+        const jamBuka = venue.jamBuka!;
+        const jamTutup = venue.jamTutup!;
 
-      const slots: VenueSlotMatrixDay['courts'][number]['slots'] = [];
-      for (let hour = venue.jamBuka; hour < venue.jamTutup; hour++) {
-        const priceInfo = resolveSlotPrice(court.priceRules, isWeekend, hour);
-        if (!priceInfo) continue;
+        const courtsData = venue.courts.map((court) => {
+          const bookedHours = new Set(
+            court.bookingSlots
+              .filter(
+                (slot) =>
+                  slot.tanggal.toISOString().slice(0, 10) === dateStr &&
+                  isSlotBlockedByBooking(slot.booking, now),
+              )
+              .map((slot) => slot.jam),
+          );
 
-        const isPastToday = dateStr === todayStr && hour <= currentHour;
-        const isBlocked = blocksForDay.some((b) => hour >= b.jamMulai && hour < b.jamSelesai);
-        const isOccupied = isPastToday || isBlocked || bookedHours.has(hour);
+          const blocksForDay = court.slotBlocks.filter(
+            (b) => b.tanggal.toISOString().slice(0, 10) === dateStr,
+          );
 
-        slots.push({
-          hour,
-          price: priceInfo.harga,
-          isPrimeTime: priceInfo.isPrimeTime,
-          status: isOccupied ? 'booked' : priceInfo.isPrimeTime ? 'prime' : 'empty',
+          const slots: VenueSlotMatrixDay['courts'][number]['slots'] = [];
+          for (let hour = jamBuka; hour < jamTutup; hour++) {
+            const priceInfo = resolveSlotPrice(court.priceRules, isWeekend, hour);
+            if (!priceInfo) continue;
+
+            const isPastToday = dateStr === todayStr && hour <= currentHour;
+            const isBlocked = blocksForDay.some((b) => hour >= b.jamMulai && hour < b.jamSelesai);
+            const isOccupied = isPastToday || isBlocked || bookedHours.has(hour);
+
+            slots.push({
+              hour,
+              price: priceInfo.harga,
+              isPrimeTime: priceInfo.isPrimeTime,
+              status: isOccupied ? 'booked' : priceInfo.isPrimeTime ? 'prime' : 'empty',
+            });
+          }
+
+          return {
+            courtId: court.id,
+            slots,
+          };
         });
-      }
 
-      return {
-        courtId: court.id,
-        slots,
-      };
-    });
-
-    return {
-      dateStr,
-      isWeekend,
-      courts: courtsData,
-    };
-  });
+        return {
+          dateStr,
+          isWeekend,
+          courts: courtsData,
+        };
+      })
+    : [];
 
   const aturanList = (venue.aturan ?? '')
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
+
+  const { summary, surfaceTone } = summarizeCourts(venue.courts, venue.ringkasanLapangan);
 
   return {
     id: venue.id,
@@ -694,8 +807,10 @@ export async function getVenueDetailBySlug(slug: string): Promise<VenueDetailDat
     nama: venue.nama,
     kecamatan: venue.kecamatan,
     alamat: venue.alamat,
+    kodePos: venue.kodePos,
     lat: venue.lat,
     lng: venue.lng,
+    googlePlaceId: venue.googlePlaceId,
     jamBuka: venue.jamBuka,
     jamTutup: venue.jamTutup,
     jamLampu: venue.jamLampu,
@@ -703,16 +818,23 @@ export async function getVenueDetailBySlug(slug: string): Promise<VenueDetailDat
     parkirMotor: venue.parkirMotor,
     parkirCatatan: venue.parkirCatatan,
     aturanList,
+    catatan: venue.catatan,
+    ringkasanLapangan: venue.ringkasanLapangan ?? summary,
+    surfaceTone,
     batasRescheduleJam: venue.batasRescheduleJam,
     kebijakanRefund: venue.kebijakanRefund,
+    status: venue.status,
     terverifikasi: venue.terverifikasi,
+    bisaBooking: isBookable,
     kontakResmi: venue.terverifikasi ? venue.kontakResmi : null,
-    photos: venue.photos.map((p) => ({
-      id: p.id,
-      url: p.url,
-      alt: p.alt,
-      kategori: p.kategori,
-    })),
+    photos: venue.photos
+      .filter((photo) => !photo.url.startsWith('/placeholders/'))
+      .map((p) => ({
+        id: p.id,
+        url: p.url,
+        alt: p.alt,
+        kategori: p.kategori,
+      })),
     facilities: venue.facilities.map((vf) => ({
       slug: vf.facility.slug,
       nama: vf.facility.nama,

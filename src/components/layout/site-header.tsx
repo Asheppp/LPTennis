@@ -49,7 +49,7 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
         'dark-surface duration-fast ease-out-expo sticky top-0 z-40 w-full transition-colors',
         mode === 'solid'
           ? 'bg-navy-900 shadow-[var(--shadow-header)]'
-          : 'bg-navy-900/75 backdrop-blur-xs',
+          : 'from-navy-900/95 via-navy-900/65 bg-gradient-to-b to-transparent',
         className,
       )}
     >

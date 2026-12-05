@@ -101,18 +101,24 @@ model Venue {
   slug                  String        @unique
   kecamatan             String
   alamat                String
+  kodePos               String?       @map("kode_pos")
   lat                   Float
   lng                   Float
-  jamBuka               Int           @map("jam_buka")
-  jamTutup              Int           @map("jam_tutup")
+  googlePlaceId         String?       @map("google_place_id")
+  jamBuka               Int?          @map("jam_buka")
+  jamTutup              Int?          @map("jam_tutup")
   jamLampu              String?       @map("jam_lampu")
   parkirMobil           Int           @default(0) @map("parkir_mobil")
   parkirMotor           Int           @default(0) @map("parkir_motor")
   parkirCatatan         String?       @map("parkir_catatan")
   aturan                String?
+  catatan               String?
+  ringkasanLapangan     String?       @map("ringkasan_lapangan")
   kontakResmi           String?       @map("kontak_resmi")
   status                VenueStatus   @default(mitra)
+  prioritasKemitraan    Int?          @map("prioritas_kemitraan")
   terverifikasi         Boolean       @default(false)
+  bisaBooking           Boolean       @default(false) @map("bisa_booking")
   unggulan              Boolean       @default(false)
   urutanUnggulan        Int?          @map("urutan_unggulan")
   batasRescheduleJam    Int           @default(24) @map("batas_reschedule_jam")
@@ -133,7 +139,7 @@ model Venue {
   payouts    Payout[]
 
   @@index([kecamatan])
-  @@index([status, terverifikasi])
+  @@index([status, terverifikasi, bisaBooking])
   @@index([unggulan, urutanUnggulan])
   @@map("venues")
 }
@@ -174,13 +180,13 @@ model VenueFacility {
 }
 
 model Court {
-  id        String       @id @default(cuid())
-  venueId   String       @map("venue_id")
+  id        String        @id @default(cuid())
+  venueId   String        @map("venue_id")
   nama      String
-  permukaan CourtSurface
-  indoor    Boolean      @default(false)
-  lampu     Boolean      @default(true)
-  aktif     Boolean      @default(true)
+  permukaan CourtSurface?
+  indoor    Boolean       @default(false)
+  lampu     Boolean       @default(true)
+  aktif     Boolean       @default(true)
 
   venue        Venue         @relation(fields: [venueId], references: [id], onDelete: Cascade)
   priceRules   PriceRule[]
