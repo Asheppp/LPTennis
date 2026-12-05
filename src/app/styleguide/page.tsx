@@ -93,7 +93,7 @@ export default function StyleguidePage() {
               1. Logo (Varian A)
             </h2>
             <div className="mt-4 grid gap-4 md:grid-cols-2">
-              <Card className="dark-surface bg-navy-900 text-surface p-6">
+              <Card tone="dark" className="dark-surface p-6">
                 <p className="text-muted-dark text-[13px] font-semibold">
                   Latar gelap (ikon di dalam kotak bg, header &amp; dashboard)
                 </p>

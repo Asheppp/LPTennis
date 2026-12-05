@@ -6,16 +6,20 @@ import { CarIcon, ClockIcon, MapPinIcon } from './icons';
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   size?: 'lg' | 'sm';
+  tone?: 'light' | 'dark';
 }
 
 /**
  * Kartu dasar sesuai DESIGN.md bagian 4 (radius besar 18 px, kecil 14 px).
  */
-export function Card({ size = 'lg', className, children, ...props }: CardProps) {
+export function Card({ size = 'lg', tone = 'light', className, children, ...props }: CardProps) {
   return (
     <div
       className={cn(
-        'border-border bg-surface border',
+        'border',
+        tone === 'dark'
+          ? 'border-navy-600 bg-navy-900 text-surface'
+          : 'border-border bg-surface text-ink',
         size === 'lg' ? 'rounded-card-lg' : 'rounded-card-sm',
         className,
       )}

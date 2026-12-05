@@ -91,8 +91,8 @@ test.describe('Hero Timed Cards Opening, interaksi, reduced motion, dan responsi
       await page.setViewportSize(viewport);
       await page.goto('/');
 
-      const hero = page.locator('section[aria-roledescription="carousel"]');
-      await expect(hero.locator('h1')).toBeVisible();
+      const hero = page.locator('section[aria-roledescription="carousel"]:visible').first();
+      await expect(hero.locator('h1:visible')).toBeVisible();
       await expect(hero.getByRole('button', { name: 'Cari Lapangan' })).toBeVisible();
 
       // Pastikan tidak ada scroll menyamping di halaman

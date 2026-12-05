@@ -27,7 +27,7 @@ test.describe('Dashboard Admin (A-01 s/d A-05)', () => {
 
     // Cek beranda langsung menampilkan [Venue B]
     await page.goto('/');
-    await expect(page.locator('h1')).toContainText('[Venue B]');
+    await expect(page.locator('h1:visible')).toContainText('[Venue B]');
 
     // Kembalikan urutan semula agar data seed tetap konsisten
     await page.goto('/admin');
@@ -39,6 +39,6 @@ test.describe('Dashboard Admin (A-01 s/d A-05)', () => {
     ).toBeVisible();
 
     await page.goto('/');
-    await expect(page.locator('h1')).toContainText('[Venue A]');
+    await expect(page.locator('h1:visible')).toContainText('[Venue A]');
   });
 });

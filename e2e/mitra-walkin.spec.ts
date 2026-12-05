@@ -27,7 +27,11 @@ test.describe('Dashboard Mitra & sinkronisasi walk-in', () => {
       const targetDateStr = baseDate.toISOString().slice(0, 10);
 
       await mitraPage.goto(`/mitra?tanggal=${targetDateStr}`);
-      await expect(mitraPage.getByText(`Papan Jadwal (${targetDateStr})`)).toBeVisible();
+      await expect(
+        mitraPage
+          .getByRole('heading', { name: `Papan Jadwal (${targetDateStr})` })
+          .locator('visible=true'),
+      ).toBeVisible();
 
       // 4. Klik sel kosong pertama (mis. jam 06.00 / atau tombol walk-in pertama) di papan jadwal
       const firstEmptyCell = mitraPage.locator('button[title^="Walk-in "]').first();

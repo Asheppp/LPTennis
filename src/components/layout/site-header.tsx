@@ -47,7 +47,9 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
     <header
       className={cn(
         'dark-surface duration-fast ease-out-expo sticky top-0 z-40 w-full transition-colors',
-        mode === 'solid' ? 'bg-navy-900 shadow-[var(--shadow-header)]' : 'bg-transparent',
+        mode === 'solid'
+          ? 'bg-navy-900 shadow-[var(--shadow-header)]'
+          : 'bg-navy-900/75 backdrop-blur-xs',
         className,
       )}
     >
