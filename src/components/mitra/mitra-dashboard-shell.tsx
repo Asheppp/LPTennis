@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { showToast } from '@/components/ui/toast';
 import { FACILITIES } from '@/data/facilities';
 import { cn, formatJam, formatRupiah } from '@/lib/format';
+import { venueHref } from '@/lib/store';
 import { logout, type PublicUser } from '@/lib/store/auth';
 import { bookingStatusLabel, paymentMethodLabel } from '@/lib/store/booking';
 import { useClientNow, useDemoState } from '@/lib/store/hooks';
@@ -212,7 +213,7 @@ export function MitraDashboardShell({ user }: { user: PublicUser }) {
           <p className="text-muted-dark text-[12px]">Mitra pengelola · akun demo</p>
           <div className="mt-3 flex gap-2">
             <Link
-              href={`/venue/${venue.slug}`}
+              href={venueHref(venue.slug)}
               className="rounded-control border-navy-600 text-muted-dark hover:bg-navy-700 hover:text-surface inline-flex min-h-[44px] flex-1 items-center justify-center border px-3 text-[13px] font-semibold"
             >
               Lihat halaman venue

@@ -31,6 +31,7 @@ export {
   getVenueSchedule,
   queryVenuesWithAvailability,
   surfacePlaceholderUrl,
+  venueHref,
 } from './venues';
 
 /** Tombol "Reset data demo": hapus semua kunci `lptennis:` lalu muat ulang halaman. */

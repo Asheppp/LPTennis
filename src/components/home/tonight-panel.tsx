@@ -5,6 +5,7 @@ import { ClockIcon, MapPinIcon } from '@/components/ui/icons';
 import { useUserLocation } from '@/hooks/use-user-location';
 import { formatJam, formatRupiah } from '@/lib/format';
 import { formatDistanceKm, haversineDistanceKm } from '@/lib/geo';
+import { venueHref } from '@/lib/store';
 import type { TonightVenueSlot } from '@/lib/venues';
 
 export interface TonightPanelProps {
@@ -68,7 +69,7 @@ export function TonightPanel({ todayStr, venues }: TonightPanelProps) {
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <Link
-                        href={`/venue/${venue.slug}?tanggal=${todayStr}`}
+                        href={venueHref(venue.slug, { tanggal: todayStr })}
                         className="font-display text-surface text-[17px] font-bold hover:text-sky-300"
                       >
                         {venue.nama}
@@ -87,7 +88,11 @@ export function TonightPanel({ todayStr, venues }: TonightPanelProps) {
                     {venue.availableTonightHours.map((hour) => (
                       <Link
                         key={hour}
-                        href={`/venue/${venue.slug}?tanggal=${todayStr}&jam=${hour}#pilih-jadwal`}
+                        href={venueHref(
+                          venue.slug,
+                          { tanggal: todayStr, jam: hour },
+                          'pilih-jadwal',
+                        )}
                         className="rounded-control bg-navy-700 duration-fast hover:text-navy-900 inline-flex min-h-[44px] items-center border border-sky-300/40 px-3 py-1.5 text-[13px] font-bold text-sky-300 transition-colors hover:bg-sky-300"
                       >
                         {formatJam(hour)}

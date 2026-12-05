@@ -16,6 +16,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon } from '@/components/ui/icons';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { cn } from '@/lib/format';
+import { venueHref } from '@/lib/store';
 import type { HeroSlideItem, VenueSearchFilters } from '@/lib/venues';
 import { HeroSearchForm } from './hero-search-form';
 
@@ -424,7 +425,7 @@ export function HeroTimedCards({
                   )}
                 >
                   <Link
-                    href={`/venue/${activeSlide.slug}`}
+                    href={venueHref(activeSlide.slug)}
                     className={buttonVariants({ variant: 'primary', surface: 'dark' })}
                   >
                     Lihat jadwal

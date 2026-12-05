@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { CheckIcon, MapPinIcon, ShieldCheckIcon } from '@/components/ui/icons';
 import { showToast } from '@/components/ui/toast';
 import { formatJam, formatRupiah } from '@/lib/format';
-import { findBooking } from '@/lib/store';
+import { findBooking, venueHref } from '@/lib/store';
 import { bookingStatusLabel, describeBooking, paymentMethodLabel } from '@/lib/store/booking';
 import { useClientNow, useDemoState } from '@/lib/store/hooks';
 import { formatWibDateLabel } from '@/lib/timezone';
@@ -213,7 +213,7 @@ export function TicketView({ kode }: { kode: string }) {
         <Link href="/akun/booking" className={buttonVariants({ variant: 'secondary' })}>
           Booking Saya
         </Link>
-        <Link href={`/venue/${view.venueSlug}`} className={buttonVariants({ variant: 'ghost' })}>
+        <Link href={venueHref(view.venueSlug)} className={buttonVariants({ variant: 'ghost' })}>
           Kembali ke venue
         </Link>
       </div>

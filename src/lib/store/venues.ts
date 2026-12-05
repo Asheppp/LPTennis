@@ -2,6 +2,7 @@
  * Query venue untuk beranda dan halaman detail (F-01 s/d F-06), dihitung dari store.
  */
 import { FACILITIES } from '@/data/facilities';
+import { BASE_VENUES } from '@/data/venues';
 import { haversineDistanceKm, SEMARANG_CENTER } from '@/lib/geo';
 import { resolveSlotPrice } from '@/lib/pricing';
 import {
@@ -24,6 +25,29 @@ import { getPublicVenues, getSlotOccupancy, isVenueBookable, findVenue } from '.
 import type { CourtRecord, DemoState, VenueRecord } from './types';
 
 const FACILITY_NAMES = new Map(FACILITIES.map((f) => [f.slug, f.nama]));
+const STATIC_VENUE_SLUGS = new Set(BASE_VENUES.map((v) => v.slug));
+
+/**
+ * Tautan halaman venue. Venue bawaan punya halaman statis `/venue/{slug}`; venue baru hasil
+ * pengajuan (dibuat di browser) memakai `/venue/baru?slug=...`.
+ */
+export function venueHref(
+  slug: string,
+  query?: Record<string, string | number | null | undefined>,
+  hash?: string,
+): string {
+  const params = new URLSearchParams();
+  let path = `/venue/${slug}`;
+  if (!STATIC_VENUE_SLUGS.has(slug)) {
+    path = '/venue/baru';
+    params.set('slug', slug);
+  }
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (value !== null && value !== undefined && value !== '') params.set(key, String(value));
+  }
+  const qs = params.toString();
+  return `${path}${qs ? `?${qs}` : ''}${hash ? `#${hash}` : ''}`;
+}
 
 /** Ilustrasi lapangan yang dipakai saat venue belum punya foto (DESIGN.md). */
 export function surfacePlaceholderUrl(tone: SurfaceTone): string {

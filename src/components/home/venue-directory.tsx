@@ -21,7 +21,7 @@ import {
   type VenueSearchFilters,
   type VenueSortOption,
 } from '@/lib/venues';
-import type { CourtSurface } from '@/lib/store';
+import { venueHref, type CourtSurface } from '@/lib/store';
 
 export interface VenueDirectoryProps {
   venues: VenueListItem[];
@@ -265,11 +265,8 @@ export function VenueDirectory({ venues, kecamatans, filters, todayStr }: VenueD
             const isBookable = venue.bisaBooking && venue.terverifikasi;
             const detailHref =
               isBookable && (filters.tanggal !== todayStr || filters.jam !== null)
-                ? `/venue/${venue.slug}?${new URLSearchParams({
-                    tanggal: filters.tanggal,
-                    ...(filters.jam !== null ? { jam: String(filters.jam) } : {}),
-                  }).toString()}`
-                : `/venue/${venue.slug}`;
+                ? venueHref(venue.slug, { tanggal: filters.tanggal, jam: filters.jam })
+                : venueHref(venue.slug);
 
             return (
               <RevealOnScroll key={venue.id} delayMs={Math.min(index, 5) * 60} className="flex">

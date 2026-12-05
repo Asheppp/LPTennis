@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/card';
 import { ClockIcon, InfoIcon } from '@/components/ui/icons';
 import { showToast } from '@/components/ui/toast';
 import { cn, formatJam, formatRupiah } from '@/lib/format';
-import { findBooking } from '@/lib/store';
+import { findBooking, venueHref } from '@/lib/store';
 import {
   BookingError,
   cancelPendingBooking,
@@ -119,7 +119,7 @@ export function PaymentPanel({ kode }: { kode: string }) {
     cancelPendingBooking(booking.kode);
     refreshClientNow();
     showToast('Booking dibatalkan, slot dilepas kembali.');
-    router.push(`/venue/${view!.venueSlug}`);
+    router.push(venueHref(view!.venueSlug));
   }
 
   return (
@@ -138,7 +138,7 @@ export function PaymentPanel({ kode }: { kode: string }) {
                 Slot yang ditahan selama 15 menit sudah dilepas lagi supaya bisa dipesan pemain lain.
               </p>
               <Link
-                href={`/venue/${view.venueSlug}#pilih-jadwal`}
+                href={venueHref(view.venueSlug, undefined, 'pilih-jadwal')}
                 className={buttonVariants({ variant: 'primary' })}
               >
                 Pilih jadwal ulang
