@@ -1,0 +1,64 @@
+import { Card } from '@/components/ui/card';
+
+const STEPS = [
+  {
+    number: '01',
+    title: 'Pilih area & tanggal',
+    desc: 'Cari lapangan tenis di kecamatan Semarang yang paling dekat dari lokasi kamu dan cek jam kosong.',
+  },
+  {
+    number: '02',
+    title: 'Bandingkan info venue',
+    desc: 'Lihat foto lapangan, permukaan (hard court, clay, atau rumput sintetis), parkir, dan fasilitas sebelum berangkat.',
+  },
+  {
+    number: '03',
+    title: 'Kunci slot & bayar',
+    desc: 'Pilih satu atau beberapa jam, isi nama dan nomor WhatsApp. Slot otomatis dikunci 15 menit saat pembayaran.',
+  },
+  {
+    number: '04',
+    title: 'Scan QR & main',
+    desc: 'E-tiket berisi kode booking dan QR langsung dikirim. Tunjukkan saat datang ke venue tanpa perlu konfirmasi ulang.',
+  },
+];
+
+/**
+ * Bagian "Cara booking" 4 langkah di beranda (DESIGN.md §6.1 #5).
+ */
+export function HowItWorksSection() {
+  return (
+    <section
+      id="cara-booking"
+      aria-labelledby="cara-booking-heading"
+      className="border-border bg-surface border-t py-16"
+    >
+      <div className="lp-container">
+        <div className="max-w-2xl">
+          <h2
+            id="cara-booking-heading"
+            className="font-display text-ink text-[30px] leading-tight font-extrabold tracking-[-0.5px] sm:text-[36px]"
+          >
+            Cara booking lapangan
+          </h2>
+          <p className="text-muted mt-2 text-[15px]">
+            Semua jadwal tampil langsung dari sistem venue, sehingga tidak ada lagi tanya-tanya
+            admin lewat chat.
+          </p>
+        </div>
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((step) => (
+            <Card key={step.number} size="sm" className="bg-bg p-5">
+              <span className="font-display text-[24px] font-extrabold text-blue-600">
+                {step.number}
+              </span>
+              <h3 className="font-display text-ink mt-2 text-[18px] font-bold">{step.title}</h3>
+              <p className="text-muted mt-1.5 text-[14px] leading-relaxed">{step.desc}</p>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

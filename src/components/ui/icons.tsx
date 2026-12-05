@@ -131,3 +131,47 @@ export function InfoIcon(props: IconProps) {
     </BaseIcon>
   );
 }
+
+export function ShareIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <line x1="8.6" y1="13.5" x2="15.4" y2="17.5" />
+      <line x1="15.4" y1="6.5" x2="8.6" y2="10.5" />
+    </BaseIcon>
+  );
+}
+
+export function NavigationIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <polygon points="3 11 22 2 13 21 11 13 3 11" />
+    </BaseIcon>
+  );
+}
+
+export function LayersIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <polygon points="12 2 2 7 12 12 22 7 12 2" />
+      <polyline points="2 12 12 17 22 12" />
+      <polyline points="2 17 12 22 22 17" />
+    </BaseIcon>
+  );
+}
+
+export function QrCodeIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <path d="M14 14h3v3h-3z" />
+      <path d="M19 14h2v2" />
+      <path d="M14 19h2v2" />
+      <path d="M19 19h2v2" />
+    </BaseIcon>
+  );
+}

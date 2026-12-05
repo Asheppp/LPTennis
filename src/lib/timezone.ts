@@ -65,3 +65,42 @@ export function isWibWeekend(dateStr: string): boolean {
   const day = wibDateStringToDbDate(dateStr).getUTCDay();
   return day === 0 || day === 6;
 }
+
+/**
+ * Memformat YYYY-MM-DD ke label hari dan tanggal bahasa Indonesia, contoh: `Sab, 5 Des`.
+ */
+export function formatWibDateLabel(
+  dateStr: string,
+  todayStr?: string,
+): {
+  shortDay: string;
+  shortDate: string;
+  fullLabel: string;
+  isToday: boolean;
+} {
+  const dbDate = wibDateStringToDbDate(dateStr);
+  const shortDay = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'short',
+    timeZone: 'UTC',
+  }).format(dbDate);
+  const shortDate = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(dbDate);
+  const fullLabel = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(dbDate);
+
+  const today = todayStr ?? getWibTodayString();
+  return {
+    shortDay: dateStr === today ? 'Hari ini' : shortDay,
+    shortDate,
+    fullLabel,
+    isToday: dateStr === today,
+  };
+}
