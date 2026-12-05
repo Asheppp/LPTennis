@@ -3,9 +3,11 @@
 Website pencarian, perbandingan jadwal kosong, dan booking lapangan tenis se-Kota Semarang,
 dalam **mode prototipe tanpa backend** (PRD §1.1).
 
-- Spesifikasi produk: [docs/PRD.md](docs/PRD.md)
+- Spesifikasi produk (v0.3, mode prototipe di §1.1): [docs/PRD.md](docs/PRD.md)
+- Brief perombakan ke data dummy: [docs/PROMPT-MODE-DUMMY.md](docs/PROMPT-MODE-DUMMY.md)
 - Panduan desain & animasi: [docs/DESIGN.md](docs/DESIGN.md)
 - Catatan keputusan teknis: [docs/DECISIONS.md](docs/DECISIONS.md)
+- Aturan project untuk asisten kode: [CLAUDE.md](CLAUDE.md) (merujuk [AGENTS.md](AGENTS.md))
 
 ## Kenapa tanpa backend?
 
@@ -89,7 +91,12 @@ npm start       # menyajikan out/ di http://localhost:3000 (tanpa dependensi tam
 
 `next.config.ts` memakai `output: 'export'`, jadi folder `out/` bisa diunggah ke hosting statis
 apa pun (Netlify, Vercel, GitHub Pages, Cloudflare Pages, atau server web biasa). Tidak ada
-environment variable yang perlu diatur.
+environment variable yang wajib.
+
+Opsional: isi `NEXT_PUBLIC_SITE_URL` (mis. `https://lptennis.example`) saat build supaya gambar
+pratinjau Open Graph/Twitter (`public/og.png`) memakai URL lengkap domain hosting. Tanpa itu,
+URL gambar memakai `http://localhost:3000`. Gambar dibuat ulang dengan
+`node scripts/generate-og.mjs`.
 
 Catatan halaman statis:
 
@@ -103,6 +110,11 @@ Catatan halaman statis:
 Simpan foto di `public/venues/{slug}/1.jpg`, `2.jpg`, dst. Skrip `scripts/scan-venue-photos.mjs`
 berjalan otomatis sebelum `dev` dan `build` dan mencatat foto yang ada. Venue tanpa foto memakai
 ilustrasi lapangan. Tidak ada hotlink ke situs lain.
+
+Saat ini 10 venue punya foto yang diunduh dari halaman publik (AYO Indonesia, Trip.com, Saraga,
+BPPLOP Jateng). Sumber, teks alt, dan kategorinya dicatat di `foto` pada
+`src/data/venues-semarang.json`, dan kreditnya selalu tampil di halaman venue. Foto ini hanya
+untuk prototipe; ganti dengan foto dari pengelola sebelum dipublikasikan.
 
 ## Pemeriksaan
 

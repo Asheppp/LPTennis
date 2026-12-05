@@ -27,10 +27,36 @@ const kanitItalic = Kanit({
   display: 'swap',
 });
 
+const SITE_TITLE = 'LP Tennis — Booking Lapangan Tenis di Semarang';
+const SITE_DESCRIPTION =
+  'Cari, bandingkan jadwal kosong, dan booking lapangan tenis di seluruh venue Kota Semarang tanpa perlu chat admin.';
+const OG_IMAGE = {
+  url: '/og.png',
+  width: 1200,
+  height: 630,
+  alt: 'LP Tennis: booking lapangan tenis di Semarang',
+};
+
 export const metadata: Metadata = {
-  title: 'LP Tennis — Booking Lapangan Tenis di Semarang',
-  description:
-    'Cari, bandingkan jadwal kosong, dan booking lapangan tenis di seluruh venue Kota Semarang tanpa perlu chat admin.',
+  // Opsional: isi NEXT_PUBLIC_SITE_URL saat build agar URL gambar pratinjau memakai domain
+  // hosting. Tanpa itu, build tetap jalan dan memakai http://localhost:3000.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: 'website',
+    locale: 'id_ID',
+    siteName: 'LP Tennis',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE],
+  },
 };
 
 export default function RootLayout({

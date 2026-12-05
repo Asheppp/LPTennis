@@ -11,7 +11,6 @@ import { Input } from '@/components/ui/input';
 import { DEMO_PASSWORD } from '@/data/users';
 import type { UserRole } from '@/lib/store';
 import {
-  AuthError,
   getCurrentUser,
   homePathForRole,
   loginAsDemoRole,
@@ -20,6 +19,7 @@ import {
   type PublicUser,
 } from '@/lib/store/auth';
 import { useDemoState } from '@/lib/store/hooks';
+import { errorMessage } from '@/lib/store/errors';
 
 const ROLE_LABEL: Record<UserRole, string> = {
   pemain: 'Pemain',
@@ -57,7 +57,7 @@ function LoginFormContent() {
     try {
       goAfterLogin(loginWithPassword(email, password));
     } catch (err) {
-      setError(err instanceof AuthError ? err.message : 'Gagal masuk. Coba lagi.');
+      setError(errorMessage(err, 'Gagal masuk. Coba lagi.'));
     }
   }
 

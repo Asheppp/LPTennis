@@ -3,12 +3,13 @@
  * Sesi disimpan di localStorage (`lptennis:session`). Tidak ada keamanan sungguhan.
  */
 import { getAllUsers } from './db';
+import { DemoError } from './errors';
 import { getDemoState, updateDemoState } from './state';
 import type { DemoState, UserRecord, UserRole } from './types';
 
 export type PublicUser = Omit<UserRecord, 'password'>;
 
-export class AuthError extends Error {}
+export class AuthError extends DemoError {}
 
 function toPublic(user: UserRecord): PublicUser {
   const copy: Partial<UserRecord> = { ...user };

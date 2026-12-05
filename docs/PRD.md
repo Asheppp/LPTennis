@@ -4,7 +4,7 @@ Website booking lapangan tenis se-Kota Semarang
 
 | | |
 |---|---|
-| Versi | 0.2 (draft) |
+| Versi | 0.3 (draft) |
 | Tanggal | 4 Desember 2026 |
 | Pemilik produk | Ihsan, komunitas Lautan Pasir (LP) |
 | Desain | Kanvas "Website Booking Lapangan Tenis": https://claude.ai/artifact/HP945VXBno1ZzAs3eKiXRE |
@@ -27,7 +27,30 @@ LP Tennis mengumpulkan venue tenis di Kota Semarang dalam satu website. Pemain b
 | Nama produk: LP Tennis | LP = Lautan Pasir, nama komunitas. Di logo cukup "LP Tennis", kepanjangan tidak ditonjolkan |
 | Fitur main bareng dihapus | Fokus ke fitur dasar: booking lapangan dan informasi lapangan |
 | Tema warna biru, logo varian A | Dipilih pemilik produk (lihat DESIGN.md) |
+| Versi tugas dibuat sebagai prototipe tanpa database, memakai data dummy (lihat 1.1) | Klien ingin sederhana. Yang dinilai adalah tampilan dan alur penggunaan, bukan backend |
 | Hero beranda memakai pola Timed Cards Opening, ditambah animasi masuk dan animasi scroll | Memberi kesan pertama yang kuat dan memamerkan venue unggulan. Diadaptasi dari PRD referensi, hanya bagian pengalaman pengguna |
+
+### 1.1 Mode prototipe (versi tugas)
+
+Versi yang dikerjakan sekarang adalah **prototipe frontend tanpa database dan tanpa server**. Semua fitur di PRD ini tetap ditampilkan dan bisa dicoba, tetapi bagian yang butuh backend disimulasikan di browser:
+
+| Di PRD lengkap | Di mode prototipe |
+|---|---|
+| PostgreSQL + model data (bagian 8) | File data dummy di `src/data/` + `localStorage` untuk perubahan, lewat satu lapisan `src/lib/store/` |
+| Data venue nyata terverifikasi | 19 venue Semarang (nama, kecamatan, alamat, koordinat dari riset) dilengkapi harga, fasilitas, dan jadwal contoh. Semua ditandai "data contoh" |
+| Login & peran | Akun demo (pemain, mitra, admin), sesi di `localStorage` |
+| Anti booking ganda di database | Slot terisi dicek di browser. Ketersediaan dibuat deterministik + booking contoh |
+| Payment gateway | Halaman bayar simulasi (QRIS/VA dummy), tanpa transaksi uang |
+| E-tiket via WhatsApp/email | E-tiket + QR dibuat di browser, notifikasi berupa toast simulasi |
+| Pencairan dana | Tabel dummy dari booking lunas |
+
+Ketentuan mode prototipe:
+- Bisa dijalankan dengan `npm run dev` tanpa `.env`, dan di-deploy sebagai situs statis.
+- Ada banner "Prototipe tugas · harga, jadwal, dan foto adalah data contoh" dan tombol "Reset data demo".
+- Nomor telepon asli venue tidak ditampilkan.
+- Bagian 6 (anti booking ganda di database, keamanan pembayaran), 8, dan 9 berlaku untuk versi produksi nanti, bukan untuk prototipe ini.
+
+Prompt perombakan: `PROMPT-MODE-DUMMY.md`.
 
 ## 2. Tujuan
 

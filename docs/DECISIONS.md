@@ -130,3 +130,50 @@ Sesuai PRD §1.1 dan permintaan revisi: website berjalan tanpa database, server,
 14. **`trailingSlash: true`** pada static export supaya setiap halaman menjadi `…/index.html` yang
     bisa disajikan hosting statis apa pun. `npm start` menjalankan `scripts/serve-out.mjs`, server
     statis kecil tanpa dependensi, karena `next start` tidak berlaku untuk static export.
+
+## 2026-12-05 — Penyimpanan penuh, batas foto, metadata pratinjau, dan styleguide
+
+- **Dokumen:** `docs/PRD.md` diganti versi 0.3 (dengan §1.1 Mode prototipe) dan
+  `docs/PROMPT-MODE-DUMMY.md` disimpan sebagai rujukan. `CLAUDE.md` di root merangkum aturan
+  project dan merujuk `AGENTS.md`.
+- **`writeKey` mengembalikan status.** `{ ok: true }` atau `{ ok: false, reason: 'quota' | 'blocked' }`.
+  Saat gagal, tidak ada yang diubah (memori juga tidak), jadi data lama tetap utuh dan layar tidak
+  menampilkan perubahan yang sebenarnya tidak tersimpan. Kalau localStorage memang tidak
+  tersedia, data tetap disimpan di memori dan dianggap berhasil (perilaku lama).
+- **`updateDemoState` melempar `StorageFullError`** bila penulisan gagal. Semua error yang
+  pesannya aman untuk pengguna sekarang turunan `DemoError` (`src/lib/store/errors.ts`):
+  `BookingError`, `MitraError`, `AdminError`, `AuthError`, `StorageFullError`. UI memakai
+  `errorMessage(err, fallback)`; aksi tombol yang sebelumnya tanpa `try/catch` (buka blokir,
+  tandai lunas, hapus foto, batal booking di halaman bayar, pencairan admin) memakai
+  `runAction()` sehingga toast sukses hanya muncul bila berhasil.
+- **Batas foto 300 KB setelah kompresi** (`MAX_PHOTO_BYTES`), dihitung dari ukuran berkas asli
+  data URL base64, bukan panjang string. Sebelumnya batasnya 600.000 karakter (sekitar 440 KB).
+  Alasan: localStorage umumnya hanya sekitar 5 MB untuk seluruh data demo. Kompresi di browser
+  mencoba 1280/960/720/560 px; bila masih terlalu besar, pesan menyebut ukuran dan batasnya.
+- **Metadata Open Graph & Twitter** di root layout dengan `public/og.png` 1200×630. Gambar
+  dibuat oleh `scripts/generate-og.mjs` dari `public/lp-logo.png` dan warna DESIGN.md
+  (lapangan dan papan jadwal digambar CSS, tanpa foto pihak lain). `metadataBase` memakai
+  `NEXT_PUBLIC_SITE_URL` bila diisi, selain itu `http://localhost:3000`. Variabel ini opsional,
+  karena static export tidak tahu domain hosting saat build.
+- **`/styleguide`** diberi `robots: noindex, nofollow` dan tautan "Panduan Desain" di footer
+  dihapus. Halaman tetap bisa dibuka langsung lewat URL dan tetap diuji e2e.
+
+## 2026-12-05 — Foto venue dari halaman publik
+
+- **Sumber:** daftar foto dari pemilik project (`venues-semarang-foto.json`), diambil dari halaman
+  publik AYO Indonesia, Trip.com, Saraga, dan BPPLOP Jateng. Foto **diunduh dan disimpan lokal**
+  di `public/venues/{slug}/` (diperkecil ke maks. 1600 px, JPEG q78), bukan hotlink. Aturan meta
+  di `venues-semarang.json` diperbarui: harga dan kontak tetap kosong, foto boleh dengan kredit.
+- **Disaring manual.** Dari 16 foto, 5 tidak dipakai karena bukan foto lapangan atau menyesatkan:
+  Tambora (makanan), UTC (grafis promo berharga asli Rp100.000/jam dan foto dessert), Jagalan
+  (placeholder Trip.com), Srondol (rumah dari dalam mobil). Hasilnya 11 foto untuk 10 venue;
+  9 venue lain tetap memakai ilustrasi permukaan lapangan.
+- **Kredit selalu tampil.** Entri `foto` di JSON menyimpan `file`, `alt`, `kategori`,
+  `source_url`, dan `source_title`. `PhotoRecord.sumber` (`{ nama, url }`) diteruskan ke galeri
+  ("Foto dari halaman publik … · hanya untuk ilustrasi prototipe", tautan `nofollow`), modal
+  galeri, dan hero beranda ("Foto: Saraga"). Kartu daftar venue tidak menampilkan kredit karena
+  hanya thumbnail yang menaut ke halaman venue berkredit.
+- **Hak cipta:** foto milik pihak lain; dipakai hanya untuk prototipe tugas. Sebelum dipublikasikan
+  untuk umum, ganti dengan foto dari pengelola venue atau minta izin pemilik foto.
+- **Galeri menyesuaikan jumlah foto.** Grid 2fr/1fr/1fr (DESIGN.md §5) hanya untuk 4+ foto;
+  1 foto memakai satu kolom penuh, 2–3 foto memakai 2fr/1fr, supaya tidak ada ruang kosong.

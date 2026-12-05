@@ -7,6 +7,7 @@ import { DEFAULT_REFUND_POLICY, DEFAULT_RULES, DEMO_CONTACT } from '@/data/venue
 import { SEMARANG_CENTER } from '@/lib/geo';
 import { buildStandardPriceRules } from '@/lib/pricing';
 import { patchBooking, isValidWaNumber } from './booking';
+import { DemoError } from './errors';
 import {
   findBooking,
   findVenue,
@@ -28,7 +29,7 @@ import type {
   VenueStatus,
 } from './types';
 
-export class AdminError extends Error {
+export class AdminError extends DemoError {
   constructor(message: string) {
     super(message);
     this.name = 'AdminError';

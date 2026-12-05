@@ -5,6 +5,7 @@
  */
 import { formatJam } from '@/lib/format';
 import { resolveSlotPrice } from '@/lib/pricing';
+import { DemoError } from './errors';
 import {
   addDaysToWibDateString,
   getWibCurrentHour,
@@ -35,7 +36,7 @@ export const SLOT_LOCK_MINUTES = 15;
 export const MAX_HOURS_PER_BOOKING = 8;
 export const BOOKING_WINDOW_DAYS = 7;
 
-export class BookingError extends Error {
+export class BookingError extends DemoError {
   constructor(message: string) {
     super(message);
     this.name = 'BookingError';

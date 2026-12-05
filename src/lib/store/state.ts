@@ -3,6 +3,7 @@
  * Satu sumber data untuk seluruh aplikasi: komponen berlangganan lewat `useDemoState()`,
  * jadi perubahan dari Dashboard Mitra langsung terlihat di halaman pemain.
  */
+import { StorageFullError } from './errors';
 import { clearAllKeys, readKey, STORAGE_PREFIX, writeKey } from './storage';
 import type { DemoState } from './types';
 
@@ -69,8 +70,16 @@ export function updateDemoState<K extends keyof DemoState>(
 ): void {
   const previous = getDemoState();
   const nextValue = updater(previous[key]);
+  const result = writeKey(STATE_KEYS[key], nextValue);
+  // Gagal simpan: state tidak diubah supaya layar tetap sama dengan data yang tersimpan.
+  if (!result.ok) {
+    throw new StorageFullError(
+      result.reason === 'quota'
+        ? undefined
+        : 'Browser menolak menyimpan data demo, jadi perubahan ini tidak tersimpan. Matikan mode yang memblokir penyimpanan situs, lalu coba lagi.',
+    );
+  }
   current = { ...previous, [key]: nextValue };
-  writeKey(STATE_KEYS[key], nextValue);
   emit();
 }
 

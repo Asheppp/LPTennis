@@ -8,6 +8,8 @@ import { Card } from '@/components/ui/card';
 export const metadata: Metadata = {
   title: 'Panduan Desain & Komponen — LP Tennis',
   description: 'Dokumentasi token desain, tipografi, logo, dan komponen dasar LP Tennis.',
+  // Halaman internal: tidak diindeks dan tidak ditautkan dari halaman lain.
+  robots: { index: false, follow: false },
 };
 
 const COLOR_TOKENS = [

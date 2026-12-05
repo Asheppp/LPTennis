@@ -4,15 +4,15 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
-import { showToast } from '@/components/ui/toast';
+import { runAction, showToast } from '@/components/ui/toast';
 import { cn, formatJam, formatRupiah } from '@/lib/format';
 import { formatPhotoCategoryLabel, formatSurfaceLabel, summarizeCourtPrices } from '@/lib/pricing';
 import type { CourtRecord, CourtSurface, PhotoCategory, VenueRecord } from '@/lib/store';
 import { paymentMethodLabel } from '@/lib/store/booking';
 import {
   addVenuePhoto,
-  MAX_PHOTO_DATA_URL_LENGTH,
-  MitraError,
+  dataUrlByteSize,
+  MAX_PHOTO_BYTES,
   payoutStatusLabel,
   removeVenuePhoto,
   requestPayout,
@@ -21,6 +21,7 @@ import {
   type MitraBookingRow,
   type PayoutRow,
 } from '@/lib/store/mitra';
+import { errorMessage } from '@/lib/store/errors';
 
 function Feedback({ message, tone }: { message: string | null; tone: 'ok' | 'error' }) {
   if (!message) return null;
@@ -101,7 +102,7 @@ export function CourtsAndPricingTab({ userId, venue }: { userId: string; venue: 
       setForm(toForm(saved));
       showToast('Lapangan dan tarif tersimpan. Harga baru langsung tampil di halaman venue.');
     } catch (err) {
-      setError(err instanceof MitraError ? err.message : 'Gagal menyimpan lapangan.');
+      setError(errorMessage(err, 'Gagal menyimpan lapangan.'));
     }
   }
 
@@ -249,10 +250,12 @@ async function compressImage(file: File): Promise<string> {
     img.onerror = () => reject(new Error('File bukan gambar yang valid.'));
     img.src = source;
   });
+  let smallest = Infinity;
   for (const [width, quality] of [
     [PHOTO_MAX_WIDTH, 0.8],
     [960, 0.7],
     [720, 0.6],
+    [560, 0.55],
   ] as const) {
     const scale = Math.min(1, width / image.width);
     const canvas = document.createElement('canvas');
@@ -260,9 +263,13 @@ async function compressImage(file: File): Promise<string> {
     canvas.height = Math.round(image.height * scale);
     canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
     const dataUrl = canvas.toDataURL('image/jpeg', quality);
-    if (dataUrl.length <= MAX_PHOTO_DATA_URL_LENGTH) return dataUrl;
+    const size = dataUrlByteSize(dataUrl) ?? Infinity;
+    if (size <= MAX_PHOTO_BYTES) return dataUrl;
+    smallest = Math.min(smallest, size);
   }
-  throw new Error('Foto terlalu besar meski sudah diperkecil.');
+  throw new Error(
+    `Foto masih ${Math.ceil(smallest / 1024)} KB setelah dikompres, batasnya ${MAX_PHOTO_BYTES / 1024} KB. Pakai foto yang lebih kecil atau potong dulu.`,
+  );
 }
 
 export function VenueProfileAndPhotosTab({
@@ -319,7 +326,7 @@ export function VenueProfileAndPhotosTab({
       });
       showToast('Profil venue tersimpan dan langsung tampil di halaman venue.');
     } catch (err) {
-      setProfileError(err instanceof MitraError ? err.message : 'Gagal menyimpan profil.');
+      setProfileError(errorMessage(err, 'Gagal menyimpan profil.'));
     }
   }
 
@@ -497,7 +504,9 @@ export function VenueProfileAndPhotosTab({
                   </div>
                   <button
                     type="button"
-                    onClick={() => removeVenuePhoto(userId, venue.id, photo.id)}
+                    onClick={() =>
+                      runAction(() => removeVenuePhoto(userId, venue.id, photo.id), 'Foto dihapus.')
+                    }
                     aria-label={`Hapus foto ${photo.alt}`}
                     className="rounded-control text-danger hover:bg-danger-bg min-h-[44px] cursor-pointer px-2.5 text-[12px] font-semibold"
                   >
@@ -587,7 +596,7 @@ export function PaymentsAndPayoutsTab({
       requestPayout(userId, venue.id, row.id);
       showToast(`Pencairan ${formatRupiah(row.bersih)} diajukan (simulasi).`);
     } catch (err) {
-      showToast(err instanceof MitraError ? err.message : 'Gagal mengajukan pencairan.', 'danger');
+      showToast(errorMessage(err, 'Gagal mengajukan pencairan.'), 'danger');
     }
   }
 

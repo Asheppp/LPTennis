@@ -7,11 +7,10 @@ import { QrImage } from '@/components/booking/qr-image';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ClockIcon, InfoIcon } from '@/components/ui/icons';
-import { showToast } from '@/components/ui/toast';
+import { runAction, showToast } from '@/components/ui/toast';
 import { cn, formatJam, formatRupiah } from '@/lib/format';
 import { findBooking, venueHref } from '@/lib/store';
 import {
-  BookingError,
   cancelPendingBooking,
   describeBooking,
   payBooking,
@@ -20,6 +19,7 @@ import {
 import { hashString } from '@/lib/store/hash';
 import { refreshClientNow, useDemoState, useTickingNow } from '@/lib/store/hooks';
 import { formatWibDateLabel } from '@/lib/timezone';
+import { errorMessage } from '@/lib/store/errors';
 
 const METHODS: Array<{ id: OnlinePaymentMethod; label: string; desc: string }> = [
   { id: 'qris', label: 'QRIS', desc: 'Scan dari aplikasi bank atau e-wallet' },
@@ -112,15 +112,19 @@ export function PaymentPanel({ kode }: { kode: string }) {
       showToast('E-tiket dikirim ke WhatsApp (simulasi)');
       router.push(`/tiket?kode=${encodeURIComponent(booking.kode)}`);
     } catch (err) {
-      setError(err instanceof BookingError ? err.message : 'Gagal menyelesaikan pembayaran.');
+      setError(errorMessage(err, 'Gagal menyelesaikan pembayaran.'));
       setPaying(false);
     }
   }
 
   function handleCancel() {
-    cancelPendingBooking(booking.kode);
+    const ok = runAction(
+      () => cancelPendingBooking(booking.kode),
+      'Booking dibatalkan, slot dilepas kembali.',
+      'Gagal membatalkan booking.',
+    );
+    if (!ok) return;
     refreshClientNow();
-    showToast('Booking dibatalkan, slot dilepas kembali.');
     router.push(venueHref(view!.venueSlug));
   }
 

@@ -38,6 +38,16 @@ interface RawVenue {
     rincian: Array<{ permukaan: string | null; indoor: boolean; jumlah: number | null }>;
   } | null;
   catatan: string | null;
+  foto: RawPhoto[];
+}
+
+/** Foto dari halaman publik, sudah diunduh ke `public/venues/{slug}/`. */
+interface RawPhoto {
+  file: string;
+  alt: string;
+  kategori: string;
+  source_url: string;
+  source_title: string;
 }
 
 /** 8 venue prioritas 1 yang dibuat bisa dibooking untuk demo. */
@@ -194,14 +204,40 @@ function photoCategory(index: number): PhotoCategory {
   return 'lainnya';
 }
 
-function buildPhotos(slug: string, nama: string): PhotoRecord[] {
-  const urls = (venuePhotos as Record<string, string[]>)[slug] ?? [];
-  return urls.map((url, index) => ({
-    id: `${slug}-photo-${index + 1}`,
-    url,
-    alt: `Foto ${index + 1} ${nama}`,
-    kategori: photoCategory(index),
-  }));
+const PHOTO_CATEGORIES: readonly PhotoCategory[] = ['lapangan', 'parkir', 'ruang_ganti', 'lainnya'];
+
+/** Nama singkat situs asal foto untuk kredit, mis. "Trip.com". */
+const SOURCE_NAMES: Record<string, string> = {
+  'ayo.co.id': 'AYO Indonesia',
+  'trip.com': 'Trip.com',
+  'saraga.id': 'Saraga',
+  'jatengprov.go.id': 'BPPLOP Jateng',
+};
+
+function photoSourceName(url: string): string {
+  const host = new URL(url).hostname.replace(/^www\./, '');
+  const match = Object.keys(SOURCE_NAMES).find((d) => host === d || host.endsWith(`.${d}`));
+  return match ? SOURCE_NAMES[match]! : host;
+}
+
+/**
+ * Foto venue: dari `foto` di venues-semarang.json (berkredit sumber) lalu foto tambahan yang
+ * ditaruh di public/venues/{slug}/ tanpa entri JSON.
+ */
+function buildPhotos(raw: RawVenue): PhotoRecord[] {
+  const urls = (venuePhotos as Record<string, string[]>)[raw.slug] ?? [];
+  const credited = new Map(raw.foto.map((f) => [f.file, f]));
+  return urls.map((url, index) => {
+    const info = credited.get(url);
+    const kategori = PHOTO_CATEGORIES.find((k) => k === info?.kategori) ?? photoCategory(index);
+    return {
+      id: `${raw.slug}-photo-${index + 1}`,
+      url,
+      alt: info?.alt ?? `Foto ${index + 1} ${raw.nama}`,
+      kategori,
+      ...(info ? { sumber: { nama: photoSourceName(info.source_url), url: info.source_url } } : {}),
+    };
+  });
 }
 
 function buildVenue(raw: RawVenue): VenueRecord {
@@ -263,7 +299,7 @@ function buildVenue(raw: RawVenue): VenueRecord {
     ownerId: VENUE_OWNERS[raw.slug] ?? null,
     dataContoh: true,
     facilities,
-    photos: buildPhotos(raw.slug, raw.nama),
+    photos: buildPhotos(raw),
     courts,
     addons: buildAddons(raw.slug, facilities),
   };

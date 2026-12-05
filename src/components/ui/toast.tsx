@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { cn } from '@/lib/format';
+import { errorMessage } from '@/lib/store/errors';
 
 export type ToastTone = 'info' | 'success' | 'danger';
 
@@ -42,6 +43,25 @@ function subscribe(listener: () => void) {
 }
 
 /** Wadah toast global. Dipasang sekali di root layout, tetap ada saat pindah halaman. */
+/**
+ * Menjalankan aksi yang menulis data demo. Toast sukses hanya muncul kalau aksi berhasil;
+ * kalau gagal (misalnya penyimpanan browser penuh) muncul toast error dengan pesan yang jelas.
+ */
+export function runAction(
+  action: () => void,
+  success?: string,
+  fallback = 'Gagal menyimpan perubahan.',
+): boolean {
+  try {
+    action();
+  } catch (err) {
+    showToast(errorMessage(err, fallback), 'danger');
+    return false;
+  }
+  if (success) showToast(success);
+  return true;
+}
+
 export function Toaster() {
   const items = useSyncExternalStore(
     subscribe,

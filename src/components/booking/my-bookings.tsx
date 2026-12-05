@@ -13,7 +13,6 @@ import { cn, formatJam, formatRupiah } from '@/lib/format';
 import { getVenueSchedule } from '@/lib/store';
 import type { PublicUser } from '@/lib/store/auth';
 import {
-  BookingError,
   bookingStatusLabel,
   cancelPaidBooking,
   describeBooking,
@@ -25,6 +24,7 @@ import {
 } from '@/lib/store/booking';
 import { refreshClientNow, useClientNow, useDemoState } from '@/lib/store/hooks';
 import { formatWibDateLabel, getWibTodayString } from '@/lib/timezone';
+import { errorMessage } from '@/lib/store/errors';
 
 /** Riwayat booking akun pemain dengan reschedule dan pembatalan (PRD F-13). */
 export function MyBookings({ user }: { user: PublicUser }) {
@@ -139,7 +139,7 @@ function BookingCard({ view, now }: { view: BookingView; now: Date }) {
       );
       setMode('idle');
     } catch (err) {
-      showToast(err instanceof BookingError ? err.message : 'Gagal membatalkan booking.', 'danger');
+      showToast(errorMessage(err, 'Gagal membatalkan booking.'), 'danger');
     }
   }
 
@@ -290,7 +290,7 @@ function ReschedulePanel({
       showToast(`Jadwal dipindah.${extra} E-tiket baru dikirim ke WhatsApp (simulasi).`);
       onDone();
     } catch (err) {
-      setError(err instanceof BookingError ? err.message : 'Gagal memindah jadwal.');
+      setError(errorMessage(err, 'Gagal memindah jadwal.'));
     }
   }
 

@@ -61,6 +61,8 @@ export interface HeroSlideItem {
   description: string;
   imageHeroUrl: string;
   imageHeroAlt: string;
+  /** Nama situs asal foto hero (mis. "Trip.com"), null untuk foto sendiri/ilustrasi. */
+  imageCredit: string | null;
   urutan: number;
 }
 
@@ -122,6 +124,7 @@ export interface VenueDetailData {
     url: string;
     alt: string;
     kategori: PhotoCategory;
+    sumber: { nama: string; url: string } | null;
   }>;
   facilities: Array<{ slug: string; nama: string }>;
   courts: Array<{

@@ -40,15 +40,36 @@ export function readKey<T>(key: string, fallback: T): T {
   }
 }
 
-export function writeKey(key: string, value: unknown): void {
+export type WriteResult = { ok: true } | { ok: false; reason: 'quota' | 'blocked' };
+
+function isQuotaError(err: unknown): boolean {
+  return (
+    err instanceof DOMException &&
+    (err.name === 'QuotaExceededError' ||
+      err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      err.code === 22 ||
+      err.code === 1014)
+  );
+}
+
+/**
+ * Menyimpan nilai. Kalau localStorage tersedia tetapi menolak menulis (biasanya karena kuota
+ * penuh), mengembalikan `{ ok: false }` dan tidak mengubah apa pun, jadi data lama tetap utuh.
+ * Kalau localStorage memang tidak tersedia, nilai disimpan di memori dan dianggap berhasil.
+ */
+export function writeKey(key: string, value: unknown): WriteResult {
   const fullKey = STORAGE_PREFIX + key;
   const raw = JSON.stringify(value);
-  memory.set(fullKey, raw);
-  try {
-    getLocalStorage()?.setItem(fullKey, raw);
-  } catch {
-    // Kuota penuh atau diblokir: tetap tersimpan di memori.
+  const storage = getLocalStorage();
+  if (storage) {
+    try {
+      storage.setItem(fullKey, raw);
+    } catch (err) {
+      return { ok: false, reason: isQuotaError(err) ? 'quota' : 'blocked' };
+    }
   }
+  memory.set(fullKey, raw);
+  return { ok: true };
 }
 
 /** Menghapus semua kunci `lptennis:` dari localStorage dan memori. */

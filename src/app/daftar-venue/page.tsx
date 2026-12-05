@@ -9,8 +9,9 @@ import { Card } from '@/components/ui/card';
 import { CheckIcon } from '@/components/ui/icons';
 import { Input, Select } from '@/components/ui/input';
 import { KECAMATAN_SEMARANG } from '@/data/kecamatan';
-import { AdminError, submitVenueApplication } from '@/lib/store/admin';
+import { submitVenueApplication } from '@/lib/store/admin';
 import type { VenueApplicationRecord } from '@/lib/store';
+import { errorMessage } from '@/lib/store/errors';
 
 const STEPS = [
   'Kirim formulir ini.',
@@ -48,7 +49,7 @@ export default function DaftarVenuePage() {
       setSubmitted(application);
       window.scrollTo({ top: 0 });
     } catch (err) {
-      setError(err instanceof AdminError ? err.message : 'Pengajuan gagal dikirim. Coba lagi.');
+      setError(errorMessage(err, 'Pengajuan gagal dikirim. Coba lagi.'));
     }
   }
 

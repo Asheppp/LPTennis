@@ -416,6 +416,11 @@ export function HeroTimedCards({
                   >
                     {activeSlide.description}
                   </p>
+                  {activeSlide.imageCredit ? (
+                    <p className="text-muted-dark mt-2 text-[12px]">
+                      Foto: {activeSlide.imageCredit}
+                    </p>
+                  ) : null}
                 </div>
 
                 <div

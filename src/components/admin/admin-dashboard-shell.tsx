@@ -7,7 +7,7 @@ import { LpLogo } from '@/components/brand/lp-logo';
 import { ResetDemoButton } from '@/components/layout/reset-demo-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { showToast } from '@/components/ui/toast';
+import { runAction as run, showToast } from '@/components/ui/toast';
 import { cn, formatJam, formatRupiah } from '@/lib/format';
 import {
   getAllUsers,
@@ -20,7 +20,6 @@ import {
 } from '@/lib/store';
 import {
   adminRefundBooking,
-  AdminError,
   approveVenueApplication,
   getAdminBookings,
   getAllPayouts,
@@ -47,15 +46,6 @@ const STATUS_LABEL: Record<VenueStatus, string> = {
   instansi: 'Instansi',
   draf: 'Draf',
 };
-
-function run(action: () => void, success?: string) {
-  try {
-    action();
-    if (success) showToast(success);
-  } catch (err) {
-    showToast(err instanceof AdminError ? err.message : 'Gagal menyimpan perubahan.', 'danger');
-  }
-}
 
 function Toggle({
   checked,
@@ -631,10 +621,12 @@ export function AdminDashboardShell({ user }: { user: PublicUser }) {
                                 <Button
                                   type="button"
                                   variant="secondary"
-                                  onClick={() => {
-                                    setPayoutStatus(p.id, 'dicairkan');
-                                    showToast(`Pencairan ${p.venueNama} ditandai dicairkan.`);
-                                  }}
+                                  onClick={() =>
+                                    run(
+                                      () => setPayoutStatus(p.id, 'dicairkan'),
+                                      `Pencairan ${p.venueNama} ditandai dicairkan.`,
+                                    )
+                                  }
                                 >
                                   Tandai dicairkan
                                 </Button>

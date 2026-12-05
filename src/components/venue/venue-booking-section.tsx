@@ -10,10 +10,11 @@ import { SlotButton, type SlotStatus } from '@/components/ui/slot-button';
 import { cn, formatJam, formatRupiah } from '@/lib/format';
 import { formatSurfaceLabel } from '@/lib/pricing';
 import { getCurrentUser } from '@/lib/store/auth';
-import { BookingError, createBooking } from '@/lib/store/booking';
+import { createBooking } from '@/lib/store/booking';
 import { useDemoState } from '@/lib/store/hooks';
 import { formatWibDateLabel } from '@/lib/timezone';
 import type { VenueDetailData, VenueSlotMatrixDay } from '@/lib/venues';
+import { errorMessage as toErrorMessage } from '@/lib/store/errors';
 
 export interface VenueBookingSectionProps {
   venue: VenueDetailData;
@@ -165,9 +166,7 @@ export function VenueBookingSection({
       });
       router.push(`/pembayaran?kode=${encodeURIComponent(booking.kode)}`);
     } catch (err) {
-      setErrorMessage(
-        err instanceof BookingError ? err.message : 'Gagal mengunci slot. Silakan coba lagi.',
-      );
+      setErrorMessage(toErrorMessage(err, 'Gagal mengunci slot. Silakan coba lagi.'));
       setSubmitting(false);
     }
   }

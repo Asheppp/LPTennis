@@ -8,7 +8,8 @@ import { SiteHeader } from '@/components/layout/site-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { AuthError, registerPlayer } from '@/lib/store/auth';
+import { registerPlayer } from '@/lib/store/auth';
+import { errorMessage } from '@/lib/store/errors';
 
 export default function DaftarPage() {
   const router = useRouter();
@@ -25,7 +26,7 @@ export default function DaftarPage() {
       registerPlayer({ nama, email, noWa, password });
       router.push('/');
     } catch (err) {
-      setError(err instanceof AuthError ? err.message : 'Pendaftaran gagal. Coba lagi.');
+      setError(errorMessage(err, 'Pendaftaran gagal. Coba lagi.'));
     }
   }
 

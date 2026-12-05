@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '@/components/ui/icons';
+import { cn } from '@/lib/format';
 import { formatPhotoCategoryLabel } from '@/lib/pricing';
 import type { VenueDetailData } from '@/lib/venues';
 
@@ -45,12 +46,28 @@ export function VenueGallery({ venueName, photos }: VenueGalleryProps) {
   }
 
   const currentPhoto = photos[activeIndex] ?? photos[0]!;
+  // Satu kredit per halaman sumber, urut sesuai kemunculan foto
+  const sources = [
+    ...new Map(
+      photos.flatMap((p) => (p.sumber ? ([[p.sumber.url, p.sumber]] as const) : [])),
+    ).values(),
+  ];
 
   return (
     <>
-      <div className="relative grid grid-cols-2 gap-2.5 md:grid-cols-[2fr_1fr_1fr] md:grid-rows-[150px_150px]">
+      {/* Kolom grid menyesuaikan jumlah foto supaya tidak ada ruang kosong */}
+      <div
+        className={cn(
+          'relative grid grid-cols-2 gap-2.5 md:grid-rows-[150px_150px]',
+          visiblePhotos.length === 1 && 'md:grid-cols-1',
+          (visiblePhotos.length === 2 || visiblePhotos.length === 3) && 'md:grid-cols-[2fr_1fr]',
+          visiblePhotos.length >= 4 && 'md:grid-cols-[2fr_1fr_1fr]',
+        )}
+      >
         {visiblePhotos.map((photo, index) => {
           const isPrimary = index === 0;
+          // Foto kedua dari dua foto mengisi tinggi penuh (desktop) dan lebar penuh (ponsel)
+          const isSoleSecondary = visiblePhotos.length === 2 && index === 1;
           return (
             <button
               key={photo.id}
@@ -58,11 +75,11 @@ export function VenueGallery({ venueName, photos }: VenueGalleryProps) {
               onClick={() => openModalAt(index)}
               aria-label={`Lihat foto ${index + 1} dari ${totalCount}: ${photo.alt}`}
               style={{ animationDelay: `${index * 60}ms` }}
-              className={
-                isPrimary
-                  ? 'group lp-anim-page-enter rounded-card-sm border-border bg-navy-900 relative col-span-2 h-[220px] cursor-pointer overflow-hidden border text-left md:col-span-1 md:row-span-2 md:h-full'
-                  : 'group lp-anim-page-enter rounded-card-sm border-border bg-navy-900 relative h-[130px] cursor-pointer overflow-hidden border text-left md:h-full'
-              }
+              className={cn(
+                'group lp-anim-page-enter rounded-card-sm border-border bg-navy-900 relative cursor-pointer overflow-hidden border text-left md:h-full',
+                isPrimary ? 'col-span-2 h-[220px] md:col-span-1 md:row-span-2' : 'h-[130px]',
+                isSoleSecondary && 'col-span-2 h-[180px] md:col-span-1 md:row-span-2',
+              )}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -88,6 +105,26 @@ export function VenueGallery({ venueName, photos }: VenueGalleryProps) {
           </Button>
         </div>
       </div>
+
+      {sources.length > 0 ? (
+        <p className="text-muted mt-1 flex flex-wrap items-center gap-x-1 text-[12px]">
+          <span>Foto dari halaman publik</span>
+          {sources.map((s, i) => (
+            <span key={s.url} className="inline-flex items-center">
+              <a
+                href={s.url}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="hover:text-navy-900 inline-flex min-h-[44px] items-center underline underline-offset-2"
+              >
+                {s.nama}
+              </a>
+              {i < sources.length - 1 ? ',' : ''}
+            </span>
+          ))}
+          <span>· hanya untuk ilustrasi prototipe.</span>
+        </p>
+      ) : null}
 
       {modalOpen ? (
         <div
@@ -126,7 +163,22 @@ export function VenueGallery({ venueName, photos }: VenueGalleryProps) {
           </div>
 
           <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-3">
-            <p className="text-muted-dark text-[14px]">{currentPhoto.alt}</p>
+            <p className="text-muted-dark text-[14px]">
+              {currentPhoto.alt}
+              {currentPhoto.sumber ? (
+                <>
+                  {' · Foto: '}
+                  <a
+                    href={currentPhoto.sumber.url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="text-surface underline underline-offset-2"
+                  >
+                    {currentPhoto.sumber.nama}
+                  </a>
+                </>
+              ) : null}
+            </p>
             <div className="flex items-center gap-2">
               <button
                 type="button"

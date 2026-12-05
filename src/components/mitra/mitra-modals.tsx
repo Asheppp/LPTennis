@@ -9,8 +9,9 @@ import { showToast } from '@/components/ui/toast';
 import { cn, formatJam } from '@/lib/format';
 import { getSlotOccupancy, type PaymentMethod, type VenueRecord } from '@/lib/store';
 import { useDemoState } from '@/lib/store/hooks';
-import { createBlock, createWalkIn, MitraError } from '@/lib/store/mitra';
+import { createBlock, createWalkIn } from '@/lib/store/mitra';
 import { formatWibDateLabel } from '@/lib/timezone';
+import { errorMessage } from '@/lib/store/errors';
 
 function ModalFrame({
   title,
@@ -154,7 +155,7 @@ export function WalkInModal({
       showToast(`Walk-in ${booking.kode} tersimpan. Slot langsung terisi di halaman pemain.`);
       onClose();
     } catch (err) {
-      setError(err instanceof MitraError ? err.message : 'Gagal menyimpan booking walk-in.');
+      setError(errorMessage(err, 'Gagal menyimpan booking walk-in.'));
     }
   }
 
@@ -326,7 +327,7 @@ export function BlockSlotModal({
       showToast('Slot diblokir. Pemain tidak bisa memesan jam tersebut.');
       onClose();
     } catch (err) {
-      setError(err instanceof MitraError ? err.message : 'Gagal memblokir slot.');
+      setError(errorMessage(err, 'Gagal memblokir slot.'));
     }
   }
 

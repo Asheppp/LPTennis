@@ -37,6 +37,15 @@ export interface PhotoRecord {
   url: string;
   alt: string;
   kategori: PhotoCategory;
+  /** Kredit untuk foto yang diambil dari halaman publik pihak lain (disimpan lokal). */
+  sumber?: PhotoSource;
+}
+
+export interface PhotoSource {
+  /** Nama situs singkat, mis. "Trip.com". */
+  nama: string;
+  /** Halaman asal foto. */
+  url: string;
 }
 
 export interface AddonRecord {

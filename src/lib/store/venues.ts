@@ -119,6 +119,7 @@ export function getHeroFeaturedVenues(state: DemoState): HeroSlideItem[] {
         description: [summary, startingFormatted].filter(Boolean).join(' · ').slice(0, 120),
         imageHeroUrl: photo?.url ?? surfacePlaceholderUrl(surfaceTone),
         imageHeroAlt: photo?.alt ?? `Ilustrasi lapangan tenis ${venue.nama}`,
+        imageCredit: photo?.sumber?.nama ?? null,
         urutan: venue.urutanUnggulan ?? 99,
       };
     });
@@ -358,7 +359,13 @@ export function getVenueDetailBySlug(
     terverifikasi: venue.terverifikasi,
     bisaBooking: isVenueBookable(venue),
     kontakResmi: venue.terverifikasi ? venue.kontakResmi : null,
-    photos: venue.photos.map((p) => ({ id: p.id, url: p.url, alt: p.alt, kategori: p.kategori })),
+    photos: venue.photos.map((p) => ({
+      id: p.id,
+      url: p.url,
+      alt: p.alt,
+      kategori: p.kategori,
+      sumber: p.sumber ?? null,
+    })),
     facilities: facilityList(venue),
     courts: courts
       .map((c) => ({

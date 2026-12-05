@@ -1,1 +1,33 @@
-{}
+{
+  "cross-court-tennis-pickleball": [
+    "/venues/cross-court-tennis-pickleball/1.jpg"
+  ],
+  "gor-indoor-pamularsih": [
+    "/venues/gor-indoor-pamularsih/1.jpg"
+  ],
+  "jjtc-bukitsari-tennis-park": [
+    "/venues/jjtc-bukitsari-tennis-park/1.jpg",
+    "/venues/jjtc-bukitsari-tennis-park/2.jpg"
+  ],
+  "lapangan-tenis-gajahmungkur": [
+    "/venues/lapangan-tenis-gajahmungkur/1.jpg"
+  ],
+  "lapangan-tenis-gayamsari": [
+    "/venues/lapangan-tenis-gayamsari/1.jpg"
+  ],
+  "lapangan-tenis-gusti-putri": [
+    "/venues/lapangan-tenis-gusti-putri/1.jpg"
+  ],
+  "lapangan-tenis-jatidiri": [
+    "/venues/lapangan-tenis-jatidiri/1.jpg"
+  ],
+  "lapangan-tenis-taman-setiabudi": [
+    "/venues/lapangan-tenis-taman-setiabudi/1.jpg"
+  ],
+  "onosant-tennis-court": [
+    "/venues/onosant-tennis-court/1.jpg"
+  ],
+  "unity-sports-center": [
+    "/venues/unity-sports-center/1.jpg"
+  ]
+}

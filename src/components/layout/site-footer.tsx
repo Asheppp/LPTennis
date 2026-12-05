@@ -18,7 +18,7 @@ export function SiteFooter() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-8">
             <div>
               <h2 className="text-surface text-[13px] font-bold tracking-wide uppercase">Pemain</h2>
               <ul className="text-muted-dark mt-3 flex flex-col gap-2 text-[14px]">
@@ -51,17 +51,6 @@ export function SiteFooter() {
                 <li>
                   <Link href="/mitra" className="hover:text-surface">
                     Dashboard Mitra
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h2 className="text-surface text-[13px] font-bold tracking-wide uppercase">Sistem</h2>
-              <ul className="text-muted-dark mt-3 flex flex-col gap-2 text-[14px]">
-                <li>
-                  <Link href="/styleguide" className="hover:text-surface">
-                    Panduan Desain
                   </Link>
                 </li>
               </ul>

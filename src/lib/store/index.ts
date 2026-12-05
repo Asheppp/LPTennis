@@ -4,6 +4,7 @@
  * bisa dipasang nanti cukup dengan mengganti isi `src/lib/store/`.
  */
 export * from './types';
+export { DemoError, StorageFullError, errorMessage } from './errors';
 export {
   getAllBookings,
   getAllUsers,

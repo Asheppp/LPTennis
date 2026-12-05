@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { Input } from '@/components/ui/input';
-import { showToast } from '@/components/ui/toast';
+import { runAction, showToast } from '@/components/ui/toast';
 import { FACILITIES } from '@/data/facilities';
 import { cn, formatJam, formatRupiah } from '@/lib/format';
 import { venueHref } from '@/lib/store';
@@ -20,7 +20,6 @@ import {
   getMitraDashboard,
   getOwnedVenues,
   markBookingPaid,
-  MitraError,
   removeBlock,
   type MitraBookingRow,
   type ScheduleCell,
@@ -33,6 +32,7 @@ import {
   VenueProfileAndPhotosTab,
 } from './mitra-management-tabs';
 import { BlockSlotModal, WalkInModal } from './mitra-modals';
+import { errorMessage } from '@/lib/store/errors';
 
 type MitraTabId = 'jadwal' | 'booking' | 'lapangan' | 'pembayaran' | 'profil' | 'laporan';
 
@@ -137,7 +137,7 @@ export function MitraDashboardShell({ user }: { user: PublicUser }) {
       showToast(`Check-in berhasil: ${booking.pemesanNama} (${booking.kode}).`, 'success');
       setQrInput('');
     } catch (err) {
-      setCheckInError(err instanceof MitraError ? err.message : 'Gagal check-in.');
+      setCheckInError(errorMessage(err, 'Gagal check-in.'));
     }
   }
 
@@ -149,8 +149,11 @@ export function MitraDashboardShell({ user }: { user: PublicUser }) {
   function handleCellClick(courtId: string, cell: ScheduleCell) {
     if (cell.status === 'empty') setWalkInPreset({ courtId, hour: cell.hour });
     if (cell.status === 'blocked' && cell.blockId) {
-      removeBlock(user.id, cell.blockId);
-      showToast('Blokir dibuka. Slot kembali bisa dipesan pemain.');
+      const blockId = cell.blockId;
+      runAction(
+        () => removeBlock(user.id, blockId),
+        'Blokir dibuka. Slot kembali bisa dipesan pemain.',
+      );
     }
   }
 
@@ -466,10 +469,12 @@ export function MitraDashboardShell({ user }: { user: PublicUser }) {
                                         <Button
                                           type="button"
                                           variant="secondary"
-                                          onClick={() => {
-                                            markBookingPaid(user.id, item.kode);
-                                            showToast(`${item.kode} ditandai lunas.`);
-                                          }}
+                                          onClick={() =>
+                                            runAction(
+                                              () => markBookingPaid(user.id, item.kode),
+                                              `${item.kode} ditandai lunas.`,
+                                            )
+                                          }
                                         >
                                           Tandai lunas
                                         </Button>

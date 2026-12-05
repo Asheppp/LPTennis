@@ -6,6 +6,7 @@
 import { formatJam } from '@/lib/format';
 import { buildStandardPriceRules, summarizeCourtPrices } from '@/lib/pricing';
 import { addDaysToWibDateString, getWibTodayString } from '@/lib/timezone';
+import { DemoError } from './errors';
 import {
   BookingError,
   getBookingStart,
@@ -36,7 +37,7 @@ import type {
   VenueRecord,
 } from './types';
 
-export class MitraError extends Error {
+export class MitraError extends DemoError {
   constructor(message: string) {
     super(message);
     this.name = 'MitraError';
@@ -555,8 +556,20 @@ export function saveVenueProfile(userId: string, venueId: string, input: VenuePr
   });
 }
 
-/** Batas ukuran foto yang disimpan di localStorage (data URL). */
-export const MAX_PHOTO_DATA_URL_LENGTH = 600_000;
+/**
+ * Batas ukuran satu foto setelah dikompres di browser. localStorage umumnya hanya muat
+ * sekitar 5 MB untuk seluruh data demo, jadi satu foto dibatasi 300 KB.
+ */
+export const MAX_PHOTO_BYTES = 300 * 1024;
+
+/** Ukuran berkas asli (byte) dari data URL base64. Mengembalikan null bila formatnya salah. */
+export function dataUrlByteSize(dataUrl: string): number | null {
+  const match = /^data:image\/[\w.+-]+;base64,([A-Za-z0-9+/]*={0,2})$/.exec(dataUrl);
+  if (!match) return null;
+  const base64 = match[1]!;
+  const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
+  return Math.floor((base64.length * 3) / 4) - padding;
+}
 
 /** Tambah foto venue. Foto disimpan sebagai data URL di browser (mode demo). */
 export function addVenuePhoto(
@@ -566,10 +579,11 @@ export function addVenuePhoto(
 ): void {
   const state = getDemoState();
   const venue = requireOwnedVenue(state, userId, venueId);
-  if (!input.dataUrl.startsWith('data:image/')) throw new MitraError('File harus berupa gambar.');
-  if (input.dataUrl.length > MAX_PHOTO_DATA_URL_LENGTH) {
+  const size = dataUrlByteSize(input.dataUrl);
+  if (size === null || size === 0) throw new MitraError('File harus berupa gambar.');
+  if (size > MAX_PHOTO_BYTES) {
     throw new MitraError(
-      'Foto terlalu besar untuk disimpan di browser. Pakai foto yang lebih kecil.',
+      `Foto ${Math.ceil(size / 1024)} KB setelah dikompres, batasnya ${MAX_PHOTO_BYTES / 1024} KB. Pakai foto yang lebih kecil atau potong dulu.`,
     );
   }
   const photo = {

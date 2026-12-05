@@ -4,9 +4,10 @@
     "sumber": "Google Maps (nama, alamat, koordinat, place_id, jam buka) dan ulasan publik (jumlah/jenis lapangan), diambil 4 Desember 2026. Jumlah lapangan GOR Pamularsih dari Popmama.com.",
     "aturan": [
       "Semua venue terverifikasi=false dan bisa_booking=false sampai dicek langsung ke pengelola.",
-      "Harga, kontak, dan foto sengaja kosong. Jangan diisi dari internet, minta langsung ke pengelola.",
+      "Harga dan kontak sengaja kosong. Jangan diisi dari internet, minta langsung ke pengelola.",
       "Nilai null berarti belum diketahui, bukan nol.",
-      "jam_operasional null berarti jam di Google Maps tidak ada atau tidak konsisten."
+      "jam_operasional null berarti jam di Google Maps tidak ada atau tidak konsisten.",
+      "Foto diunduh 5 Desember 2026 dari halaman publik di source_url, disimpan lokal di file (public/), dan selalu ditampilkan dengan kredit sumber. Foto yang bukan lapangan (makanan, placeholder, promo berharga) tidak dipakai. Ganti dengan foto dari pengelola bila sudah ada."
     ],
     "jumlah_venue": 19
   },
@@ -52,7 +53,15 @@
       },
       "harga_per_jam": null,
       "kontak_resmi": null,
-      "foto": [],
+      "foto": [
+        {
+          "file": "/venues/onosant-tennis-court/1.jpg",
+          "alt": "Lapangan clay beratap di OnoSant Tennis Court",
+          "kategori": "lapangan",
+          "source_url": "https://onosant.demo.saraga.id/",
+          "source_title": "OnoSant: Home"
+        }
+      ],
       "catatan": "Satu-satunya yang tercatat punya lapangan clay. Ada kelas pelatih."
     },
     {
@@ -86,7 +95,15 @@
       },
       "harga_per_jam": null,
       "kontak_resmi": null,
-      "foto": [],
+      "foto": [
+        {
+          "file": "/venues/unity-sports-center/1.jpg",
+          "alt": "Gedung Unity Sports Center dari depan",
+          "kategori": "lainnya",
+          "source_url": "https://ayo.co.id/v/unity-sports-center",
+          "source_title": "Booking Lapangan Unity Sports Center - Ayo Indonesia"
+        }
+      ],
       "catatan": "Lapangan tenis di lantai 2, ada juga lapangan padel."
     },
     {
@@ -151,7 +168,15 @@
       },
       "harga_per_jam": null,
       "kontak_resmi": null,
-      "foto": [],
+      "foto": [
+        {
+          "file": "/venues/cross-court-tennis-pickleball/1.jpg",
+          "alt": "Lapangan hard court Cross Court dengan logo di tengah",
+          "kategori": "lapangan",
+          "source_url": "https://ayo.co.id/v/cross-court-tennis-pickleball",
+          "source_title": "Booking Lapangan Cross Court Tennis & Pickleball - Ayo Indonesia"
+        }
+      ],
       "catatan": "Ada juga lapangan pickleball. Ulasan menyebut sewa sekitar Rp150.000/jam (belum dicek)."
     },
     {
@@ -185,7 +210,15 @@
       },
       "harga_per_jam": null,
       "kontak_resmi": null,
-      "foto": [],
+      "foto": [
+        {
+          "file": "/venues/gor-indoor-pamularsih/1.jpg",
+          "alt": "Lapangan tenis indoor GOR Pamularsih",
+          "kategori": "lapangan",
+          "source_url": "https://ayo.co.id/v/gor-pamularsih",
+          "source_title": "Booking Lapangan GOR Pamularsih - Ayo Indonesia"
+        }
+      ],
       "catatan": "Satu gedung dengan lapangan bulutangkis. Ada musala, ruang ganti, dan penjual minuman."
     },
     {
@@ -221,7 +254,22 @@
       },
       "harga_per_jam": null,
       "kontak_resmi": null,
-      "foto": [],
+      "foto": [
+        {
+          "file": "/venues/jjtc-bukitsari-tennis-park/1.jpg",
+          "alt": "Deretan lapangan outdoor JJTC Bukitsari Tennis Park",
+          "kategori": "lapangan",
+          "source_url": "https://ayo.co.id/v/jjtc-bukitsari-tennis-park",
+          "source_title": "Booking Lapangan JJTC Bukitsari Tennis Park - Ayo Indonesia"
+        },
+        {
+          "file": "/venues/jjtc-bukitsari-tennis-park/2.jpg",
+          "alt": "Lapangan JJTC Bukitsari dilihat dari tribun",
+          "kategori": "lapangan",
+          "source_url": "https://id.trip.com/travel-guide/attraction/banyumanik/jjtc-bukitsari-tennis-park-147180798/",
+          "source_title": "JJTC Bukitsari Tennis Park - Trip.com"
+        }
+      ],
       "catatan": "Lapangan indoor dan outdoor, area luas dengan pemandangan."
     },
     {
@@ -311,7 +359,15 @@
       },
       "harga_per_jam": null,
       "kontak_resmi": null,
-      "foto": [],
+      "foto": [
+        {
+          "file": "/venues/lapangan-tenis-gajahmungkur/1.jpg",
+          "alt": "Lapangan Tenis Gajahmungkur dengan bangunan di belakangnya",
+          "kategori": "lapangan",
+          "source_url": "https://id.trip.com/travel-guide/attraction/semarang/lapangan-tenis-gajahmungkur-138305981/",
+          "source_title": "Lapangan Tenis Gajahmungkur - Trip.com"
+        }
+      ],
       "catatan": "Sering dipakai latihan klub. Ulasan memperingatkan penipuan lewat nomor yang mengaku pengelola."
     },
     {
@@ -401,7 +457,15 @@
       },
       "harga_per_jam": null,
       "kontak_resmi": null,
-      "foto": [],
+      "foto": [
+        {
+          "file": "/venues/lapangan-tenis-gayamsari/1.jpg",
+          "alt": "Lapangan Tenis Gayamsari dengan pagar kawat",
+          "kategori": "lapangan",
+          "source_url": "https://id.trip.com/travel-guide/attraction/semarang/lapangan-tenis-gayamsari-semarang-146539184/",
+          "source_title": "Lapangan Tenis Gayamsari Semarang - Trip.com"
+        }
+      ],
       "catatan": "Tempat latihan rutin Fun Tennis Club. Ada kantin dan tempat teduh."
     },
     {
@@ -476,7 +540,15 @@
       },
       "harga_per_jam": null,
       "kontak_resmi": null,
-      "foto": [],
+      "foto": [
+        {
+          "file": "/venues/lapangan-tenis-gusti-putri/1.jpg",
+          "alt": "Gerbang dan pagar Lapangan Tenis Gusti Putri",
+          "kategori": "lainnya",
+          "source_url": "https://id.trip.com/travel-guide/attraction/semarang/lapangan-tenis-gusti-putri-146975913/",
+          "source_title": "Lapangan Tenis Gusti Putri - Trip.com"
+        }
+      ],
       "catatan": null
     },
     {
@@ -504,7 +576,15 @@
       },
       "harga_per_jam": null,
       "kontak_resmi": null,
-      "foto": [],
+      "foto": [
+        {
+          "file": "/venues/lapangan-tenis-taman-setiabudi/1.jpg",
+          "alt": "Lapangan Tenis Taman Setiabudi dan gedungnya",
+          "kategori": "lapangan",
+          "source_url": "https://my.trip.com/travel-guide/attraction/semarang/lapangan-tenis-banyumanik-146658535",
+          "source_title": "lapangan tenis Banyumanik - Trip.com"
+        }
+      ],
       "catatan": "Parkir terbatas."
     },
     {
@@ -529,7 +609,15 @@
       },
       "harga_per_jam": null,
       "kontak_resmi": null,
-      "foto": [],
+      "foto": [
+        {
+          "file": "/venues/lapangan-tenis-jatidiri/1.jpg",
+          "alt": "Lapangan tenis outdoor di kawasan Stadion Jatidiri",
+          "kategori": "lapangan",
+          "source_url": "https://www.bpplop.jatengprov.go.id/sewa-event/Ng==/detail",
+          "source_title": "Detail Sewa - BPPLOP Jateng"
+        }
+      ],
       "catatan": "Milik pemerintah, di kompleks stadion. Jumlah 6 lapangan menurut ulasan."
     },
     {
