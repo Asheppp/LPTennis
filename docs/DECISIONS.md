@@ -251,3 +251,32 @@ Logika store dan harga tidak diubah; semua perubahan di komponen dan CSS.
 - Keterbatasan: tombol back browser (popstate) tidak dianimasikan oleh React/Next; filter dan
   posisi scroll tetap dipulihkan. Transisi balik dengan animasi ada di tautan "Kembali ke daftar
   venue" dan tombol kembali di halaman.
+
+## 2026-12-05 — Panel "Masih kosong malam ini" lebih kontras, foto Metro Sports
+
+- Panel tetap navy, tetapi kartu venue kini putih (`bg-surface`, teks `ink`) dengan garis atas
+  amber (`status-wait`) dan bayangan. Chip jam memakai `sky-100` + teks `navy-900` (hover:
+  navy-900 + putih), jarak memakai pill biru muda, dan label "Jadwal langsung" diberi titik amber
+  berdenyut (`motion-safe`, mati saat reduced motion). Alasan: panel serba biru terasa datar.
+- Kelas `.light-surface` mengembalikan warna outline fokus ke `focus-ring` biru di dalam area
+  `.dark-surface`, supaya fokus keyboard tetap kontras di kartu putih.
+- Daftar foto terbaru dari pemilik project menambah satu foto Metro Sports (Trip.com). Isinya
+  gedung dan area parkir, bukan lapangan, jadi dipakai dengan kategori `parkir` dan alt yang
+  menyebutkan isinya apa adanya. Foto disimpan lokal di `public/venues/metro-sports/1.jpg`
+  (512 px, tidak diperkecil lagi). Foto lain di daftar itu sama dengan sebelumnya.
+
+## 2026-12-05 — Filter beranda tanpa navigasi router, perbaikan `npm start`
+
+- **Bug:** di bottom sheet HP, "Reset" lalu "Tampilkan" kadang tidak menghapus filter. `applyFilters`
+  memanggil `router.replace`, yang mengambil ulang payload RSC; navigasi itu kadang tidak di-commit
+  sehingga URL dan chip lama tertinggal (terlihat jelas di dev server, ~1 dari 4 percobaan).
+- **Perbaikan:** filter beranda kini disimpan di state lokal `DirectorySection` sebagai sumber
+  kebenaran, dan URL ditulis dengan `window.history.replaceState` (didukung Next: tetap tersinkron
+  dengan `useSearchParams`, tanpa fetch RSC). Perubahan URL dari luar (form hero, back browser)
+  tetap diikuti lewat `useSearchParams`. Filter tetap di query string seperti sebelumnya.
+- `scripts/serve-out.mjs`: prefetch segmen `__next.venue.$d$slug.txt` sebelumnya 404 karena hanya
+  pola `…__PAGE__.txt` yang dipetakan ke folder bertingkat. Kini semua pola `__next.*.txt` dipetakan.
+- **E2E di dev server:** navigasi pertama setelah back browser kadang tidak di-commit router Next
+  (sudah terjadi di commit `232dfb9`; build produksi lolos 8/8 untuk alur yang sama). Tes "kembali"
+  kini membuka halaman venue langsung sebelum menguji tautan "Kembali ke daftar venue", dan toleransi
+  posisi scroll dilonggarkan ke 100 px (tanpa pemulihan selisihnya ribuan piksel).

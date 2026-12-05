@@ -41,15 +41,19 @@ function resolveFile(urlPath) {
 }
 
 /**
- * Router Next 16 meminta prefetch segmen sebagai `__next.venue.$d$slug.__PAGE__.txt`,
- * sedangkan export menulisnya bertingkat: `__next.venue/$d$slug/__PAGE__.txt`.
+ * Router Next 16 meminta prefetch segmen dengan nama datar, mis. `__next.venue.$d$slug.txt` atau
+ * `__next.venue.$d$slug.__PAGE__.txt`, sedangkan export menulisnya bertingkat:
+ * `__next.venue/$d$slug.txt` dan `__next.venue/$d$slug/__PAGE__.txt`.
  */
 function segmentPrefetchPath(base) {
   const name = base.split(/[/\\]/).pop() ?? '';
-  const match = /^__next\.(.+)\.(__PAGE__\.txt)$/.exec(name);
+  const match = /^__next\.(.+)\.txt$/.exec(name);
   if (!match) return null;
-  const [first, ...rest] = match[1].split('.');
-  return join(base, '..', `__next.${first}`, ...rest, match[2]);
+  const parts = match[1].split('.');
+  if (parts.length < 2) return null;
+  const [first, ...rest] = parts;
+  const last = rest.pop();
+  return join(base, '..', `__next.${first}`, ...rest, `${last}.txt`);
 }
 
 createServer((req, res) => {

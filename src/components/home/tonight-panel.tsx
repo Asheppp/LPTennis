@@ -38,6 +38,11 @@ export function TonightPanel({ todayStr, venues }: TonightPanelProps) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="inline-flex items-center gap-2 text-[13px] font-semibold tracking-[1.5px] text-sky-300 uppercase">
+                {/* Titik "langsung" berwarna amber sebagai aksen hangat di atas panel navy */}
+                <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+                  <span className="bg-status-wait absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping" />
+                  <span className="bg-status-wait relative inline-flex h-2.5 w-2.5 rounded-full" />
+                </span>
                 <ClockIcon className="h-4 w-4" />
                 Jadwal Langsung Hari Ini
               </p>
@@ -64,25 +69,25 @@ export function TonightPanel({ todayStr, venues }: TonightPanelProps) {
               {sortedVenues.map((venue) => (
                 <div
                   key={venue.venueId}
-                  className="rounded-card-sm border-navy-600 bg-navy-900/75 flex flex-col justify-between border p-4"
+                  className="light-surface rounded-card-sm bg-surface text-ink border-t-status-wait flex flex-col justify-between border-t-4 p-4 shadow-[0_8px_24px_rgba(4,16,36,0.35)]"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <Link
                         href={venueHref(venue.slug, { tanggal: todayStr })}
-                        className="font-display text-surface text-[17px] font-bold hover:text-sky-300"
+                        className="font-display text-ink text-[17px] font-bold hover:text-blue-500"
                       >
                         {venue.nama}
                       </Link>
-                      <span className="text-muted-dark inline-flex shrink-0 items-center gap-1 text-[12px]">
-                        <MapPinIcon className="h-3.5 w-3.5 text-sky-300" />
+                      <span className="text-navy-700 inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[12px] font-semibold">
+                        <MapPinIcon className="h-3.5 w-3.5 text-blue-500" />
                         {formatDistanceKm(venue.liveDistanceKm)}
                         {source !== 'gps' ? (
                           <span className="sr-only"> dari pusat kota</span>
                         ) : null}
                       </span>
                     </div>
-                    <p className="text-muted-dark mt-0.5 text-[13px]">
+                    <p className="text-muted mt-1 text-[13px]">
                       {venue.kecamatan} · mulai {formatRupiah(venue.startingTonightPrice)}
                     </p>
                   </div>
@@ -96,7 +101,7 @@ export function TonightPanel({ todayStr, venues }: TonightPanelProps) {
                           { tanggal: todayStr, jam: hour },
                           'pilih-jadwal',
                         )}
-                        className="rounded-control bg-navy-700 duration-fast hover:text-navy-900 inline-flex min-h-[44px] items-center border border-sky-300/40 px-3 py-1.5 text-[13px] font-bold text-sky-300 transition-colors hover:bg-sky-300"
+                        className="rounded-control text-navy-900 duration-fast hover:bg-navy-900 hover:text-surface inline-flex min-h-[44px] items-center border border-transparent bg-sky-100 px-3 py-1.5 text-[13px] font-bold transition-colors active:scale-[0.98]"
                       >
                         {formatJam(hour)}
                       </Link>

@@ -40,7 +40,19 @@ function SearchParamsListener({ onChange }: { onChange: (query: string) => void 
  */
 function DirectorySection({ state, now }: { state: DemoState; now: Date }) {
   const searchParams = useSearchParams();
-  const query = searchParams.toString();
+  const urlQuery = searchParams.toString();
+  // Filter disimpan di state lokal supaya UI langsung berubah. URL ditulis dengan History API;
+  // perubahan URL dari luar (form hero, navigasi back) tetap diikuti lewat `urlQuery`.
+  const [query, setQuery] = useState(urlQuery);
+  const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
+  if (urlQuery !== prevUrlQuery) {
+    setPrevUrlQuery(urlQuery);
+    setQuery(urlQuery);
+  }
+  const handleQueryChange = useCallback((next: string) => {
+    setQuery(next);
+    window.history.replaceState(null, '', next ? `/?${next}` : '/');
+  }, []);
   const todayStr = getWibTodayString(now);
   const filters = useMemo(
     () => parseVenueSearchParams(searchParamsToRecord(new URLSearchParams(query)), todayStr),
@@ -64,6 +76,7 @@ function DirectorySection({ state, now }: { state: DemoState; now: Date }) {
       filters={filters}
       todayStr={todayStr}
       countResults={countResults}
+      onQueryChange={handleQueryChange}
     />
   );
 }

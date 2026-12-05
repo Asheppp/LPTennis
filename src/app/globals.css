@@ -153,6 +153,11 @@ body {
   outline-color: var(--color-sky-300);
 }
 
+/* Kartu terang di dalam area gelap: kembali ke warna fokus biru supaya kontras */
+.dark-surface .light-surface :focus-visible {
+  outline-color: var(--color-focus-ring);
+}
+
 .lp-container {
   width: 100%;
   max-width: var(--container-max);

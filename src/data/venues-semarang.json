@@ -303,7 +303,15 @@
       },
       "harga_per_jam": null,
       "kontak_resmi": null,
-      "foto": [],
+      "foto": [
+        {
+          "file": "/venues/metro-sports/1.jpg",
+          "alt": "Gedung Metro Sports dari area parkir, dengan mobil terparkir di depannya",
+          "kategori": "parkir",
+          "source_url": "https://id.trip.com/travel-guide/attraction/north-semarang/metro-sports-badminton-and-futsal-136909088/",
+          "source_title": "Laparaga Badminton & Tennis Imam Bonjol - Trip.com"
+        }
+      ],
       "catatan": "Tenis indoor ber-AC, satu kompleks dengan badminton dan futsal. Sudah memakai aplikasi booking Laparaga."
     },
     {

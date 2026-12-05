@@ -2,7 +2,6 @@
 
 import { useLayoutEffect, useMemo, useState, ViewTransition } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { VenueFilters, defaultFilters, type FacilityOption } from '@/components/home/venue-filters';
 import { RevealOnScroll } from '@/components/motion/reveal-on-scroll';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -31,6 +30,8 @@ export interface VenueDirectoryProps {
   todayStr: string;
   /** Jumlah hasil untuk filter lain (tombol "Tampilkan {n} venue" di sheet filter). */
   countResults: (filters: VenueSearchFilters) => number;
+  /** Terapkan filter baru (query tanpa `?`); pemanggil memperbarui state dan URL. */
+  onQueryChange: (query: string) => void;
 }
 
 /** Nama view transition bersama kartu venue ↔ halaman venue (unik per slug). */
@@ -51,8 +52,8 @@ export function VenueDirectory({
   filters,
   todayStr,
   countResults,
+  onQueryChange,
 }: VenueDirectoryProps) {
-  const router = useRouter();
   const location = useUserLocation(true);
   const query = buildVenueSearchQuery(filters, todayStr);
 
@@ -67,8 +68,7 @@ export function VenueDirectory({
   }, [restoreY]);
 
   function applyFilters(next: VenueSearchFilters) {
-    const qs = buildVenueSearchQuery(next, todayStr);
-    router.replace(qs ? `/?${qs}#daftar-venue` : '/#daftar-venue', { scroll: false });
+    onQueryChange(buildVenueSearchQuery(next, todayStr));
   }
 
   const venuesWithLiveDistance = useMemo(() => {
