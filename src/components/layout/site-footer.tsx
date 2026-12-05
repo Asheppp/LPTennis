@@ -1,13 +1,19 @@
 import Link from 'next/link';
 import { LpLogo } from '@/components/brand/lp-logo';
+import { cn } from '@/lib/format';
 import { ResetDemoButton } from './reset-demo-button';
 
 /**
  * Footer situs sesuai DESIGN.md bagian 1 & 6.1.
  */
-export function SiteFooter() {
+export function SiteFooter({ className }: { className?: string }) {
   return (
-    <footer className="dark-surface border-navy-600 bg-navy-900 text-surface mt-auto border-t">
+    <footer
+      className={cn(
+        'dark-surface border-navy-600 bg-navy-900 text-surface mt-auto border-t',
+        className,
+      )}
+    >
       <div className="lp-container py-10">
         <div className="flex flex-col justify-between gap-8 md:flex-row md:items-start">
           <div className="max-w-sm">

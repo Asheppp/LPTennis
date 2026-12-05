@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { HeroTimedCards } from '@/components/home/hero-timed-cards';
 import { HowItWorksSection } from '@/components/home/how-it-works';
@@ -16,7 +16,12 @@ import {
 } from '@/lib/store';
 import { useClientNow, useDemoState } from '@/lib/store/hooks';
 import { addDaysToWibDateString, getWibTodayString } from '@/lib/timezone';
-import { parseVenueSearchParams, searchParamsToRecord } from '@/lib/venues';
+import {
+  parseVenueSearchParams,
+  searchParamsToRecord,
+  type VenueSearchFilters,
+} from '@/lib/venues';
+import type { DemoState } from '@/lib/store';
 
 /** Membaca query URL. Dipisah dalam Suspense supaya hero tetap ikut di HTML statis. */
 function SearchParamsListener({ onChange }: { onChange: (query: string) => void }) {
@@ -26,6 +31,41 @@ function SearchParamsListener({ onChange }: { onChange: (query: string) => void 
     onChange(query);
   }, [query, onChange]);
   return null;
+}
+
+/**
+ * Daftar venue membaca query langsung dari `useSearchParams` (bukan lewat efek), supaya saat
+ * kembali dari halaman venue kartu sudah ada di render pertama: transisi elemen bersama dan
+ * pemulihan scroll butuh kartu itu di commit yang sama dengan navigasi.
+ */
+function DirectorySection({ state, now }: { state: DemoState; now: Date }) {
+  const searchParams = useSearchParams();
+  const query = searchParams.toString();
+  const todayStr = getWibTodayString(now);
+  const filters = useMemo(
+    () => parseVenueSearchParams(searchParamsToRecord(new URLSearchParams(query)), todayStr),
+    [query, todayStr],
+  );
+  const metadata = useMemo(() => getFilterMetadata(state), [state]);
+  const venues = useMemo(
+    () => queryVenuesWithAvailability(state, filters, now),
+    [state, filters, now],
+  );
+  const countResults = useCallback(
+    (next: VenueSearchFilters) => queryVenuesWithAvailability(state, next, now).length,
+    [state, now],
+  );
+
+  return (
+    <VenueDirectory
+      venues={venues}
+      kecamatans={metadata.kecamatans}
+      facilities={metadata.facilities}
+      filters={filters}
+      todayStr={todayStr}
+      countResults={countResults}
+    />
+  );
 }
 
 function DirectorySkeleton() {
@@ -74,10 +114,6 @@ export function HomeView({ defaultHeroImageUrl }: HomeViewProps) {
   const heroSlides = useMemo(() => getHeroFeaturedVenues(state), [state]);
   const metadata = useMemo(() => getFilterMetadata(state), [state]);
   const counts = useMemo(() => getSemarangVenueCounts(state), [state]);
-  const venues = useMemo(
-    () => (filters && now ? queryVenuesWithAvailability(state, filters, now) : null),
-    [state, filters, now],
-  );
   const tonight = useMemo(() => (now ? getTonightAvailableVenues(state, now) : null), [state, now]);
 
   return (
@@ -99,13 +135,10 @@ export function HomeView({ defaultHeroImageUrl }: HomeViewProps) {
 
       {tonight ? <TonightPanel todayStr={tonight.todayStr} venues={tonight.venues} /> : null}
 
-      {filters && venues && todayStr ? (
-        <VenueDirectory
-          venues={venues}
-          kecamatans={metadata.kecamatans}
-          filters={filters}
-          todayStr={todayStr}
-        />
+      {now ? (
+        <Suspense fallback={<DirectorySkeleton />}>
+          <DirectorySection state={state} now={now} />
+        </Suspense>
       ) : (
         <DirectorySkeleton />
       )}

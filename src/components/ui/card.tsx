@@ -1,4 +1,5 @@
 import type { HTMLAttributes, ReactNode } from 'react';
+import Link from 'next/link';
 import { cn, formatRupiah } from '@/lib/format';
 import { buttonVariants } from './button';
 import { TagChip } from './chip';
@@ -100,7 +101,13 @@ export function VenueCardPreview({
   className,
 }: VenueCardPreviewProps) {
   return (
-    <Card size="lg" className={cn('flex flex-col overflow-hidden', className)}>
+    <Card
+      size="lg"
+      className={cn(
+        'ease-out-expo flex flex-col overflow-hidden transition-transform duration-[120ms] has-[a:active]:scale-[0.98]',
+        className,
+      )}
+    >
       <div
         className={cn(
           'text-surface relative flex h-[140px] w-full flex-col justify-between p-3.5',
@@ -179,9 +186,9 @@ export function VenueCardPreview({
               <span className="text-muted font-sans text-[13px] font-normal"> / jam</span>
             </p>
           </div>
-          <a href={href} className={buttonVariants({ variant: 'primary' })}>
+          <Link href={href} className={buttonVariants({ variant: 'primary' })}>
             Lihat jadwal
-          </a>
+          </Link>
         </div>
       </div>
     </Card>

@@ -8,15 +8,22 @@ export interface RevealOnScrollProps {
   children: ReactNode;
   delayMs?: number;
   className?: string;
+  /** Langsung tampil tanpa animasi (mis. saat kembali ke beranda dan scroll dipulihkan). */
+  instant?: boolean;
 }
 
 /**
  * Mengungkap elemen sekali saja saat >= 15% masuk viewport (DESIGN.md §9.4).
  * Hanya menganimasikan `opacity` dan `transform`, dan langsung tampil jika reduced motion aktif.
  */
-export function RevealOnScroll({ children, delayMs = 0, className }: RevealOnScrollProps) {
+export function RevealOnScroll({
+  children,
+  delayMs = 0,
+  className,
+  instant = false,
+}: RevealOnScrollProps) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const reducedMotion = usePrefersReducedMotion();
+  const reducedMotion = usePrefersReducedMotion() || instant;
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {

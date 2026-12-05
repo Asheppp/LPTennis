@@ -1,65 +1,74 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useState, ViewTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { VenueFilters, defaultFilters, type FacilityOption } from '@/components/home/venue-filters';
 import { RevealOnScroll } from '@/components/motion/reveal-on-scroll';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Chip, TagChip } from '@/components/ui/chip';
+import { TagChip } from '@/components/ui/chip';
 import { CarIcon, ClockIcon, MapPinIcon, NavigationIcon } from '@/components/ui/icons';
-import { Select } from '@/components/ui/input';
 import { useUserLocation } from '@/hooks/use-user-location';
 import { CourtSurfaceIllustration } from '@/components/venue/court-surface-illustration';
-import { formatRupiah } from '@/lib/format';
+import { cn, formatRupiah } from '@/lib/format';
 import { formatDistanceKm, haversineDistanceKm, SEMARANG_CENTER } from '@/lib/geo';
-import { formatWibDateLabel } from '@/lib/timezone';
 import {
-  buildVenueSearchQuery,
-  type CourtTypeFilter,
-  type VenueListItem,
-  type VenueSearchFilters,
-  type VenueSortOption,
-} from '@/lib/venues';
-import { venueHref, type CourtSurface } from '@/lib/store';
+  clearHomeRestore,
+  HOME_RESTORED_EVENT,
+  peekHomeRestore,
+  rememberHomePosition,
+} from '@/lib/home-return';
+import { formatWibDateLabel } from '@/lib/timezone';
+import { buildVenueSearchQuery, type VenueListItem, type VenueSearchFilters } from '@/lib/venues';
+import { venueHref } from '@/lib/store';
 
 export interface VenueDirectoryProps {
   venues: VenueListItem[];
   kecamatans: string[];
+  facilities: FacilityOption[];
   filters: VenueSearchFilters;
   todayStr: string;
+  /** Jumlah hasil untuk filter lain (tombol "Tampilkan {n} venue" di sheet filter). */
+  countResults: (filters: VenueSearchFilters) => number;
 }
 
-const FACILITY_QUICK_FILTERS = [
-  { slug: 'parkir-mobil', label: 'Parkir Mobil' },
-  { slug: 'shower', label: 'Shower' },
-  { slug: 'lampu-malam', label: 'Lampu Malam' },
-  { slug: 'sewa-raket', label: 'Sewa Raket & Bola' },
-];
+/** Nama view transition bersama kartu venue ↔ halaman venue (unik per slug). */
+export function venueMediaTransitionName(slug: string) {
+  return `venue-media-${slug}`;
+}
+export function venueTitleTransitionName(slug: string) {
+  return `venue-title-${slug}`;
+}
 
 /**
  * Bagian daftar venue dengan filter & urutan tersimpan di URL (PRD F-01..F-04, DESIGN.md §6.1).
  */
-export function VenueDirectory({ venues, kecamatans, filters, todayStr }: VenueDirectoryProps) {
+export function VenueDirectory({
+  venues,
+  kecamatans,
+  facilities,
+  filters,
+  todayStr,
+  countResults,
+}: VenueDirectoryProps) {
   const router = useRouter();
   const location = useUserLocation(true);
+  const query = buildVenueSearchQuery(filters, todayStr);
 
-  function updateFilters(patch: Partial<VenueSearchFilters>) {
-    const next: VenueSearchFilters = { ...filters, ...patch };
+  // Kembali dari halaman venue: kartu langsung tampil (tanpa reveal) dan scroll dipulihkan
+  // sebelum browser menggambar, supaya tidak ada lompatan terlihat.
+  const [restoreY] = useState(() => peekHomeRestore(query));
+  useLayoutEffect(() => {
+    if (restoreY === null) return;
+    window.scrollTo({ top: restoreY, behavior: 'instant' });
+    clearHomeRestore();
+    window.dispatchEvent(new Event(HOME_RESTORED_EVENT));
+  }, [restoreY]);
+
+  function applyFilters(next: VenueSearchFilters) {
     const qs = buildVenueSearchQuery(next, todayStr);
     router.replace(qs ? `/?${qs}#daftar-venue` : '/#daftar-venue', { scroll: false });
-  }
-
-  function toggleFacility(slug: string) {
-    const exists = filters.fasilitas.includes(slug);
-    const nextFacilities = exists
-      ? filters.fasilitas.filter((item) => item !== slug)
-      : [...filters.fasilitas, slug];
-    updateFilters({ fasilitas: nextFacilities });
-  }
-
-  function resetAllFilters() {
-    router.replace('/#daftar-venue', { scroll: false });
   }
 
   const venuesWithLiveDistance = useMemo(() => {
@@ -78,14 +87,6 @@ export function VenueDirectory({ venues, kecamatans, filters, todayStr }: VenueD
   const bookableCount = venuesWithLiveDistance.filter(
     (v) => v.bisaBooking && v.terverifikasi,
   ).length;
-  const hasActiveFilters =
-    Boolean(filters.area) ||
-    filters.permukaan !== 'all' ||
-    filters.tipe !== 'all' ||
-    filters.fasilitas.length > 0 ||
-    filters.jam !== null ||
-    filters.tanggal !== todayStr ||
-    !filters.hanyaBooking;
 
   return (
     <section
@@ -93,148 +94,56 @@ export function VenueDirectory({ venues, kecamatans, filters, todayStr }: VenueD
       aria-labelledby="daftar-venue-heading"
       className="lp-container py-16"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2
-            id="daftar-venue-heading"
-            className="font-display text-ink text-[30px] leading-tight font-extrabold tracking-[-0.5px] sm:text-[36px]"
-          >
-            Venue tenis di Semarang
-          </h2>
-          <p className="text-muted mt-1.5 text-[15px]">
-            {filters.hanyaBooking ? (
-              <>
-                Menampilkan {venuesWithLiveDistance.length} venue bisa dibooking untuk{' '}
-                <span className="text-ink font-semibold">{dateInfo.fullLabel}</span>
-                {filters.jam !== null
-                  ? ` · jam ${String(filters.jam).padStart(2, '0')}.00 WIB`
-                  : ''}
-                .
-              </>
-            ) : (
-              <>
-                Menampilkan {venuesWithLiveDistance.length} venue di Semarang ({bookableCount} bisa
-                dibooking online).
-              </>
-            )}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
+      <div>
+        <h2
+          id="daftar-venue-heading"
+          className="font-display text-ink text-[30px] leading-tight font-extrabold tracking-[-0.5px] sm:text-[36px]"
+        >
+          Venue tenis di Semarang
+        </h2>
+        <p className="text-muted mt-1.5 text-[15px]" aria-live="polite">
+          {filters.hanyaBooking ? (
+            <>
+              Menampilkan {venuesWithLiveDistance.length} venue bisa dibooking untuk{' '}
+              <span className="text-ink font-semibold">{dateInfo.fullLabel}</span>
+              {filters.jam !== null ? ` · jam ${String(filters.jam).padStart(2, '0')}.00 WIB` : ''}.
+            </>
+          ) : (
+            <>
+              Menampilkan {venuesWithLiveDistance.length} venue di Semarang ({bookableCount} bisa
+              dibooking online).
+            </>
+          )}
+        </p>
+        {/* Aksi sekunder sebagai tautan teks, bukan tombol (satu tombol utama per bagian) */}
+        <p className="text-muted flex flex-wrap items-center gap-x-2 text-[13px]">
+          <button
+            type="button"
             onClick={location.requestLocation}
             disabled={location.loading}
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 font-semibold text-blue-600 underline-offset-2 hover:underline disabled:cursor-wait disabled:opacity-60"
           >
-            <NavigationIcon className="h-4 w-4 text-blue-600" />
+            <NavigationIcon className="h-4 w-4" />
             {location.loading
               ? 'Mencari lokasi...'
               : location.source === 'gps'
-                ? 'Lokasi aktif'
+                ? 'Jarak dari lokasi kamu'
                 : 'Hitung jarak dari lokasi saya'}
-          </Button>
+          </button>
           {location.source === 'denied' ? (
-            <span className="text-muted text-[12px]">
-              Izin lokasi ditolak, memakai patokan {SEMARANG_CENTER.label}.
-            </span>
+            <span>Izin lokasi ditolak, memakai patokan {SEMARANG_CENTER.label}.</span>
           ) : null}
-        </div>
+        </p>
       </div>
 
-      {/* Chip Kecamatan */}
-      <div role="group" aria-label="Filter kecamatan" className="mt-6 flex flex-wrap gap-2">
-        <Chip active={filters.area === ''} onClick={() => updateFilters({ area: '' })}>
-          Semua Area
-        </Chip>
-        {kecamatans.map((kec) => (
-          <Chip
-            key={kec}
-            active={filters.area.toLowerCase() === kec.toLowerCase()}
-            onClick={() => updateFilters({ area: filters.area === kec ? '' : kec })}
-          >
-            {kec}
-          </Chip>
-        ))}
-      </div>
-
-      {/* Toolbar filter permukaan, tipe, fasilitas, urutan */}
-      <Card size="sm" className="mt-4 p-4">
-        <div className="grid gap-3 md:grid-cols-3">
-          <Select
-            name="filter-permukaan"
-            label="Permukaan"
-            value={filters.permukaan}
-            onChange={(e) => updateFilters({ permukaan: e.target.value as CourtSurface | 'all' })}
-          >
-            <option value="all">Semua permukaan</option>
-            <option value="hard_court">Hard Court</option>
-            <option value="clay">Clay</option>
-            <option value="rumput_sintetis">Rumput Sintetis</option>
-          </Select>
-
-          <Select
-            name="filter-tipe"
-            label="Indoor / Outdoor"
-            value={filters.tipe}
-            onChange={(e) => updateFilters({ tipe: e.target.value as CourtTypeFilter })}
-          >
-            <option value="all">Indoor &amp; Outdoor</option>
-            <option value="indoor">Indoor saja</option>
-            <option value="outdoor">Outdoor saja</option>
-          </Select>
-
-          <Select
-            name="filter-urut"
-            label="Urutkan"
-            value={filters.urut}
-            onChange={(e) => updateFilters({ urut: e.target.value as VenueSortOption })}
-          >
-            <option value="terdekat">Terdekat</option>
-            <option value="harga_terendah">Harga terendah</option>
-            <option value="slot_terbanyak">Slot kosong terbanyak</option>
-          </Select>
-        </div>
-
-        <div className="border-border mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              className="flex flex-wrap items-center gap-2"
-              role="group"
-              aria-label="Filter ketersediaan booking"
-            >
-              <Chip
-                active={filters.hanyaBooking}
-                onClick={() => updateFilters({ hanyaBooking: !filters.hanyaBooking })}
-              >
-                Hanya yang bisa dibooking
-              </Chip>
-            </div>
-
-            <div
-              className="flex flex-wrap items-center gap-2"
-              role="group"
-              aria-label="Filter fasilitas"
-            >
-              <span className="text-muted text-[13px] font-semibold">Fasilitas:</span>
-              {FACILITY_QUICK_FILTERS.map((fac) => (
-                <Chip
-                  key={fac.slug}
-                  active={filters.fasilitas.includes(fac.slug)}
-                  onClick={() => toggleFacility(fac.slug)}
-                >
-                  {fac.label}
-                </Chip>
-              ))}
-            </div>
-          </div>
-
-          {hasActiveFilters ? (
-            <Button variant="ghost" onClick={resetAllFilters}>
-              Reset semua filter
-            </Button>
-          ) : null}
-        </div>
-      </Card>
+      <VenueFilters
+        filters={filters}
+        todayStr={todayStr}
+        kecamatans={kecamatans}
+        facilities={facilities}
+        onChange={applyFilters}
+        countResults={countResults}
+      />
 
       {/* Grid Kartu Venue */}
       {venuesWithLiveDistance.length === 0 ? (
@@ -245,15 +154,18 @@ export function VenueDirectory({ venues, kecamatans, filters, todayStr }: VenueD
           <p className="text-muted mt-2 text-[15px]">
             Coba ganti kecamatan, pilih tanggal lain, atau hapus sebagian filter fasilitas.
           </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             {filters.hanyaBooking ? (
-              <Button variant="primary" onClick={() => updateFilters({ hanyaBooking: false })}>
+              <Button
+                variant="primary"
+                onClick={() => applyFilters({ ...filters, hanyaBooking: false })}
+              >
                 Tampilkan juga venue belum bermitra
               </Button>
             ) : null}
             <Button
               variant={filters.hanyaBooking ? 'secondary' : 'primary'}
-              onClick={resetAllFilters}
+              onClick={() => applyFilters(defaultFilters(todayStr, filters.urut))}
             >
               Reset filter
             </Button>
@@ -267,45 +179,73 @@ export function VenueDirectory({ venues, kecamatans, filters, todayStr }: VenueD
               isBookable && (filters.tanggal !== todayStr || filters.jam !== null)
                 ? venueHref(venue.slug, { tanggal: filters.tanggal, jam: filters.jam })
                 : venueHref(venue.slug);
+            const remember = () => rememberHomePosition(query);
 
             return (
-              <RevealOnScroll key={venue.id} delayMs={Math.min(index, 5) * 60} className="flex">
-                <Card size="lg" className="flex w-full flex-col overflow-hidden">
-                  <div className="bg-navy-900 relative h-[140px] w-full overflow-hidden">
-                    {venue.coverPhotoUrl ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={venue.coverPhotoUrl}
-                        alt={venue.coverPhotoAlt}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <CourtSurfaceIllustration tone={venue.surfaceTone} variant="card" />
-                    )}
-                    <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                      <span className="rounded-pill bg-navy-900/85 text-surface inline-flex items-center px-3 py-1 text-[12px] font-semibold">
-                        {venue.kecamatan}
-                      </span>
-                      {isBookable ? (
-                        <span className="rounded-pill bg-navy-900/80 text-muted-dark inline-flex items-center px-2.5 py-1 text-[12px] font-medium">
-                          {venue.photoCount} foto
-                        </span>
+              <RevealOnScroll
+                key={venue.id}
+                delayMs={Math.min(index, 5) * 60}
+                instant={restoreY !== null}
+                className="flex"
+              >
+                {/* Ditekan: kartu mengecil 0,98 dalam 120 ms (tautan di dalamnya :active) */}
+                <Card
+                  size="lg"
+                  data-testid="venue-card"
+                  className="ease-out-expo flex w-full flex-col overflow-hidden transition-transform duration-[120ms] has-[a:active]:scale-[0.98]"
+                >
+                  <ViewTransition
+                    name={venueMediaTransitionName(venue.slug)}
+                    share="lp-morph"
+                    default="none"
+                  >
+                    <div className="bg-navy-900 relative h-[140px] w-full overflow-hidden">
+                      {venue.coverPhotoUrl ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={venue.coverPhotoUrl}
+                          alt={venue.coverPhotoAlt}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
                       ) : (
-                        <span className="rounded-pill bg-navy-900/85 text-surface inline-flex items-center px-2.5 py-1 text-[12px] font-semibold">
-                          Belum bermitra
-                        </span>
+                        <CourtSurfaceIllustration tone={venue.surfaceTone} variant="card" />
                       )}
+                      <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                        <span className="rounded-pill bg-navy-900/85 text-surface inline-flex items-center px-3 py-1 text-[12px] font-semibold">
+                          {venue.kecamatan}
+                        </span>
+                        {isBookable ? (
+                          <span className="rounded-pill bg-navy-900/80 text-muted-dark inline-flex items-center px-2.5 py-1 text-[12px] font-medium">
+                            {venue.photoCount} foto
+                          </span>
+                        ) : (
+                          <span className="rounded-pill bg-navy-900/85 text-surface inline-flex items-center px-2.5 py-1 text-[12px] font-semibold">
+                            Belum bermitra
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </ViewTransition>
 
                   <div className="flex flex-1 flex-col gap-3 p-4">
                     <div>
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-display text-ink text-[19px] leading-snug font-bold">
-                          <Link href={detailHref} className="hover:text-blue-600">
-                            {venue.nama}
-                          </Link>
-                        </h3>
+                        <ViewTransition
+                          name={venueTitleTransitionName(venue.slug)}
+                          share="lp-morph"
+                          default="none"
+                        >
+                          <h3 className="font-display text-ink text-[19px] leading-snug font-bold">
+                            <Link
+                              href={detailHref}
+                              onClick={remember}
+                              className="hover:text-blue-600"
+                            >
+                              {venue.nama}
+                            </Link>
+                          </h3>
+                        </ViewTransition>
                         <span className="text-muted inline-flex shrink-0 items-center gap-1 text-[13px] font-medium">
                           <MapPinIcon className="h-3.5 w-3.5 text-blue-600" />
                           {formatDistanceKm(venue.distanceKm)}
@@ -361,6 +301,7 @@ export function VenueDirectory({ venues, kecamatans, filters, todayStr }: VenueD
                           </div>
                           <Link
                             href={detailHref}
+                            onClick={remember}
                             className={buttonVariants({ variant: 'primary' })}
                           >
                             Lihat jadwal
@@ -375,7 +316,8 @@ export function VenueDirectory({ venues, kecamatans, filters, todayStr }: VenueD
                           </p>
                           <Link
                             href={detailHref}
-                            className={buttonVariants({ variant: 'secondary' })}
+                            onClick={remember}
+                            className={cn(buttonVariants({ variant: 'secondary' }))}
                           >
                             Lihat info
                           </Link>

@@ -1,20 +1,30 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { Suspense, useMemo, ViewTransition, type MouseEvent } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  venueMediaTransitionName,
+  venueTitleTransitionName,
+} from '@/components/home/venue-directory';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { CheckIcon, ChevronRightIcon, InfoIcon, ShieldCheckIcon } from '@/components/ui/icons';
+import {
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  InfoIcon,
+  ShieldCheckIcon,
+} from '@/components/ui/icons';
 import { CourtSurfaceIllustration } from '@/components/venue/court-surface-illustration';
-import { MobileScheduleBar } from '@/components/venue/mobile-schedule-bar';
 import { ShareVenueButton } from '@/components/venue/share-venue-button';
 import { VenueBookingSection } from '@/components/venue/venue-booking-section';
 import { VenueGallery } from '@/components/venue/venue-gallery';
 import { VenueInfoCards } from '@/components/venue/venue-info-cards';
-import { formatRupiah } from '@/lib/format';
+import { cn, formatRupiah } from '@/lib/format';
+import { homeReturnHref, markHomeRestore } from '@/lib/home-return';
 import { formatSurfaceLabel } from '@/lib/pricing';
 import { getVenueDetailBySlug } from '@/lib/store';
 import { useClientNow, useDemoState } from '@/lib/store/hooks';
@@ -66,6 +76,18 @@ export function VenueDetailView({ slug, initialVenue }: VenueDetailViewProps) {
   );
   const todayStr = now ? getWibTodayString(now) : null;
 
+  const router = useRouter();
+
+  // Kembali ke beranda dengan filter & posisi scroll sebelumnya, memakai transisi kebalikan
+  // (kartu kembali mengecil ke posisinya). Tombol back browser tidak bisa dianimasikan oleh
+  // React/Next, tapi filter & scroll tetap dipulihkan (lihat lib/home-return.ts).
+  function handleBack(e: MouseEvent<HTMLAnchorElement>) {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    markHomeRestore();
+    router.push(homeReturnHref(), { scroll: false, transitionTypes: ['nav-back'] });
+  }
+
   const isBookable = venue.bisaBooking && venue.terverifikasi;
   const mapsSearchUrl = venue.googlePlaceId
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue.nama)}&query_place_id=${encodeURIComponent(venue.googlePlaceId)}`
@@ -74,14 +96,18 @@ export function VenueDetailView({ slug, initialVenue }: VenueDetailViewProps) {
   return (
     <>
       <SiteHeader mode="solid" />
-      <main
-        id="main-content"
-        className={`lp-container lp-anim-page-enter flex-1 py-8 sm:py-10 ${
-          isBookable ? 'pb-24 md:pb-10' : 'pb-12'
-        }`}
-      >
+      <main id="main-content" className="lp-container flex-1 pt-4 pb-12 sm:pt-6">
+        <Link
+          href="/#daftar-venue"
+          onClick={handleBack}
+          className="lp-venue-enter -ml-1 inline-flex min-h-[44px] items-center gap-1 px-1 text-[14px] font-semibold text-blue-600 underline-offset-2 hover:underline"
+        >
+          <ChevronLeftIcon className="h-4 w-4" />
+          Kembali ke daftar venue
+        </Link>
+
         {/* Langkah booking & breadcrumb (DESIGN.md §6.2 & PRD 4.4) */}
-        <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+        <div className="lp-venue-enter border-border mt-1 flex flex-wrap items-center justify-between gap-3 border-b pb-4">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[14px]">
             <Link href="/" className="font-medium text-blue-600 hover:underline">
               Semarang
@@ -113,31 +139,37 @@ export function VenueDetailView({ slug, initialVenue }: VenueDetailViewProps) {
         <div className="mt-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-ink text-[32px] leading-tight font-extrabold tracking-[-0.5px] sm:text-[36px]">
-                {venue.nama}
-              </h1>
+              <ViewTransition
+                name={venueTitleTransitionName(venue.slug)}
+                share="lp-morph-text"
+                default="none"
+              >
+                <h1 className="font-display text-ink text-[32px] leading-tight font-extrabold tracking-[-0.5px] sm:text-[36px]">
+                  {venue.nama}
+                </h1>
+              </ViewTransition>
               {venue.terverifikasi ? (
-                <span className="rounded-pill text-navy-900 inline-flex items-center gap-1 bg-sky-100 px-3 py-1 text-[12px] font-semibold">
+                <span className="lp-venue-enter rounded-pill text-navy-900 inline-flex items-center gap-1 bg-sky-100 px-3 py-1 text-[12px] font-semibold">
                   <ShieldCheckIcon className="h-4 w-4 text-blue-600" />
                   Mitra Terverifikasi
                 </span>
               ) : (
-                <span className="rounded-pill border-border bg-bg text-ink inline-flex items-center border px-3 py-1 text-[12px] font-semibold">
+                <span className="lp-venue-enter rounded-pill border-border bg-bg text-ink inline-flex items-center border px-3 py-1 text-[12px] font-semibold">
                   Belum bermitra
                 </span>
               )}
               {venue.status === 'instansi' ? (
-                <span className="rounded-pill text-navy-900 border border-sky-300 bg-sky-100 px-3 py-1 text-[12px] font-semibold">
+                <span className="lp-venue-enter rounded-pill text-navy-900 border border-sky-300 bg-sky-100 px-3 py-1 text-[12px] font-semibold">
                   Instansi
                 </span>
               ) : null}
             </div>
-            <p className="text-muted mt-1.5 text-[15px]">
+            <p className="lp-venue-enter text-muted mt-1.5 text-[15px]">
               {venue.alamat}
               {venue.kodePos ? `, ${venue.kodePos}` : ''}
             </p>
             {isBookable && venue.startingPrice > 0 ? (
-              <p className="text-ink mt-2 flex flex-wrap items-center gap-2 text-[15px]">
+              <p className="lp-venue-enter text-ink mt-2 flex flex-wrap items-center gap-2 text-[15px]">
                 <span>
                   Mulai{' '}
                   <span className="font-display font-extrabold">
@@ -152,7 +184,7 @@ export function VenueDetailView({ slug, initialVenue }: VenueDetailViewProps) {
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="lp-venue-enter flex flex-wrap items-center gap-2.5">
             <ShareVenueButton venueName={venue.nama} />
             {isBookable ? (
               <a
@@ -176,7 +208,10 @@ export function VenueDetailView({ slug, initialVenue }: VenueDetailViewProps) {
         </div>
 
         {venue.status === 'instansi' ? (
-          <Card size="sm" className="mt-5 flex items-start gap-3 border-sky-300 bg-sky-100/70 p-4">
+          <Card
+            size="sm"
+            className="lp-venue-enter mt-5 flex items-start gap-3 border-sky-300 bg-sky-100/70 p-4"
+          >
             <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
             <p className="text-navy-900 text-[14px] font-semibold">
               Lapangan milik instansi, akses bisa terbatas
@@ -192,21 +227,36 @@ export function VenueDetailView({ slug, initialVenue }: VenueDetailViewProps) {
           className="mt-6"
         >
           {venue.photos.length > 0 ? (
-            <VenueGallery venueName={venue.nama} photos={venue.photos} />
+            <VenueGallery
+              venueName={venue.nama}
+              photos={venue.photos}
+              primaryTransitionName={venueMediaTransitionName(venue.slug)}
+            />
           ) : (
-            <CourtSurfaceIllustration tone={venue.surfaceTone} variant="banner" />
+            <ViewTransition
+              name={venueMediaTransitionName(venue.slug)}
+              share="lp-morph"
+              default="none"
+            >
+              <div>
+                <CourtSurfaceIllustration tone={venue.surfaceTone} variant="banner" />
+              </div>
+            </ViewTransition>
           )}
         </section>
 
         {/* 4 Kartu Info */}
-        <section aria-label="Informasi utama venue" className="mt-6">
+        <section
+          aria-label="Informasi utama venue"
+          className="lp-venue-enter lp-venue-enter-1 mt-6"
+        >
           <VenueInfoCards venue={venue} />
         </section>
 
         {isBookable ? (
           <>
             {/* Fasilitas & Aturan Venue */}
-            <section className="mt-6 grid gap-6 lg:grid-cols-12">
+            <section className="lp-venue-enter lp-venue-enter-2 mt-6 grid gap-6 lg:grid-cols-12">
               <Card size="lg" className="p-5 sm:p-6 lg:col-span-6">
                 <h2 className="font-display text-ink text-[20px] font-bold">Fasilitas venue</h2>
                 <ul className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -269,7 +319,7 @@ export function VenueDetailView({ slug, initialVenue }: VenueDetailViewProps) {
             )}
           </>
         ) : (
-          <section className="mt-6 grid gap-6 lg:grid-cols-12">
+          <section className="lp-venue-enter lp-venue-enter-2 mt-6 grid gap-6 lg:grid-cols-12">
             <Card size="lg" className="p-5 sm:p-6 lg:col-span-6">
               <h2 className="font-display text-ink text-[20px] font-bold">
                 Informasi lapangan &amp; catatan
@@ -327,19 +377,17 @@ export function VenueDetailView({ slug, initialVenue }: VenueDetailViewProps) {
                   href={mapsSearchUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={buttonVariants({ variant: 'secondary' })}
+                  className="inline-flex min-h-[44px] items-center px-1 text-[15px] font-semibold text-blue-600 underline-offset-2 hover:underline"
                 >
-                  Buka di Google Maps
+                  Lihat rute di Google Maps
                 </a>
               </div>
             </Card>
           </section>
         )}
       </main>
-      {isBookable ? (
-        <MobileScheduleBar startingPrice={venue.startingPrice > 0 ? venue.startingPrice : 100000} />
-      ) : null}
-      <SiteFooter />
+      {/* Di HP, footer diberi ruang setinggi bar bawah supaya tidak tertutup */}
+      <SiteFooter className={cn(isBookable && 'lp-pad-mobile-bar')} />
     </>
   );
 }

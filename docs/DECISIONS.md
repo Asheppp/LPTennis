@@ -177,3 +177,77 @@ Sesuai PRD §1.1 dan permintaan revisi: website berjalan tanpa database, server,
   untuk umum, ganti dengan foto dari pengelola venue atau minta izin pemilik foto.
 - **Galeri menyesuaikan jumlah foto.** Grid 2fr/1fr/1fr (DESIGN.md §5) hanya untuk 4+ foto;
   1 foto memakai satu kolom penuh, 2–3 foto memakai 2fr/1fr, supaya tidak ada ruang kosong.
+
+## 2026-12-05 — Revisi uji HP: filter ringkas, transisi ke halaman venue, bar bawah booking
+
+Logika store dan harga tidak diubah; semua perubahan di komponen dan CSS.
+
+### Filter daftar venue
+- **HP (< 768 px):** satu baris berisi tombol "Filter" (badge jumlah filter aktif) dan dropdown
+  urutan. "Filter" membuka bottom sheet (`components/ui/bottom-sheet.tsx`): kecamatan dan
+  permukaan (pilihan tunggal), tipe, fasilitas (checklist 10 fasilitas, bukan lagi 4 chip), dan
+  toggle "Hanya yang bisa dibooking". Pilihan di sheet adalah **draf**: baru diterapkan lewat
+  "Tampilkan {n} venue" (n dihitung langsung dengan `queryVenuesWithAvailability`, fungsi yang
+  sama dengan daftar). X, Escape, swipe ke bawah, dan ketuk latar menutup tanpa menerapkan.
+  "Reset" di sheet mengosongkan draf.
+- **Desktop/tablet (≥ 768 px):** dropdown Kecamatan dan Permukaan, popover "Filter lainnya"
+  (tipe, fasilitas, toggle booking), dan urutan, semuanya langsung diterapkan. Popover non-modal:
+  Escape atau klik di luar menutup.
+- **Chip filter aktif** (dengan tombol x "Hapus filter {nama}") + "Reset semua" hanya muncul bila
+  ada filter yang menyimpang dari bawaan. Tanggal dan jam dari form cari hero juga tampil sebagai
+  chip. "Termasuk belum bermitra" muncul saat toggle booking dimatikan (bawaannya menyala).
+- Filter tetap di query string (`buildVenueSearchQuery`), tidak ada parameter baru.
+- **Kepadatan tombol:** "Hitung jarak dari lokasi saya" jadi tautan teks; di halaman venue yang
+  belum bermitra, Google Maps di kartu bawah jadi tautan teks karena tombol utama yang sama sudah
+  ada di atas. Kartu venue tetap satu tombol utama ("Lihat jadwal").
+
+### Transisi beranda → halaman venue
+- Memakai `<ViewTransition>` React 19.3 bawaan App Router Next 16.5 (tanpa konfigurasi, lihat
+  `node_modules/next/dist/docs/app/guides/view-transitions.md`). Nama unik per slug:
+  `venue-media-{slug}` (gambar kartu ↔ foto utama galeri/ilustrasi) dan `venue-title-{slug}`
+  (nama di kartu ↔ judul h1), `default="none"` supaya hanya pasangan itu yang bergerak.
+- Konten lain di halaman venue: fade + naik 8 px, 300 ms ease-out, berurutan (judul/tombol →
+  galeri & kartu info +60 ms → sisanya +120 ms) lewat kelas `.lp-venue-enter`. Halaman lama
+  memudar 150 ms; header diberi `view-transition-name: site-header` tanpa animasi supaya diam.
+  Browser tanpa View Transitions: `@supports not (view-transition-name: none)` → fade 200 ms.
+  `prefers-reduced-motion`: semua animasi transisi `none`, pindah langsung.
+- **Kembali:** tautan "Kembali ke daftar venue" memakai `router.push(..., { transitionTypes:
+  ['nav-back'], scroll: false })` ke URL beranda terakhir, sehingga morph berjalan terbalik.
+  **Tombol back browser tidak dianimasikan**: Next/React sengaja melewati view transition untuk
+  `popstate` (dokumentasi Next, "Browser history navigation"). Filter dan posisi scroll tetap
+  dipulihkan.
+- **Pemulihan scroll & filter** (`src/lib/home-return.ts`): saat kartu diklik, query filter dan
+  `scrollY` disimpan di `sessionStorage` (`lptennis:kembali-beranda`). Ini state navigasi per tab,
+  bukan data demo, jadi tidak lewat `src/lib/store/`. Pemulihan hanya terjadi bila kembali lewat
+  back browser (`popstate`) atau tautan "Kembali", tidak saat membuka beranda dari logo.
+  Supaya kartu ada di commit yang sama dengan navigasi, daftar venue kini membaca
+  `useSearchParams` langsung (di dalam `<Suspense>`), dan kartu tampil tanpa reveal saat dipulihkan.
+- Tautan ke venue memakai `next/link` (prefetch otomatis saat terlihat di build produksi).
+  Kartu dan semua tombol mengecil ke 0,98 dalam 120 ms saat ditekan (`active:`, `has-[a:active]`).
+- `app/venue/[slug]/loading.tsx`: skeleton berbentuk halaman venue (bukan spinner) dengan tinggi
+  galeri dan kartu info yang sama, untuk halaman yang belum di-prefetch.
+
+### Bar bawah HP di halaman venue
+- Dirender dari `VenueBookingSection`, jadi memakai state yang sama dengan ringkasan: total di bar
+  adalah `grandTotal` yang sama (tidak dihitung ulang), dan "Lanjut bayar" memanggil
+  `submitCheckout()` yang juga dipakai tombol "Bayar Sekarang".
+- Tiga keadaan: belum pilih jam ("Mulai dari … · data contoh" + "Pilih jadwal" yang menggulir
+  halus ke langkah 1), sudah pilih ("{n} jam · {lapangan}", "Total Rp …" dengan `aria-live`,
+  "Lanjut bayar"), dan slot dikunci (booking `menunggu_bayar` milik pengguna ini di venue ini
+  yang belum kedaluwarsa: "Slot dikunci mm:ss" + "Lanjut ke pembayaran").
+- Data pemesan divalidasi sebelum `createBooking` (aturan sama dengan store): field pertama yang
+  salah digulir ke tengah, difokuskan, dan menampilkan pesan error di field itu. Form memakai
+  `noValidate` supaya pesan bawaan browser tidak muncul berbeda dengan pesan kita.
+- Bar muncul setelah tombol "Pilih jadwal" atas lewat dari layar dan disembunyikan (turun 200 ms)
+  selama tombol "Bayar Sekarang" terlihat (IntersectionObserver). Footer diberi padding bawah
+  `76px + env(safe-area-inset-bottom)` di HP supaya isi terakhir tidak tertutup.
+- Bar bawah dan bottom sheet dirender lewat `createPortal` ke `<body>`. Animasi masuk halaman
+  memakai `transform` (fill-mode `both`), dan leluhur dengan `transform` menjadi containing
+  block bagi `position: fixed`, sehingga di build produksi bar sempat berada di luar layar.
+  Tes e2e kini memeriksa posisi bar di dasar viewport.
+- Saat kembali ke beranda, direktori mengirim event `lptennis:beranda-dipulihkan` setelah posisi
+  scroll dipulihkan (fase layout). Hero langsung memasang header solid, dan selama view
+  transition `transition` header dimatikan, jadi header tidak berkedip transparan.
+- Keterbatasan: tombol back browser (popstate) tidak dianimasikan oleh React/Next; filter dan
+  posisi scroll tetap dipulihkan. Transisi balik dengan animasi ada di tautan "Kembali ke daftar
+  venue" dan tombol kembali di halaman.

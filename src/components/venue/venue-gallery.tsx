@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, ViewTransition, type ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/format';
@@ -10,13 +10,15 @@ import type { VenueDetailData } from '@/lib/venues';
 export interface VenueGalleryProps {
   venueName: string;
   photos: VenueDetailData['photos'];
+  /** Nama view transition foto utama (berpasangan dengan gambar kartu venue di beranda). */
+  primaryTransitionName?: string;
 }
 
 /**
  * Galeri foto venue sesuai DESIGN.md bagian 5 (grid 2fr / 1fr / 1fr, 2 baris 150 px)
  * lengkap dengan label kategori dan modal lihat semua foto yang aksesibel.
  */
-export function VenueGallery({ venueName, photos }: VenueGalleryProps) {
+export function VenueGallery({ venueName, photos, primaryTransitionName }: VenueGalleryProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -68,15 +70,17 @@ export function VenueGallery({ venueName, photos }: VenueGalleryProps) {
           const isPrimary = index === 0;
           // Foto kedua dari dua foto mengisi tinggi penuh (desktop) dan lebar penuh (ponsel)
           const isSoleSecondary = visiblePhotos.length === 2 && index === 1;
-          return (
+          const tile: ReactElement = (
             <button
               key={photo.id}
               type="button"
               onClick={() => openModalAt(index)}
               aria-label={`Lihat foto ${index + 1} dari ${totalCount}: ${photo.alt}`}
-              style={{ animationDelay: `${index * 60}ms` }}
+              // Foto utama tidak ikut fade masuk: ia "membesar" dari gambar kartu venue.
+              style={isPrimary ? undefined : { animationDelay: `${index * 60}ms` }}
               className={cn(
-                'group lp-anim-page-enter rounded-card-sm border-border bg-navy-900 relative cursor-pointer overflow-hidden border text-left md:h-full',
+                'group rounded-card-sm border-border bg-navy-900 relative cursor-pointer overflow-hidden border text-left md:h-full',
+                !isPrimary && 'lp-venue-enter',
                 isPrimary ? 'col-span-2 h-[220px] md:col-span-1 md:row-span-2' : 'h-[130px]',
                 isSoleSecondary && 'col-span-2 h-[180px] md:col-span-1 md:row-span-2',
               )}
@@ -92,9 +96,21 @@ export function VenueGallery({ venueName, photos }: VenueGalleryProps) {
               </span>
             </button>
           );
+          return isPrimary && primaryTransitionName ? (
+            <ViewTransition
+              key={photo.id}
+              name={primaryTransitionName}
+              share="lp-morph"
+              default="none"
+            >
+              {tile}
+            </ViewTransition>
+          ) : (
+            tile
+          );
         })}
 
-        <div className="pointer-events-none absolute right-3 bottom-3 z-10">
+        <div className="lp-venue-enter lp-venue-enter-1 pointer-events-none absolute right-3 bottom-3 z-10">
           <Button
             type="button"
             variant="secondary"
@@ -107,7 +123,7 @@ export function VenueGallery({ venueName, photos }: VenueGalleryProps) {
       </div>
 
       {sources.length > 0 ? (
-        <p className="text-muted mt-1 flex flex-wrap items-center gap-x-1 text-[12px]">
+        <p className="lp-venue-enter lp-venue-enter-1 text-muted mt-1 flex flex-wrap items-center gap-x-1 text-[12px]">
           <span>Foto dari halaman publik</span>
           {sources.map((s, i) => (
             <span key={s.url} className="inline-flex items-center">

@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentPropsWithRef } from 'react';
 import { cn } from '@/lib/format';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
@@ -13,7 +13,8 @@ export interface ButtonStyleOptions {
 
 /**
  * Menghasilkan class tombol sesuai DESIGN.md bagian 4 & 5.
- * Menjamin target sentuh minimal 44 px dan kontras teks >= 4.5:1.
+ * Menjamin target sentuh minimal 44 px dan kontras teks >= 4.5:1. Saat ditekan mengecil ke
+ * 0,98 dalam 120 ms supaya ketukan terasa langsung direspons.
  */
 export function buttonVariants({
   variant = 'primary',
@@ -22,7 +23,7 @@ export function buttonVariants({
   className,
 }: ButtonStyleOptions = {}): string {
   const base =
-    'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control px-5 py-2.5 text-[15px] leading-none transition-colors duration-fast ease-out-expo cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
+    'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control px-5 py-2.5 text-[15px] leading-none transition-[color,background-color,border-color,transform] duration-fast ease-out-expo active:scale-[0.98] active:duration-[120ms] cursor-pointer disabled:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50';
 
   const variantClasses: Record<ButtonVariant, string> = {
     primary:
@@ -42,7 +43,7 @@ export function buttonVariants({
   return cn(base, variantClasses[variant], fullWidth && 'w-full', className);
 }
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends ComponentPropsWithRef<'button'> {
   variant?: ButtonVariant;
   surface?: ButtonSurface;
   fullWidth?: boolean;

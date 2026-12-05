@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,8 +10,10 @@ import { SlotButton, type SlotStatus } from '@/components/ui/slot-button';
 import { cn, formatJam, formatRupiah } from '@/lib/format';
 import { formatSurfaceLabel } from '@/lib/pricing';
 import { getCurrentUser } from '@/lib/store/auth';
-import { createBooking } from '@/lib/store/booking';
-import { useDemoState } from '@/lib/store/hooks';
+import { MobileScheduleBar } from '@/components/venue/mobile-schedule-bar';
+import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
+import { createBooking, isValidWaNumber } from '@/lib/store/booking';
+import { useClientNow, useDemoState } from '@/lib/store/hooks';
 import { formatWibDateLabel } from '@/lib/timezone';
 import type { VenueDetailData, VenueSlotMatrixDay } from '@/lib/venues';
 import { errorMessage as toErrorMessage } from '@/lib/store/errors';
@@ -21,6 +23,27 @@ export interface VenueBookingSectionProps {
   initialDate?: string;
   initialHour?: number | null;
   todayStr: string;
+}
+
+/** id tombol "Bayar Sekarang"; bar bawah HP disembunyikan selama tombol ini terlihat. */
+const PAY_BUTTON_ID = 'checkout-pay-button';
+
+interface FieldErrors {
+  nama?: string;
+  noWa?: string;
+}
+
+/** Validasi data pemesan, dengan aturan yang sama seperti `createBooking`. */
+function validatePemesan(nama: string, noWa: string): FieldErrors {
+  const errors: FieldErrors = {};
+  const trimmed = nama.trim();
+  if (trimmed.length === 0) errors.nama = 'Isi nama lengkap pemesan.';
+  else if (trimmed.length < 2) errors.nama = 'Nama pemesan minimal 2 karakter.';
+  if (noWa.trim().length === 0) errors.noWa = 'Isi nomor WhatsApp untuk menerima e-tiket.';
+  else if (!isValidWaNumber(noWa)) {
+    errors.noWa = 'Nomor WhatsApp tidak valid. Contoh: 0812-3456-7890.';
+  }
+  return errors;
 }
 
 const PAYMENT_METHODS = [
@@ -56,7 +79,13 @@ export function VenueBookingSection({
     return slot && slot.status !== 'booked' ? [initialHour] : [];
   });
 
-  const currentUser = getCurrentUser(useDemoState());
+  const demoState = useDemoState();
+  const currentUser = getCurrentUser(demoState);
+  const now = useClientNow();
+  const reducedMotion = usePrefersReducedMotion();
+  const namaRef = useRef<HTMLInputElement | null>(null);
+  const noWaRef = useRef<HTMLInputElement | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [addonQty, setAddonQty] = useState<Record<string, number>>({});
   // Isi otomatis data pemesan dari akun yang sedang masuk.
   const [pemesanNama, setPemesanNama] = useState(() => currentUser?.nama ?? '');
@@ -141,10 +170,49 @@ export function VenueBookingSection({
   const grandTotal = courtSubtotal + addonsSubtotal;
   const selectedDateLabel = formatWibDateLabel(selectedDate, todayStr);
 
-  function handleCheckoutSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  // Booking milik pengguna ini yang slotnya masih dikunci (mis. kembali dari halaman bayar).
+  const activeLock = useMemo(() => {
+    if (!now) return null;
+    const booking = demoState.bookings.find(
+      (b) =>
+        !b.seed &&
+        b.venueId === venue.id &&
+        b.status === 'menunggu_bayar' &&
+        b.dikunciSampai !== null &&
+        new Date(b.dikunciSampai).getTime() > now.getTime() &&
+        (currentUser ? b.userId === currentUser.id : b.userId === null),
+    );
+    return booking?.dikunciSampai ? { kode: booking.kode, expiresAt: booking.dikunciSampai } : null;
+  }, [demoState.bookings, venue.id, currentUser, now]);
+
+  function focusField(input: HTMLInputElement | null) {
+    if (!input) return;
+    input.scrollIntoView?.({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
+    input.focus({ preventScroll: true });
+  }
+
+  function scrollToSchedule() {
+    const target = document.getElementById('pilih-jadwal-heading');
+    target?.scrollIntoView?.({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' });
+    target?.focus({ preventScroll: true });
+  }
+
+  /**
+   * Satu-satunya aksi bayar: dipakai tombol "Bayar Sekarang" di ringkasan dan "Lanjut bayar"
+   * di bar bawah HP. Data pemesan dicek dulu; field pertama yang salah difokuskan.
+   */
+  function submitCheckout() {
+    if (submitting) return;
     if (selectedHours.length === 0 || !activeCourt) {
       setErrorMessage('Pilih minimal satu jam main sebelum melanjutkan.');
+      return;
+    }
+
+    const errors = validatePemesan(pemesanNama, pemesanNoWa);
+    setFieldErrors(errors);
+    if (errors.nama || errors.noWa) {
+      setErrorMessage(null);
+      focusField(errors.nama ? namaRef.current : noWaRef.current);
       return;
     }
 
@@ -171,14 +239,24 @@ export function VenueBookingSection({
     }
   }
 
+  function handleCheckoutSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    submitCheckout();
+  }
+
   return (
-    <section id="pilih-jadwal" aria-labelledby="pilih-jadwal-heading" className="mt-10">
+    <section
+      id="pilih-jadwal"
+      aria-labelledby="pilih-jadwal-heading"
+      className="lp-venue-enter lp-venue-enter-2 mt-10"
+    >
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
         <div className="space-y-6 lg:col-span-8">
           <Card className="p-5 sm:p-6">
             <h2
               id="pilih-jadwal-heading"
-              className="font-display text-ink text-[24px] font-extrabold tracking-[-0.5px]"
+              tabIndex={-1}
+              className="font-display text-ink scroll-mt-24 text-[24px] font-extrabold tracking-[-0.5px]"
             >
               1. Pilih tanggal (WIB)
             </h2>
@@ -361,25 +439,37 @@ export function VenueBookingSection({
               ) : null}
             </dl>
 
-            <form onSubmit={handleCheckoutSubmit} className="mt-4 space-y-4">
+            <form onSubmit={handleCheckoutSubmit} noValidate className="mt-4 space-y-4">
               <div className="space-y-3">
                 <h3 className="text-ink text-[14px] font-bold">Data pemesan</h3>
                 <Input
+                  ref={namaRef}
                   name="pemesanNama"
                   label="Nama lengkap"
                   placeholder="Contoh: Raka Pratama"
                   required
+                  autoComplete="name"
                   value={pemesanNama}
-                  onChange={(e) => setPemesanNama(e.target.value)}
+                  error={fieldErrors.nama}
+                  onChange={(e) => {
+                    setPemesanNama(e.target.value);
+                    if (fieldErrors.nama) setFieldErrors((prev) => ({ ...prev, nama: undefined }));
+                  }}
                 />
                 <Input
+                  ref={noWaRef}
                   name="pemesanNoWa"
                   label="Nomor WhatsApp"
                   type="tel"
                   placeholder="0812xxxxxxxx"
                   required
+                  autoComplete="tel"
                   value={pemesanNoWa}
-                  onChange={(e) => setPemesanNoWa(e.target.value)}
+                  error={fieldErrors.noWa}
+                  onChange={(e) => {
+                    setPemesanNoWa(e.target.value);
+                    if (fieldErrors.noWa) setFieldErrors((prev) => ({ ...prev, noWa: undefined }));
+                  }}
                   helperText="E-tiket dan kode QR dikirim ke WhatsApp ini."
                 />
                 <Input
@@ -425,7 +515,10 @@ export function VenueBookingSection({
 
               <div className="border-border flex items-baseline justify-between border-t pt-3">
                 <span className="text-muted text-[14px] font-medium">Total bayar</span>
-                <span className="font-display text-ink text-[24px] font-extrabold">
+                <span
+                  className="font-display text-ink text-[24px] font-extrabold"
+                  data-testid="summary-total"
+                >
                   {formatRupiah(grandTotal)}
                 </span>
               </div>
@@ -440,6 +533,7 @@ export function VenueBookingSection({
               ) : null}
 
               <Button
+                id={PAY_BUTTON_ID}
                 type="submit"
                 variant="primary"
                 fullWidth
@@ -459,6 +553,20 @@ export function VenueBookingSection({
           </Card>
         </aside>
       </div>
+
+      <MobileScheduleBar
+        startingPrice={venue.startingPrice}
+        selection={
+          selectedHours.length > 0 && activeCourt
+            ? { hoursCount: selectedHours.length, courtName: activeCourt.nama, total: grandTotal }
+            : null
+        }
+        lock={activeLock}
+        submitting={submitting}
+        onPay={submitCheckout}
+        onPickSchedule={scrollToSchedule}
+        payButtonId={PAY_BUTTON_ID}
+      />
     </section>
   );
 }

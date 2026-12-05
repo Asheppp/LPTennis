@@ -337,3 +337,111 @@ html[data-proto-banner='hidden'] .lp-proto-banner {
 .lp-anim-page-enter {
   animation: lp-page-enter 300ms var(--ease-out-expo) both;
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * Transisi beranda ↔ halaman venue (View Transitions, DESIGN.md §9.1/9.3).
+ * Gambar & nama venue "berpindah" (view-transition-class lp-morph / lp-morph-text), konten lain
+ * di halaman venue masuk dengan fade + naik 8 px 300 ms berurutan (galeri → kartu info → sisanya).
+ * ------------------------------------------------------------------------------------------- */
+
+.lp-venue-enter {
+  animation: lp-page-enter 300ms var(--ease-out-expo) both;
+}
+
+.lp-venue-enter-1 {
+  animation-delay: 60ms;
+}
+
+.lp-venue-enter-2 {
+  animation-delay: 120ms;
+}
+
+@keyframes lp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lp-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Browser tanpa View Transitions: cukup fade 200 ms. */
+@supports not (view-transition-name: none) {
+  .lp-venue-enter {
+    animation: lp-fade-in 200ms var(--ease-out-expo) both;
+  }
+}
+
+/* Klik tetap sampai ke halaman selama transisi berjalan. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* Halaman lama memudar cepat; halaman baru langsung tampil dan menganimasikan isinya sendiri. */
+::view-transition-old(root) {
+  animation: lp-fade-out 150ms var(--ease-out-expo) both;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* Header diam: tidak ikut memudar atau berkedip. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/* Selama transisi, warna header langsung berganti (tanpa tween transparan → solid) */
+:root:active-view-transition header {
+  transition: none;
+}
+
+/* Gambar kartu → foto utama: 300 ms ease-out, isi di-crop (bukan ditarik) selama berpindah. */
+::view-transition-group(.lp-morph),
+::view-transition-group(.lp-morph-text) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+
+::view-transition-image-pair(.lp-morph) {
+  overflow: hidden;
+  border-radius: var(--radius-card-sm);
+}
+
+::view-transition-old(.lp-morph),
+::view-transition-new(.lp-morph) {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  animation-duration: 300ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Ruang di bawah footer setinggi bar bawah HP + safe area, supaya teks terakhir tidak tertutup. */
+@media (max-width: 767.98px) {
+  .lp-pad-mobile-bar {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}

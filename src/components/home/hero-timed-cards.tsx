@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -16,6 +17,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon } from '@/components/ui/icons';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { cn } from '@/lib/format';
+import { HOME_RESTORED_EVENT } from '@/lib/home-return';
 import { venueHref } from '@/lib/store';
 import type { HeroSlideItem, VenueSearchFilters } from '@/lib/venues';
 import { HeroSearchForm } from './hero-search-form';
@@ -132,6 +134,17 @@ export function HeroTimedCards({
 
     observer.observe(sentinel);
     return () => observer.disconnect();
+  }, []);
+
+  // Kembali dari halaman venue: scroll dipulihkan di fase layout, jadi header langsung dibuat
+  // solid di fase yang sama (IntersectionObserver baru melapor setelah frame digambar).
+  useLayoutEffect(() => {
+    function onRestored() {
+      const sentinel = headerSentinelRef.current;
+      if (sentinel) setScrolledPastHero(sentinel.getBoundingClientRect().top < 0);
+    }
+    window.addEventListener(HOME_RESTORED_EVENT, onRestored);
+    return () => window.removeEventListener(HOME_RESTORED_EVENT, onRestored);
   }, []);
 
   // Opacity konten hero turun sampai 0,4 saat di-scroll keluar layar (DESIGN.md §9.4)

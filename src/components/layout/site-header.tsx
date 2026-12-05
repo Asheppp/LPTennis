@@ -64,6 +64,8 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
 
   return (
     <header
+      // Header diam selama view transition antarhalaman (lihat globals.css)
+      style={{ viewTransitionName: 'site-header' }}
       className={cn(
         'dark-surface duration-fast ease-out-expo sticky top-0 z-40 w-full transition-colors',
         mode === 'solid'
