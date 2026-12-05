@@ -26,8 +26,11 @@ export interface HeroTimedCardsProps {
   slides: HeroSlideItem[];
   kecamatans: string[];
   dateOptions: string[];
-  todayStr: string;
-  initialFilters: VenueSearchFilters;
+  /** `null` saat build/hydration (tanggal baru diketahui di browser). */
+  todayStr: string | null;
+  initialFilters: VenueSearchFilters | null;
+  /** Kunci untuk mengisi ulang form cari saat filter di URL berubah. */
+  searchFormKey: string;
   fallbackCounts: { venueCount: number; kecamatanCount: number };
   defaultHeroImageUrl: string | null;
 }
@@ -42,6 +45,7 @@ export function HeroTimedCards({
   dateOptions,
   todayStr,
   initialFilters,
+  searchFormKey,
   fallbackCounts,
   defaultHeroImageUrl,
 }: HeroTimedCardsProps) {
@@ -557,6 +561,7 @@ export function HeroTimedCards({
           {/* Form cari menempel di bawah hero dan tidak ikut beranimasi saat slide berganti */}
           <div className={cn(introActive && !reducedMotion && 'lp-anim-intro-search')}>
             <HeroSearchForm
+              key={searchFormKey}
               kecamatans={kecamatans}
               dateOptions={dateOptions}
               todayStr={todayStr}

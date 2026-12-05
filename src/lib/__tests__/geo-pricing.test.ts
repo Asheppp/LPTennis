@@ -1,4 +1,4 @@
-// @vitest-environment node
+﻿// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
   estimateTravelMinutes,
@@ -47,7 +47,7 @@ describe('geo & pricing utilities', () => {
       tipe: 'indoor',
       fasilitas: 'parkir-mobil,shower',
       urut: 'harga_terendah',
-    });
+    }, '2026-12-05');
 
     expect(parsed.area).toBe('Banyumanik');
     expect(parsed.jam).toBe(19);
@@ -56,7 +56,7 @@ describe('geo & pricing utilities', () => {
     expect(parsed.fasilitas).toEqual(['parkir-mobil', 'shower']);
     expect(parsed.urut).toBe('harga_terendah');
 
-    const qs = buildVenueSearchQuery(parsed);
+    const qs = buildVenueSearchQuery(parsed, '2026-12-05');
     expect(qs).toContain('area=Banyumanik');
     expect(qs).toContain('jam=19');
     expect(qs).toContain('permukaan=hard_court');

@@ -1,0 +1,95 @@
+/**
+ * State perubahan pengguna (booking baru, blokir slot, edit venue, sesi, dst.).
+ * Satu sumber data untuk seluruh aplikasi: komponen berlangganan lewat `useDemoState()`,
+ * jadi perubahan dari Dashboard Mitra langsung terlihat di halaman pemain.
+ */
+import { clearAllKeys, readKey, STORAGE_PREFIX, writeKey } from './storage';
+import type { DemoState } from './types';
+
+const STATE_KEYS: Record<keyof DemoState, string> = {
+  venueOverrides: 'venue-overrides',
+  extraVenues: 'venues-baru',
+  bookings: 'bookings',
+  bookingUpdates: 'booking-updates',
+  blocks: 'slot-blocks',
+  users: 'users',
+  session: 'session',
+  applications: 'pengajuan-venue',
+  payoutUpdates: 'payout-updates',
+};
+
+/** State awal (tanpa perubahan). Dipakai juga saat render di server / build. */
+export const EMPTY_STATE: DemoState = Object.freeze({
+  venueOverrides: {},
+  extraVenues: [],
+  bookings: [],
+  bookingUpdates: {},
+  blocks: [],
+  users: [],
+  session: null,
+  applications: [],
+  payoutUpdates: {},
+}) as DemoState;
+
+let current: DemoState | null = null;
+const listeners = new Set<() => void>();
+
+function loadFromStorage(): DemoState {
+  const state = {} as Record<keyof DemoState, unknown>;
+  for (const key of Object.keys(STATE_KEYS) as Array<keyof DemoState>) {
+    state[key] = readKey(STATE_KEYS[key], EMPTY_STATE[key]);
+  }
+  return state as DemoState;
+}
+
+function emit() {
+  for (const listener of listeners) listener();
+}
+
+function handleStorageEvent(event: StorageEvent) {
+  if (event.key === null || event.key.startsWith(STORAGE_PREFIX)) {
+    current = loadFromStorage();
+    emit();
+  }
+}
+
+export function getDemoState(): DemoState {
+  if (typeof window === 'undefined') return EMPTY_STATE;
+  if (!current) current = loadFromStorage();
+  return current;
+}
+
+export function getServerDemoState(): DemoState {
+  return EMPTY_STATE;
+}
+
+export function updateDemoState<K extends keyof DemoState>(
+  key: K,
+  updater: (previous: DemoState[K]) => DemoState[K],
+): void {
+  const previous = getDemoState();
+  const nextValue = updater(previous[key]);
+  current = { ...previous, [key]: nextValue };
+  writeKey(STATE_KEYS[key], nextValue);
+  emit();
+}
+
+export function subscribeDemoState(listener: () => void): () => void {
+  listeners.add(listener);
+  if (listeners.size === 1 && typeof window !== 'undefined') {
+    window.addEventListener('storage', handleStorageEvent);
+  }
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0 && typeof window !== 'undefined') {
+      window.removeEventListener('storage', handleStorageEvent);
+    }
+  };
+}
+
+/** Menghapus semua kunci `lptennis:` dan mengembalikan data demo ke kondisi awal. */
+export function resetDemoState(): void {
+  clearAllKeys();
+  current = loadFromStorage();
+  emit();
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -35,7 +35,8 @@ export function VenueBookingSection({
   todayStr,
 }: VenueBookingSectionProps) {
   const router = useRouter();
-  const [scheduleDays, setScheduleDays] = useState<VenueSlotMatrixDay[]>(venue.scheduleDays);
+  // Jadwal selalu terbaru dari store: booking, walk-in, dan blokir dari tab lain langsung masuk.
+  const scheduleDays: VenueSlotMatrixDay[] = venue.scheduleDays;
 
   const validInitialDate = venue.scheduleDays.some((d) => d.dateStr === initialDate)
     ? initialDate!
@@ -60,50 +61,24 @@ export function VenueBookingSection({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pollingNotice, setPollingNotice] = useState<string | null>(null);
 
-  const refreshSlots = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/venues/${venue.slug}/slots`, { cache: 'no-store' });
-      if (!res.ok) return;
-      const data = (await res.json()) as { scheduleDays?: VenueSlotMatrixDay[] };
-      if (!data.scheduleDays) return;
-
-      setScheduleDays(data.scheduleDays);
-      setSelectedHours((prev) => {
-        if (prev.length === 0) return prev;
-        const activeDay = data.scheduleDays?.find((d) => d.dateStr === selectedDate);
-        const activeCourt = activeDay?.courts.find((c) => c.courtId === selectedCourtId);
-        if (!activeCourt) return prev;
-        const stillAvailable = prev.filter((hour) => {
-          const slot = activeCourt.slots.find((s) => s.hour === hour);
-          return slot && slot.status !== 'booked';
-        });
-        if (stillAvailable.length < prev.length) {
-          setPollingNotice(
-            'Sebagian jam yang kamu pilih baru saja dipesan orang lain dan otomatis dilepas.',
-          );
-        }
-        return stillAvailable;
-      });
-    } catch {
-      // Abaikan gangguan jaringan sesaat saat polling latar belakang
-    }
-  }, [venue.slug, selectedDate, selectedCourtId]);
+  // Lepas jam terpilih yang baru saja terisi (misal walk-in dari mitra di tab lain).
+  const takenSelectedHours = useMemo(() => {
+    const day = scheduleDays.find((d) => d.dateStr === selectedDate);
+    const court = day?.courts.find((c) => c.courtId === selectedCourtId);
+    if (!court) return [];
+    return selectedHours.filter((hour) => {
+      const slot = court.slots.find((s) => s.hour === hour);
+      return !slot || slot.status === 'booked';
+    });
+  }, [scheduleDays, selectedDate, selectedCourtId, selectedHours]);
 
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      void refreshSlots();
-    }, 10_000);
-
-    const onFocus = () => {
-      void refreshSlots();
-    };
-    window.addEventListener('focus', onFocus);
-
-    return () => {
-      window.clearInterval(interval);
-      window.removeEventListener('focus', onFocus);
-    };
-  }, [refreshSlots]);
+    if (takenSelectedHours.length === 0) return;
+    setSelectedHours((prev) => prev.filter((hour) => !takenSelectedHours.includes(hour)));
+    setPollingNotice(
+      'Sebagian jam yang kamu pilih baru saja dipesan orang lain dan otomatis dilepas.',
+    );
+  }, [takenSelectedHours]);
 
   const activeDay = useMemo(
     () => scheduleDays.find((d) => d.dateStr === selectedDate) ?? scheduleDays[0],
@@ -200,7 +175,6 @@ export function VenueBookingSection({
 
       if (!response.ok) {
         setErrorMessage(data.error ?? 'Gagal membuat booking. Silakan coba lagi.');
-        await refreshSlots();
         setSubmitting(false);
         return;
       }

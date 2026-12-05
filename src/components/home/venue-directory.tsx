@@ -21,7 +21,7 @@ import {
   type VenueSearchFilters,
   type VenueSortOption,
 } from '@/lib/venues';
-import type { CourtSurface } from '@prisma/client';
+import type { CourtSurface } from '@/lib/store';
 
 export interface VenueDirectoryProps {
   venues: VenueListItem[];
@@ -46,7 +46,7 @@ export function VenueDirectory({ venues, kecamatans, filters, todayStr }: VenueD
 
   function updateFilters(patch: Partial<VenueSearchFilters>) {
     const next: VenueSearchFilters = { ...filters, ...patch };
-    const qs = buildVenueSearchQuery(next);
+    const qs = buildVenueSearchQuery(next, todayStr);
     router.replace(qs ? `/?${qs}#daftar-venue` : '/#daftar-venue', { scroll: false });
   }
 

@@ -1,4 +1,4 @@
-import type { CourtSurface, DayType, PhotoCategory } from '@prisma/client';
+import type { CourtSurface, DayType, PhotoCategory } from './store/types';
 
 export interface PriceRuleLike {
   hari: DayType;
@@ -14,7 +14,7 @@ export interface ResolvedSlotPrice {
 }
 
 /**
- * Menentukan harga per jam dan status prime time dari daftar `price_rules` suatu lapangan.
+ * Menentukan harga per jam dan status prime time dari daftar aturan harga suatu lapangan.
  */
 export function resolveSlotPrice(
   rules: PriceRuleLike[],

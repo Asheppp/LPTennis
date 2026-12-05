@@ -6,20 +6,22 @@ import { Button } from '@/components/ui/button';
 import { SearchIcon } from '@/components/ui/icons';
 import { Select } from '@/components/ui/input';
 import { formatJam } from '@/lib/format';
-import { formatWibDateLabel } from '@/lib/timezone';
-import { buildVenueSearchQuery, type VenueSearchFilters } from '@/lib/venues';
+import { formatWibDateLabel, getWibTodayString } from '@/lib/timezone';
+import { buildVenueSearchQuery, parseVenueSearchParams, type VenueSearchFilters } from '@/lib/venues';
 
 export interface HeroSearchFormProps {
   kecamatans: string[];
   dateOptions: string[];
-  todayStr: string;
-  initialFilters: VenueSearchFilters;
+  /** `null` saat build/hydration: pilihan tanggal baru diisi setelah halaman terbuka di browser. */
+  todayStr: string | null;
+  initialFilters: VenueSearchFilters | null;
 }
 
 const HOURS = Array.from({ length: 16 }, (_, idx) => idx + 6); // 06.00 - 21.00
 
 /**
  * Form pencarian di bagian bawah hero beranda (DESIGN.md §6.1 & §9.2).
+ * Nilai tanggal kosong berarti "hari ini".
  */
 export function HeroSearchForm({
   kecamatans,
@@ -28,19 +30,27 @@ export function HeroSearchForm({
   initialFilters,
 }: HeroSearchFormProps) {
   const router = useRouter();
-  const [area, setArea] = useState(initialFilters.area);
-  const [tanggal, setTanggal] = useState(initialFilters.tanggal);
-  const [jam, setJam] = useState(initialFilters.jam !== null ? String(initialFilters.jam) : '');
+  const [area, setArea] = useState(initialFilters?.area ?? '');
+  const [tanggal, setTanggal] = useState(
+    initialFilters && initialFilters.tanggal !== todayStr ? initialFilters.tanggal : '',
+  );
+  const [jam, setJam] = useState(
+    initialFilters?.jam !== null && initialFilters?.jam !== undefined
+      ? String(initialFilters.jam)
+      : '',
+  );
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const today = todayStr ?? getWibTodayString();
+    const base = initialFilters ?? parseVenueSearchParams({}, today);
     const nextFilters: VenueSearchFilters = {
-      ...initialFilters,
+      ...base,
       area,
-      tanggal,
+      tanggal: tanggal || today,
       jam: jam ? Number.parseInt(jam, 10) : null,
     };
-    const qs = buildVenueSearchQuery(nextFilters);
+    const qs = buildVenueSearchQuery(nextFilters, today);
     router.push(qs ? `/?${qs}#daftar-venue` : '/#daftar-venue');
   }
 
@@ -71,14 +81,17 @@ export function HeroSearchForm({
           value={tanggal}
           onChange={(e) => setTanggal(e.target.value)}
         >
-          {dateOptions.map((dateStr) => {
-            const label = formatWibDateLabel(dateStr, todayStr);
-            return (
-              <option key={dateStr} value={dateStr}>
-                {label.shortDay}, {label.shortDate}
-              </option>
-            );
-          })}
+          {todayStr === null ? <option value="">Hari ini</option> : null}
+          {todayStr !== null
+            ? dateOptions.map((dateStr) => {
+                const label = formatWibDateLabel(dateStr, todayStr);
+                return (
+                  <option key={dateStr} value={dateStr === todayStr ? '' : dateStr}>
+                    {label.shortDay}, {label.shortDate}
+                  </option>
+                );
+              })
+            : null}
         </Select>
 
         <Select
