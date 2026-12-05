@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { signOut, useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 import { LpLogo } from '@/components/brand/lp-logo';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { CloseIcon, MenuIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/format';
+import { getCurrentUser, logout } from '@/lib/store/auth';
+import { useDemoState } from '@/lib/store/hooks';
 
 export interface SiteHeaderProps {
   /** 'solid' untuk halaman internal, 'transparent' untuk overlay di atas hero beranda */
@@ -26,7 +28,13 @@ const NAV_LINKS = [
  */
 export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { data: session, status } = useSession();
+  const user = getCurrentUser(useDemoState());
+  const router = useRouter();
+
+  function handleLogout() {
+    logout();
+    router.push('/');
+  }
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -37,11 +45,16 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
 
-  const user = session?.user;
   const dashboardHref =
-    user?.peran === 'mitra' ? '/mitra' : user?.peran === 'admin' ? '/admin' : null;
+    user?.peran === 'mitra' ? '/mitra' : user?.peran === 'admin' ? '/admin' : user ? '/akun/booking' : null;
   const dashboardLabel =
-    user?.peran === 'mitra' ? 'Dashboard Mitra' : user?.peran === 'admin' ? 'Admin' : null;
+    user?.peran === 'mitra'
+      ? 'Dashboard Mitra'
+      : user?.peran === 'admin'
+        ? 'Admin'
+        : user
+          ? 'Booking Saya'
+          : null;
 
   return (
     <header
@@ -75,7 +88,7 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
         </nav>
 
         <div className="hidden items-center gap-2.5 lg:flex">
-          {status === 'authenticated' && user ? (
+          {user ? (
             <>
               {dashboardHref && dashboardLabel ? (
                 <Link
@@ -91,7 +104,7 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
                 type="button"
                 variant="secondary"
                 surface="dark"
-                onClick={() => signOut({ callbackUrl: '/' })}
+                onClick={handleLogout}
               >
                 Keluar
               </Button>
@@ -144,7 +157,7 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
             ))}
           </nav>
           <div className="border-navy-600 mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row">
-            {status === 'authenticated' && user ? (
+            {user ? (
               <>
                 {dashboardHref && dashboardLabel ? (
                   <Link
@@ -166,7 +179,7 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
                   fullWidth
                   onClick={() => {
                     setMobileOpen(false);
-                    void signOut({ callbackUrl: '/' });
+                    handleLogout();
                   }}
                 >
                   Keluar ({user.nama})
