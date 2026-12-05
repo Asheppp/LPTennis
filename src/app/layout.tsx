@@ -39,6 +39,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
+      data-scroll-behavior="smooth"
       className={`${plusJakartaSans.variable} ${inter.variable} ${kanitItalic.variable}`}
     >
       <body className="bg-bg text-ink flex min-h-dvh flex-col font-sans">

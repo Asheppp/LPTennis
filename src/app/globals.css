@@ -175,7 +175,149 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+@keyframes lp-intro-photo {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes lp-intro-down {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lp-intro-up-md {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lp-intro-up-lg {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lp-intro-card-in {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes lp-slide-text-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lp-slide-text-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+@keyframes lp-card-shift {
+  from {
+    transform: translateX(32px);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes lp-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lp-anim-intro-photo {
+  animation: lp-intro-photo 1000ms var(--ease-out-expo) both;
+}
+
+.lp-anim-intro-down {
+  animation: lp-intro-down 500ms var(--ease-out-expo) 100ms both;
+}
+
+.lp-anim-intro-label {
+  animation: lp-intro-up-md 500ms var(--ease-out-expo) 250ms both;
+}
+
+.lp-anim-intro-title {
+  animation: lp-intro-up-lg 600ms var(--ease-out-expo) 350ms both;
+}
+
+.lp-anim-intro-cta {
+  animation: lp-intro-up-md 500ms var(--ease-out-expo) 500ms both;
+}
+
+.lp-anim-intro-card {
+  animation: lp-intro-card-in 600ms var(--ease-out-expo) both;
+}
+
+.lp-anim-intro-search {
+  animation: lp-intro-up-md 500ms var(--ease-out-expo) 650ms both;
+}
+
+.lp-anim-slide-in {
+  animation: lp-slide-text-in var(--dur-slow) var(--ease-out-expo) both;
+}
+
+.lp-anim-slide-out {
+  animation: lp-slide-text-out var(--dur-base) var(--ease-out-expo) both;
+}
+
+.lp-anim-card-shift {
+  animation: lp-card-shift var(--dur-slow) var(--ease-out-expo) both;
+}
+
+.lp-anim-page-enter {
+  animation: lp-page-enter 300ms var(--ease-out-expo) both;
 }

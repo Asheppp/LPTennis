@@ -6,10 +6,11 @@ import { SiteHeader } from '@/components/layout/site-header';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CheckIcon, ChevronRightIcon, InfoIcon, ShieldCheckIcon } from '@/components/ui/icons';
+import { MobileScheduleBar } from '@/components/venue/mobile-schedule-bar';
 import { ShareVenueButton } from '@/components/venue/share-venue-button';
+import { VenueBookingSection } from '@/components/venue/venue-booking-section';
 import { VenueGallery } from '@/components/venue/venue-gallery';
 import { VenueInfoCards } from '@/components/venue/venue-info-cards';
-import { VenueBookingSection } from '@/components/venue/venue-booking-section';
 import { getWibTodayString } from '@/lib/timezone';
 import { getVenueDetailBySlug } from '@/lib/venues';
 
@@ -47,10 +48,21 @@ export default async function VenueDetailPage({ params, searchParams }: VenuePag
     typeof rawQuery.jam === 'string' ? Number.parseInt(rawQuery.jam, 10) : Number.NaN;
   const initialHour = !Number.isNaN(parsedHour) ? parsedHour : null;
 
+  const minStartingPrice = venue.scheduleDays.reduce((minDay, day) => {
+    const dayMin = day.courts.reduce((minCourt, court) => {
+      const slotMin = court.slots.reduce((m, s) => Math.min(m, s.price), Number.POSITIVE_INFINITY);
+      return Math.min(minCourt, slotMin);
+    }, Number.POSITIVE_INFINITY);
+    return Math.min(minDay, dayMin);
+  }, Number.POSITIVE_INFINITY);
+
   return (
     <>
       <SiteHeader mode="solid" />
-      <main id="main-content" className="lp-container flex-1 py-8 sm:py-10">
+      <main
+        id="main-content"
+        className="lp-container lp-anim-page-enter flex-1 py-8 pb-24 sm:py-10 md:pb-10"
+      >
         {/* Langkah booking & breadcrumb (DESIGN.md §6.2 & PRD 4.4) */}
         <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b pb-4">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[14px]">
@@ -95,7 +107,11 @@ export default async function VenueDetailPage({ params, searchParams }: VenuePag
 
           <div className="flex flex-wrap items-center gap-2.5">
             <ShareVenueButton venueName={venue.nama} />
-            <a href="#pilih-jadwal" className={buttonVariants({ variant: 'primary' })}>
+            <a
+              id="top-schedule-cta"
+              href="#pilih-jadwal"
+              className={buttonVariants({ variant: 'primary' })}
+            >
               Pilih jadwal
             </a>
           </div>
@@ -175,6 +191,9 @@ export default async function VenueDetailPage({ params, searchParams }: VenuePag
           todayStr={todayStr}
         />
       </main>
+      <MobileScheduleBar
+        startingPrice={minStartingPrice < Number.POSITIVE_INFINITY ? minStartingPrice : 100000}
+      />
       <SiteFooter />
     </>
   );

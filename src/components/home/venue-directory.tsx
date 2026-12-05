@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { RevealOnScroll } from '@/components/motion/reveal-on-scroll';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip, TagChip } from '@/components/ui/chip';
@@ -220,7 +221,7 @@ export function VenueDirectory({ venues, kecamatans, filters, todayStr }: VenueD
         </Card>
       ) : (
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {venuesWithLiveDistance.map((venue) => {
+          {venuesWithLiveDistance.map((venue, index) => {
             const detailHref =
               filters.tanggal !== todayStr || filters.jam !== null
                 ? `/venue/${venue.slug}?${new URLSearchParams({
@@ -230,76 +231,81 @@ export function VenueDirectory({ venues, kecamatans, filters, todayStr }: VenueD
                 : `/venue/${venue.slug}`;
 
             return (
-              <Card key={venue.id} size="lg" className="flex flex-col overflow-hidden">
-                <div className="bg-navy-900 relative h-[140px] w-full overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={venue.coverPhotoUrl}
-                    alt={venue.coverPhotoAlt}
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                    <span className="rounded-pill bg-navy-900/85 text-surface inline-flex items-center px-3 py-1 text-[12px] font-semibold">
-                      {venue.kecamatan}
-                    </span>
-                    <span className="rounded-pill bg-navy-900/80 text-muted-dark inline-flex items-center px-2.5 py-1 text-[12px] font-medium">
-                      {venue.photoCount} foto
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-1 flex-col gap-3 p-4">
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-display text-ink text-[19px] leading-snug font-bold">
-                        <Link href={detailHref} className="hover:text-blue-600">
-                          {venue.nama}
-                        </Link>
-                      </h3>
-                      <span className="text-muted inline-flex shrink-0 items-center gap-1 text-[13px] font-medium">
-                        <MapPinIcon className="h-3.5 w-3.5 text-blue-600" />
-                        {formatDistanceKm(venue.distanceKm)}
+              <RevealOnScroll key={venue.id} delayMs={Math.min(index, 5) * 60} className="flex">
+                <Card size="lg" className="flex w-full flex-col overflow-hidden">
+                  <div className="bg-navy-900 relative h-[140px] w-full overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={venue.coverPhotoUrl}
+                      alt={venue.coverPhotoAlt}
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                      <span className="rounded-pill bg-navy-900/85 text-surface inline-flex items-center px-3 py-1 text-[12px] font-semibold">
+                        {venue.kecamatan}
+                      </span>
+                      <span className="rounded-pill bg-navy-900/80 text-muted-dark inline-flex items-center px-2.5 py-1 text-[12px] font-medium">
+                        {venue.photoCount} foto
                       </span>
                     </div>
-                    <p className="text-muted mt-1 text-[14px]">{venue.courtsSummary}</p>
                   </div>
 
-                  <div className="text-muted flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <CarIcon className="h-4 w-4 text-blue-600" />
-                      {venue.parkirMobil} mobil · {venue.parkirMotor} motor
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <ClockIcon className="h-4 w-4 text-blue-600" />
-                      {String(venue.jamBuka).padStart(2, '0')}.00 –{' '}
-                      {String(venue.jamTutup).padStart(2, '0')}.00
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {venue.facilities.slice(0, 3).map((fac) => (
-                      <TagChip key={fac.slug}>{fac.nama}</TagChip>
-                    ))}
-                  </div>
-
-                  <div className="border-border mt-auto flex items-center justify-between gap-3 border-t pt-3">
+                  <div className="flex flex-1 flex-col gap-3 p-4">
                     <div>
-                      <p className="text-muted text-[12px] font-medium">
-                        {venue.availableSlotsCount > 0
-                          ? `${venue.availableSlotsCount} slot kosong ${dateInfo.isToday ? 'hari ini' : dateInfo.shortDate}`
-                          : 'Jadwal penuh pada tanggal ini'}
-                      </p>
-                      <p className="font-display text-ink text-[19px] font-extrabold">
-                        {formatRupiah(venue.startingPrice)}
-                        <span className="text-muted font-sans text-[13px] font-normal"> / jam</span>
-                      </p>
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="font-display text-ink text-[19px] leading-snug font-bold">
+                          <Link href={detailHref} className="hover:text-blue-600">
+                            {venue.nama}
+                          </Link>
+                        </h3>
+                        <span className="text-muted inline-flex shrink-0 items-center gap-1 text-[13px] font-medium">
+                          <MapPinIcon className="h-3.5 w-3.5 text-blue-600" />
+                          {formatDistanceKm(venue.distanceKm)}
+                        </span>
+                      </div>
+                      <p className="text-muted mt-1 text-[14px]">{venue.courtsSummary}</p>
                     </div>
-                    <Link href={detailHref} className={buttonVariants({ variant: 'primary' })}>
-                      Lihat jadwal
-                    </Link>
+
+                    <div className="text-muted flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <CarIcon className="h-4 w-4 text-blue-600" />
+                        {venue.parkirMobil} mobil · {venue.parkirMotor} motor
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <ClockIcon className="h-4 w-4 text-blue-600" />
+                        {String(venue.jamBuka).padStart(2, '0')}.00 –{' '}
+                        {String(venue.jamTutup).padStart(2, '0')}.00
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {venue.facilities.slice(0, 3).map((fac) => (
+                        <TagChip key={fac.slug}>{fac.nama}</TagChip>
+                      ))}
+                    </div>
+
+                    <div className="border-border mt-auto flex items-center justify-between gap-3 border-t pt-3">
+                      <div>
+                        <p className="text-muted text-[12px] font-medium">
+                          {venue.availableSlotsCount > 0
+                            ? `${venue.availableSlotsCount} slot kosong ${dateInfo.isToday ? 'hari ini' : dateInfo.shortDate}`
+                            : 'Jadwal penuh pada tanggal ini'}
+                        </p>
+                        <p className="font-display text-ink text-[19px] font-extrabold">
+                          {formatRupiah(venue.startingPrice)}
+                          <span className="text-muted font-sans text-[13px] font-normal">
+                            {' '}
+                            / jam
+                          </span>
+                        </p>
+                      </div>
+                      <Link href={detailHref} className={buttonVariants({ variant: 'primary' })}>
+                        Lihat jadwal
+                      </Link>
+                    </div>
                   </div>
-                </div>
-              </Card>
+                </Card>
+              </RevealOnScroll>
             );
           })}
         </div>

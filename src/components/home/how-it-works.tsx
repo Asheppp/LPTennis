@@ -1,3 +1,4 @@
+import { RevealOnScroll } from '@/components/motion/reveal-on-scroll';
 import { Card } from '@/components/ui/card';
 
 const STEPS = [
@@ -34,28 +35,32 @@ export function HowItWorksSection() {
       className="border-border bg-surface border-t py-16"
     >
       <div className="lp-container">
-        <div className="max-w-2xl">
-          <h2
-            id="cara-booking-heading"
-            className="font-display text-ink text-[30px] leading-tight font-extrabold tracking-[-0.5px] sm:text-[36px]"
-          >
-            Cara booking lapangan
-          </h2>
-          <p className="text-muted mt-2 text-[15px]">
-            Semua jadwal tampil langsung dari sistem venue, sehingga tidak ada lagi tanya-tanya
-            admin lewat chat.
-          </p>
-        </div>
+        <RevealOnScroll>
+          <div className="max-w-2xl">
+            <h2
+              id="cara-booking-heading"
+              className="font-display text-ink text-[30px] leading-tight font-extrabold tracking-[-0.5px] sm:text-[36px]"
+            >
+              Cara booking lapangan
+            </h2>
+            <p className="text-muted mt-2 text-[15px]">
+              Semua jadwal tampil langsung dari sistem venue, sehingga tidak ada lagi tanya-tanya
+              admin lewat chat.
+            </p>
+          </div>
+        </RevealOnScroll>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((step) => (
-            <Card key={step.number} size="sm" className="bg-bg p-5">
-              <span className="font-display text-[24px] font-extrabold text-blue-600">
-                {step.number}
-              </span>
-              <h3 className="font-display text-ink mt-2 text-[18px] font-bold">{step.title}</h3>
-              <p className="text-muted mt-1.5 text-[14px] leading-relaxed">{step.desc}</p>
-            </Card>
+          {STEPS.map((step, index) => (
+            <RevealOnScroll key={step.number} delayMs={index * 60} className="flex">
+              <Card size="sm" className="bg-bg w-full p-5">
+                <span className="font-display text-[24px] font-extrabold text-blue-600">
+                  {step.number}
+                </span>
+                <h3 className="font-display text-ink mt-2 text-[18px] font-bold">{step.title}</h3>
+                <p className="text-muted mt-1.5 text-[14px] leading-relaxed">{step.desc}</p>
+              </Card>
+            </RevealOnScroll>
           ))}
         </div>
       </div>

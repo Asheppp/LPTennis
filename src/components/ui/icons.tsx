@@ -175,3 +175,20 @@ export function QrCodeIcon(props: IconProps) {
     </BaseIcon>
   );
 }
+
+export function PauseIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect x="6" y="4" width="4" height="16" rx="1" />
+      <rect x="14" y="4" width="4" height="16" rx="1" />
+    </BaseIcon>
+  );
+}
+
+export function PlayIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <polygon points="6 4 20 12 6 20 6 4" />
+    </BaseIcon>
+  );
+}

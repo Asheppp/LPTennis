@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { RevealOnScroll } from '@/components/motion/reveal-on-scroll';
 import { buttonVariants } from '@/components/ui/button';
 import { CheckIcon } from '@/components/ui/icons';
 
@@ -32,45 +33,51 @@ export function PartnerCtaSection() {
       className="dark-surface bg-navy-900 text-surface py-16"
     >
       <div className="lp-container grid gap-8 lg:grid-cols-12 lg:items-center">
-        <div className="lg:col-span-5">
-          <p className="text-[13px] font-semibold tracking-[2px] text-sky-300 uppercase">
-            Untuk Pengelola &amp; Pemilik Venue
-          </p>
-          <h2
-            id="untuk-mitra-heading"
-            className="font-display text-surface mt-2 text-[30px] leading-tight font-extrabold tracking-[-0.5px] sm:text-[36px]"
-          >
-            Kelola jadwal lapangan lebih rapi tanpa bentrok
-          </h2>
-          <p className="text-muted-dark mt-3 text-[15px] leading-relaxed">
-            Daftarkan venue tenis kamu di Semarang untuk tampil di pencarian pemain dan dapatkan
-            Dashboard Mitra untuk mengatur jadwal harian maupun booking walk-in.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/mitra" className={buttonVariants({ variant: 'primary', surface: 'dark' })}>
-              Buka Dashboard Mitra
-            </Link>
-            <Link
-              href="/daftar"
-              className={buttonVariants({ variant: 'secondary', surface: 'dark' })}
+        <RevealOnScroll className="lg:col-span-5">
+          <div>
+            <p className="text-[13px] font-semibold tracking-[2px] text-sky-300 uppercase">
+              Untuk Pengelola &amp; Pemilik Venue
+            </p>
+            <h2
+              id="untuk-mitra-heading"
+              className="font-display text-surface mt-2 text-[30px] leading-tight font-extrabold tracking-[-0.5px] sm:text-[36px]"
             >
-              Ajukan Pendaftaran Venue
-            </Link>
+              Kelola jadwal lapangan lebih rapi tanpa bentrok
+            </h2>
+            <p className="text-muted-dark mt-3 text-[15px] leading-relaxed">
+              Daftarkan venue tenis kamu di Semarang untuk tampil di pencarian pemain dan dapatkan
+              Dashboard Mitra untuk mengatur jadwal harian maupun booking walk-in.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href="/mitra"
+                className={buttonVariants({ variant: 'primary', surface: 'dark' })}
+              >
+                Buka Dashboard Mitra
+              </Link>
+              <Link
+                href="/daftar"
+                className={buttonVariants({ variant: 'secondary', surface: 'dark' })}
+              >
+                Ajukan Pendaftaran Venue
+              </Link>
+            </div>
           </div>
-        </div>
+        </RevealOnScroll>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
-          {BENEFITS.map((item) => (
-            <div
-              key={item.title}
-              className="rounded-card-sm border-navy-600 bg-navy-700/80 border p-5"
-            >
-              <span className="rounded-control inline-flex h-8 w-8 items-center justify-center bg-sky-300/15 text-sky-300">
-                <CheckIcon className="h-4 w-4" />
-              </span>
-              <h3 className="font-display text-surface mt-3 text-[17px] font-bold">{item.title}</h3>
-              <p className="text-muted-dark mt-1 text-[14px] leading-relaxed">{item.desc}</p>
-            </div>
+          {BENEFITS.map((item, index) => (
+            <RevealOnScroll key={item.title} delayMs={index * 60} className="flex">
+              <div className="rounded-card-sm border-navy-600 bg-navy-700/80 w-full border p-5">
+                <span className="rounded-control inline-flex h-8 w-8 items-center justify-center bg-sky-300/15 text-sky-300">
+                  <CheckIcon className="h-4 w-4" />
+                </span>
+                <h3 className="font-display text-surface mt-3 text-[17px] font-bold">
+                  {item.title}
+                </h3>
+                <p className="text-muted-dark mt-1 text-[14px] leading-relaxed">{item.desc}</p>
+              </div>
+            </RevealOnScroll>
           ))}
         </div>
       </div>

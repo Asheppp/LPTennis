@@ -57,10 +57,11 @@ export function VenueGallery({ venueName, photos }: VenueGalleryProps) {
               type="button"
               onClick={() => openModalAt(index)}
               aria-label={`Lihat foto ${index + 1} dari ${totalCount}: ${photo.alt}`}
+              style={{ animationDelay: `${index * 60}ms` }}
               className={
                 isPrimary
-                  ? 'group rounded-card-sm border-border bg-navy-900 relative col-span-2 h-[220px] cursor-pointer overflow-hidden border text-left md:col-span-1 md:row-span-2 md:h-full'
-                  : 'group rounded-card-sm border-border bg-navy-900 relative h-[130px] cursor-pointer overflow-hidden border text-left md:h-full'
+                  ? 'group lp-anim-page-enter rounded-card-sm border-border bg-navy-900 relative col-span-2 h-[220px] cursor-pointer overflow-hidden border text-left md:col-span-1 md:row-span-2 md:h-full'
+                  : 'group lp-anim-page-enter rounded-card-sm border-border bg-navy-900 relative h-[130px] cursor-pointer overflow-hidden border text-left md:h-full'
               }
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
