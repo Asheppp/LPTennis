@@ -415,7 +415,7 @@ export function HeroTimedCards({
                   </p>
                   <h1
                     className={cn(
-                      'font-display text-surface mt-2 line-clamp-2 text-[36px] leading-none font-extrabold sm:text-[48px] lg:text-[72px]',
+                      'font-display text-surface mt-2 text-[36px] leading-[1.02] font-extrabold text-balance break-words sm:text-[48px] lg:text-[72px]',
                       introActive && !reducedMotion && shiftCount === 0 && 'lp-anim-intro-title',
                     )}
                   >
@@ -538,10 +538,10 @@ export function HeroTimedCards({
                             className="from-navy-900/90 via-navy-900/30 absolute inset-0 bg-gradient-to-t to-transparent"
                           />
                           <div className="absolute inset-x-2.5 bottom-2.5">
-                            <p className="font-display text-surface truncate text-[14px] font-bold sm:text-[16px]">
+                            <p className="font-display text-surface line-clamp-2 text-[13px] leading-[1.15] font-bold sm:text-[15px]">
                               {slide.nama}
                             </p>
-                            <p className="text-muted-dark truncate text-[11px] font-medium sm:text-[12px]">
+                            <p className="text-muted-dark mt-0.5 truncate text-[11px] font-medium sm:text-[12px]">
                               {slide.kecamatan}
                             </p>
                           </div>

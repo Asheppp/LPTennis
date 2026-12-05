@@ -186,14 +186,8 @@ body {
   }
 }
 
-/* Banner prototipe yang sudah ditutup (atribut dipasang skrip di <head>). */
-html[data-proto-banner='hidden'] .lp-proto-banner {
-  display: none;
-}
-
 /* Cetak e-tiket: hanya tiketnya, tanpa header, footer, dan notifikasi. */
 @media print {
-  .lp-proto-banner,
   body > header,
   header[class],
   footer,

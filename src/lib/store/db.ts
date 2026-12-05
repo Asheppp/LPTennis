@@ -57,7 +57,11 @@ export function isVenueBookable(venue: VenueRecord): boolean {
 }
 
 export function getAllUsers(state: DemoState): UserRecord[] {
-  return [...DEMO_USERS, ...state.users];
+  // Akun yang tersimpan sebelum ada username: pakai bagian depan email sebagai username.
+  const stored = state.users.map((u) =>
+    u.username ? u : { ...u, username: u.email.split('@')[0]!.toLowerCase() },
+  );
+  return [...DEMO_USERS, ...stored];
 }
 
 let seedCache: { key: string; venues: VenueRecord[]; bookings: BookingRecord[] } | null = null;

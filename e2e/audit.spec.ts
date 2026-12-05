@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
+import { loginAs } from './helpers';
 
 const axePath = path.join(process.cwd(), 'node_modules', 'axe-core', 'axe.min.js');
 
@@ -57,7 +58,7 @@ test.describe('Audit aksesibilitas (axe) & performa/stabilitas layout', () => {
   test('dashboard mitra dan admin lolos audit axe WCAG 2.1 AA', async ({ page }) => {
     // Audit /mitra
     await page.goto('/masuk');
-    await page.getByRole('button', { name: /Masuk sebagai Mitra/ }).click();
+    await loginAs(page, 'mitra');
     await page.waitForURL((u) => u.pathname.startsWith('/mitra'));
     await page.waitForLoadState('networkidle');
     const mitraViolations = await runAxeOnCurrentPage(page);
@@ -70,7 +71,7 @@ test.describe('Audit aksesibilitas (axe) & performa/stabilitas layout', () => {
     await page.waitForURL((u) => u.pathname === '/');
 
     await page.goto('/masuk');
-    await page.getByRole('button', { name: /Masuk sebagai Admin/ }).click();
+    await loginAs(page, 'admin');
     await page.waitForURL((u) => u.pathname.startsWith('/admin'));
     await page.waitForLoadState('networkidle');
     const adminViolations = await runAxeOnCurrentPage(page);

@@ -431,7 +431,7 @@ export function AdminDashboardShell({ user }: { user: PublicUser }) {
                 <Link href="/daftar-venue" className="text-blue-600 underline">
                   /daftar-venue
                 </Link>
-                . Menyetujui pengajuan membuat akun mitra (password demo123) dan venue berstatus
+                . Menyetujui pengajuan membuat akun mitra (kata sandi mitra123) dan venue berstatus
                 draf.
               </p>
               {state.applications.length === 0 ? (
@@ -462,8 +462,8 @@ export function AdminDashboardShell({ user }: { user: PublicUser }) {
                                   const result = approveVenueApplication(a.id);
                                   showToast(
                                     result.newAccount
-                                      ? `Disetujui. Venue draf dibuat, akun mitra ${result.owner.email} / demo123.`
-                                      : `Disetujui. Venue draf ditautkan ke akun ${result.owner.email}.`,
+                                      ? `Disetujui. Venue draf dibuat, akun mitra: username ${result.owner.username} / mitra123.`
+                                      : `Disetujui. Venue draf ditautkan ke akun ${result.owner.username}.`,
                                     'success',
                                   );
                                 })

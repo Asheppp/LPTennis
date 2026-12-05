@@ -14,6 +14,7 @@ import { errorMessage } from '@/lib/store/errors';
 export default function DaftarPage() {
   const router = useRouter();
   const [nama, setNama] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [noWa, setNoWa] = useState('');
   const [password, setPassword] = useState('');
@@ -23,7 +24,7 @@ export default function DaftarPage() {
     e.preventDefault();
     setError(null);
     try {
-      registerPlayer({ nama, email, noWa, password });
+      registerPlayer({ nama, username, email, noWa, password });
       router.push('/');
     } catch (err) {
       setError(errorMessage(err, 'Pendaftaran gagal. Coba lagi.'));
@@ -50,6 +51,18 @@ export default function DaftarPage() {
                 value={nama}
                 onChange={(e) => setNama(e.target.value)}
                 placeholder="Contoh: Raka Pratama"
+              />
+              <Input
+                name="username"
+                label="Username"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="Contoh: raka.pratama"
+                helperText="Dipakai untuk masuk. Huruf kecil, angka, titik, atau garis bawah."
               />
               <Input
                 name="email"

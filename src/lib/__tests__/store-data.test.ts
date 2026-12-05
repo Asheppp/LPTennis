@@ -62,7 +62,9 @@ describe('data statis venue', () => {
     for (const user of mitra) {
       expect(BASE_VENUES.filter((v) => v.ownerId === user.id)).toHaveLength(1);
     }
-    expect(DEMO_USERS.every((u) => u.password === 'demo123')).toBe(true);
+    // Username unik; kata sandi = peran + "123"
+    expect(new Set(DEMO_USERS.map((u) => u.username)).size).toBe(DEMO_USERS.length);
+    expect(DEMO_USERS.every((u) => u.password === `${u.peran}123`)).toBe(true);
   });
 });
 

@@ -104,6 +104,8 @@ export interface FacilityRecord {
 export interface UserRecord {
   id: string;
   nama: string;
+  /** Nama untuk masuk (huruf kecil, angka, titik, garis bawah), unik di semua akun. */
+  username: string;
   email: string;
   noWa: string | null;
   /** Mode demo: disimpan apa adanya di browser, bukan untuk data sungguhan. */

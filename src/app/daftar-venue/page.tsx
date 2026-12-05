@@ -80,8 +80,10 @@ export default function DaftarVenuePage() {
                       <span className="text-ink">Pengajuan venue</span>, lalu klik Setujui.
                     </li>
                     <li>
-                      Masuk dengan <span className="text-ink">{submitted.email}</span> dan kata
-                      sandi <span className="text-ink">demo123</span> untuk mengelola venue draf.
+                      Masuk dengan username dari bagian depan email (
+                      <span className="text-ink">{submitted.email.split('@')[0]}</span>, atau yang
+                      disebutkan admin saat menyetujui) dan kata sandi{' '}
+                      <span className="text-ink">mitra123</span> untuk mengelola venue draf.
                     </li>
                   </ol>
                 </div>

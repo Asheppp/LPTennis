@@ -175,7 +175,7 @@ test.describe('HP 390 × 844', () => {
     await expectBarAtViewportBottom(page);
     // Bar tidak menutupi isi terakhir halaman (padding bawah footer)
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const footerText = page.getByText(/Prototipe tugas tanpa server/);
+    const footerText = page.getByText(/Zona waktu WIB/);
     const textBox = await footerText.boundingBox();
     const barBox = await bar.boundingBox();
     if (textBox && barBox && (await bar.getAttribute('aria-hidden')) === 'false') {

@@ -53,8 +53,9 @@ npm run test:e2e    # Playwright, butuh Chrome; memakai dev server port 3000
 node scripts/generate-og.mjs   # buat ulang public/og.png
 ```
 
-Sebelum selesai: typecheck, lint, test, dan build harus lolos. Akun demo: lihat README
-(semua kata sandi `demo123`). Tombol "Reset data demo" ada di footer dan Dashboard Admin.
+Sebelum selesai: typecheck, lint, test, dan build harus lolos. Akun demo: lihat README (masuk
+dengan username; kata sandi = peran + `123`, mis. `admin` / `admin123`). Tombol "Reset data
+demo" ada di Dashboard Admin.
 
 ## Compact instructions
 

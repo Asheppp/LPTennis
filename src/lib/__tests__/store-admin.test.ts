@@ -75,13 +75,14 @@ describe('dashboard admin (data dummy)', () => {
     const app = submitVenueApplication(APPLICATION, NOW);
     expect(window.localStorage.getItem('lptennis:pengajuan-venue')).toContain(app.id);
 
-    const { venue, newAccount } = approveVenueApplication(app.id, NOW);
+    const { venue, newAccount, owner: created } = approveVenueApplication(app.id, NOW);
     expect(newAccount).toBe(true);
+    expect(created.username).toMatch(/^[a-z0-9._]{3,30}$/);
     expect(venue.status).toBe('draf');
     expect(getPublicVenues(getDemoState()).some((v) => v.id === venue.id)).toBe(false);
     expect(getVenueDetailBySlug(getDemoState(), venue.slug, NOW)).toBeNull();
 
-    const owner = loginWithPassword(APPLICATION.email, 'demo123');
+    const owner = loginWithPassword(created.username, 'mitra123');
     expect(owner.peran).toBe('mitra');
     expect(getOwnedVenues(getDemoState(), owner.id).map((v) => v.id)).toEqual([venue.id]);
 

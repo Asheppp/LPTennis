@@ -280,3 +280,23 @@ Logika store dan harga tidak diubah; semua perubahan di komponen dan CSS.
   (sudah terjadi di commit `232dfb9`; build produksi lolos 8/8 untuk alur yang sama). Tes "kembali"
   kini membuka halaman venue langsung sebelum menguji tautan "Kembali ke daftar venue", dan toleransi
   posisi scroll dilonggarkan ke 100 px (tanpa pemulihan selisihnya ribuan piksel).
+
+## 2026-12-05 — Masuk dengan username, banner prototipe dihapus
+
+- **Login dengan username** (keputusan pemilik project). `UserRecord` mendapat `username` (unik,
+  huruf kecil/angka/titik/garis bawah, 3–30 karakter). Login tidak peka huruf besar/kecil; email
+  tidak lagi dipakai untuk masuk.
+- **Kata sandi akun bawaan = peran + `123`:** `pemain`/`pemain123`, `mitra`/`mitra123`,
+  `mitra.unity`/`mitra123`, `admin`/`admin123`. Akun mitra hasil persetujuan admin memakai
+  `mitra123` dengan username dari bagian depan email pengaju (akhiran angka bila bentrok),
+  ditampilkan di notifikasi admin.
+- **Tombol masuk cepat dan daftar kredensial di `/masuk` dihapus**; kredensial ada di README.
+  Formulir `/daftar` mendapat kolom Username.
+- Akun yang tersimpan di browser sebelum perubahan ini (tanpa `username`) memakai bagian depan
+  emailnya sebagai username, jadi tetap bisa masuk.
+- **Banner prototipe dan catatan "Prototipe tugas tanpa server…" + tombol reset di footer
+  dihapus** (keputusan pemilik project). Penanda kejujuran tetap ada di tempat datanya tampil:
+  label "Data contoh" di kartu/harga, label "simulasi" di pembayaran, dan "Mode demo" di formulir
+  daftar. Tombol "Reset data demo" tetap ada di Dashboard Admin.
+- Judul hero tidak lagi dipotong (`line-clamp-2` → `text-balance`), dan nama venue di kartu kecil
+  hero boleh dua baris.

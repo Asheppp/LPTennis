@@ -41,18 +41,18 @@ Buka http://localhost:3000.
 
 ## Akun demo
 
-Semua kata sandi: **`demo123`**. Di `/masuk` juga ada tombol cepat "Masuk sebagai Pemain / Mitra /
-Admin".
+Masuk di `/masuk` dengan **username** dan kata sandi. Kata sandi akun bawaan = nama peran + `123`.
 
-| Peran         | Email                         | Catatan                        |
-| ------------- | ----------------------------- | ------------------------------ |
-| Pemain        | `pemain@lptennis.test`        | Sudah punya 3 booking contoh   |
-| Mitra OnoSant | `mitra.onosant@lptennis.test` | Mengelola OnoSant Tennis Court |
-| Mitra Unity   | `mitra.unity@lptennis.test`   | Mengelola Unity Sports Center  |
-| Admin         | `admin@lptennis.test`         |                                |
+| Peran         | Username      | Kata sandi  | Catatan                        |
+| ------------- | ------------- | ----------- | ------------------------------ |
+| Pemain        | `pemain`      | `pemain123` | Sudah punya 3 booking contoh   |
+| Mitra OnoSant | `mitra`       | `mitra123`  | Mengelola OnoSant Tennis Court |
+| Mitra Unity   | `mitra.unity` | `mitra123`  | Mengelola Unity Sports Center  |
+| Admin         | `admin`       | `admin123`  |                                |
 
-Akun pemain baru bisa dibuat di `/daftar`. Akun mitra baru dibuat otomatis saat admin menyetujui
-pengajuan dari `/daftar-venue`.
+Akun pemain baru bisa dibuat di `/daftar` (dengan username sendiri). Akun mitra baru dibuat
+otomatis saat admin menyetujui pengajuan dari `/daftar-venue`: username dari bagian depan email
+pengaju (diberi akhiran angka bila sudah dipakai, tampil di notifikasi admin), kata sandi `mitra123`.
 
 ## Alur yang bisa dicoba
 
@@ -73,13 +73,12 @@ pengajuan dari `/daftar-venue`.
 7. **Dashboard Admin** (`/admin`): toggle Terverifikasi / Bisa booking / Unggulan, urutan venue
    unggulan hero, pengajuan venue (setujui → venue draf + akun mitra), transaksi & refund,
    pencairan.
-8. **Daftarkan venue** (`/daftar-venue`) → setujui di admin → masuk dengan email pengaju dan
-   `demo123` → terbitkan dan nyalakan booking di admin → venue tampil di `/venue/baru?slug=…`.
+8. **Daftarkan venue** (`/daftar-venue`) → setujui di admin → masuk dengan username dari
+   notifikasi admin dan `mitra123` → terbitkan dan nyalakan booking di admin → venue tampil di `/venue/baru?slug=…`.
 
 ## Reset data demo
 
-Tombol **"Reset data demo"** ada di footer setiap halaman dan di Dashboard Admin (sidebar dan tab
-"Data demo"). Tombol ini menghapus semua kunci `lptennis:` di browser lalu memuat ulang halaman.
+Tombol **"Reset data demo"** ada di Dashboard Admin (sidebar dan tab "Data demo"). Tombol ini menghapus semua kunci `lptennis:` di browser lalu memuat ulang halaman.
 Bisa juga lewat DevTools → Application → Local Storage.
 
 ## Build & deploy statis

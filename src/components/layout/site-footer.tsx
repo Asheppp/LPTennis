@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { LpLogo } from '@/components/brand/lp-logo';
 import { cn } from '@/lib/format';
-import { ResetDemoButton } from './reset-demo-button';
 
 /**
  * Footer situs sesuai DESIGN.md bagian 1 & 6.1.
@@ -64,17 +63,9 @@ export function SiteFooter({ className }: { className?: string }) {
           </div>
         </div>
 
-        <div className="border-navy-600 mt-8 flex flex-col items-start justify-between gap-3 border-t pt-6 sm:flex-row sm:items-center">
-          <p className="text-muted-dark max-w-xl text-[13px] leading-relaxed">
-            Prototipe tugas tanpa server: harga, jadwal, foto, dan booking adalah data contoh yang
-            disimpan di browser ini. Tidak ada uang yang ditagih.
-          </p>
-          <ResetDemoButton tone="dark" />
-        </div>
-
-        <div className="text-muted-dark mt-6 flex flex-col items-start justify-between gap-2 text-[13px] sm:flex-row sm:items-center">
-          <p>© 2026 LP Tennis</p>
-          <p>Kota Semarang · Zona waktu WIB (Asia/Jakarta)</p>
+        <div className="border-navy-600 mt-8 flex flex-col items-start justify-between gap-2 border-t pt-6 text-[13px] sm:flex-row sm:items-center">
+          <p className="text-muted-dark">© 2026 LP Tennis</p>
+          <p className="text-muted-dark">Kota Semarang · Zona waktu WIB (Asia/Jakarta)</p>
         </div>
       </div>
     </footer>

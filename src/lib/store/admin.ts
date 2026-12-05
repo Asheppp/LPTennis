@@ -2,10 +2,11 @@
  * Dashboard Admin mode prototipe (PRD A-01 s/d A-05): verifikasi venue, status bisa booking,
  * venue unggulan beserta urutannya, pengajuan venue baru, transaksi & refund, dan pencairan.
  */
-import { DEMO_PASSWORD } from '@/data/users';
+import { MITRA_PASSWORD } from '@/data/users';
 import { DEFAULT_REFUND_POLICY, DEFAULT_RULES, DEMO_CONTACT } from '@/data/venues';
 import { SEMARANG_CENTER } from '@/lib/geo';
 import { buildStandardPriceRules } from '@/lib/pricing';
+import { uniqueUsername } from './auth';
 import { patchBooking, isValidWaNumber } from './booking';
 import { DemoError } from './errors';
 import {
@@ -249,7 +250,7 @@ function slugify(text: string): string {
 }
 
 /**
- * Setujui pengajuan: buat akun mitra (password demo) dan venue berstatus draf milik akun itu.
+ * Setujui pengajuan: buat akun mitra (username dari email, kata sandi `mitra123`) dan venue berstatus draf milik akun itu.
  * Draf hanya terlihat di admin sampai statusnya diubah menjadi mitra/info saja.
  */
 export function approveVenueApplication(
@@ -268,9 +269,10 @@ export function approveVenueApplication(
   const owner: UserRecord = existingUser ?? {
     id: `u-mitra-${now.getTime().toString(36)}`,
     nama: application.namaPemilik,
+    username: uniqueUsername(application.email.split('@')[0] ?? '', state),
     email: application.email,
     noWa: application.noWa,
-    password: DEMO_PASSWORD,
+    password: MITRA_PASSWORD,
     peran: 'mitra',
   };
 
