@@ -1,12 +1,8 @@
 'use client';
 
-import { DashboardPending } from '@/components/auth/dashboard-pending';
 import { RoleGuard } from '@/components/auth/role-guard';
+import { MitraDashboardShell } from '@/components/mitra/mitra-dashboard-shell';
 
 export default function MitraDashboardPage() {
-  return (
-    <RoleGuard role="mitra">
-      {(user) => <DashboardPending title="Dashboard Mitra" userName={user.nama} />}
-    </RoleGuard>
-  );
+  return <RoleGuard role="mitra">{(user) => <MitraDashboardShell user={user} />}</RoleGuard>;
 }

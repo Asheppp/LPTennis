@@ -6,6 +6,7 @@
  * contoh yang dibuat deterministik dari slug, jadi hasilnya selalu sama di setiap build.
  * Semua venue bertanda `dataContoh: true`. Nomor telepon asli tidak pernah ditampilkan.
  */
+import { buildStandardPriceRules } from '@/lib/pricing';
 import { hashString, pickInt, roundTo } from '@/lib/store/hash';
 import type {
   AddonRecord,
@@ -134,29 +135,7 @@ function buildPriceRules(
     250_000,
     Math.max(120_000, roundTo(offPeak + pickInt(`${slug}:prime`, 40, 90) * 1000, 5000)),
   );
-  const primeStart = Math.min(Math.max(16, jamBuka), jamTutup);
-  const morningPrimeEnd = Math.min(Math.max(10, jamBuka), jamTutup);
-
-  const rule = (
-    hari: PriceRuleRecord['hari'],
-    jamMulai: number,
-    jamSelesai: number,
-    isPrimeTime: boolean,
-  ): PriceRuleRecord => ({
-    hari,
-    jamMulai,
-    jamSelesai,
-    hargaPerJam: isPrimeTime ? prime : offPeak,
-    isPrimeTime,
-  });
-
-  return [
-    rule('weekday', jamBuka, primeStart, false),
-    rule('weekday', primeStart, jamTutup, true),
-    rule('weekend', jamBuka, morningPrimeEnd, true),
-    rule('weekend', morningPrimeEnd, primeStart, false),
-    rule('weekend', primeStart, jamTutup, true),
-  ].filter((r) => r.jamSelesai > r.jamMulai);
+  return buildStandardPriceRules(offPeak, prime, jamBuka, jamTutup);
 }
 
 function buildFacilities(raw: RawVenue, bookable: boolean, jamTutup: number, hasIndoor: boolean) {

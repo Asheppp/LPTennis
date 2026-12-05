@@ -4,105 +4,108 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
-import { formatJam, formatRupiah } from '@/lib/format';
-import { formatPhotoCategoryLabel } from '@/lib/pricing';
-import type { CourtSurface, PhotoCategory } from '@prisma/client';
+import { showToast } from '@/components/ui/toast';
+import { cn, formatJam, formatRupiah } from '@/lib/format';
+import {
+  formatPhotoCategoryLabel,
+  formatSurfaceLabel,
+  summarizeCourtPrices,
+} from '@/lib/pricing';
+import type { CourtRecord, CourtSurface, PhotoCategory, VenueRecord } from '@/lib/store';
+import { paymentMethodLabel } from '@/lib/store/booking';
+import {
+  addVenuePhoto,
+  MAX_PHOTO_DATA_URL_LENGTH,
+  MitraError,
+  payoutStatusLabel,
+  removeVenuePhoto,
+  requestPayout,
+  saveCourt,
+  saveVenueProfile,
+  type MitraBookingRow,
+  type PayoutRow,
+} from '@/lib/store/mitra';
 
-interface CourtItem {
-  id: string;
+function Feedback({ message, tone }: { message: string | null; tone: 'ok' | 'error' }) {
+  if (!message) return null;
+  return (
+    <p
+      role={tone === 'error' ? 'alert' : undefined}
+      className={cn(
+        'rounded-control border px-3 py-2 text-[13px] font-medium',
+        tone === 'error'
+          ? 'border-danger-border bg-danger-bg text-danger'
+          : 'border-border text-navy-900 bg-sky-100',
+      )}
+    >
+      {message}
+    </p>
+  );
+}
+
+interface CourtForm {
+  id: string | null;
   nama: string;
   permukaan: CourtSurface;
   indoor: boolean;
   lampu: boolean;
   aktif: boolean;
-  weekdayOffPeakPrice: number;
-  weekdayPrimePrice: number;
-  weekendPrimePrice: number;
+  offPeak: string;
+  prime: string;
 }
 
-export function CourtsAndPricingTab({
-  venueId,
-  courts,
-  onSaved,
-}: {
-  venueId: string;
-  courts: CourtItem[];
-  onSaved: () => void;
-}) {
-  const [editingCourt, setEditingCourt] = useState<CourtItem | null>(courts[0] ?? null);
-  const [nama, setNama] = useState(courts[0]?.nama ?? 'Lapangan Baru');
-  const [permukaan, setPermukaan] = useState<CourtSurface>(courts[0]?.permukaan ?? 'hard_court');
-  const [indoor, setIndoor] = useState(courts[0]?.indoor ?? false);
-  const [lampu, setLampu] = useState(courts[0]?.lampu ?? true);
-  const [aktif, setAktif] = useState(courts[0]?.aktif ?? true);
-  const [weekdayOffPeakPrice, setWeekdayOffPeakPrice] = useState(
-    String(courts[0]?.weekdayOffPeakPrice ?? 110000),
-  );
-  const [weekdayPrimePrice, setWeekdayPrimePrice] = useState(
-    String(courts[0]?.weekdayPrimePrice ?? 150000),
-  );
-  const [weekendPrimePrice, setWeekendPrimePrice] = useState(
-    String(courts[0]?.weekendPrimePrice ?? 160000),
-  );
-  const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+function toForm(court: CourtRecord | null): CourtForm {
+  if (!court) {
+    return {
+      id: null,
+      nama: '',
+      permukaan: 'hard_court',
+      indoor: false,
+      lampu: true,
+      aktif: true,
+      offPeak: '100000',
+      prime: '150000',
+    };
+  }
+  const { offPeak, prime } = summarizeCourtPrices(court.priceRules);
+  return {
+    id: court.id,
+    nama: court.nama,
+    permukaan: court.permukaan ?? 'hard_court',
+    indoor: court.indoor,
+    lampu: court.lampu,
+    aktif: court.aktif,
+    offPeak: String(offPeak),
+    prime: String(prime),
+  };
+}
 
-  function loadCourt(c: CourtItem | null) {
-    setEditingCourt(c);
-    setFeedback(null);
-    if (c) {
-      setNama(c.nama);
-      setPermukaan(c.permukaan);
-      setIndoor(c.indoor);
-      setLampu(c.lampu);
-      setAktif(c.aktif);
-      setWeekdayOffPeakPrice(String(c.weekdayOffPeakPrice));
-      setWeekdayPrimePrice(String(c.weekdayPrimePrice));
-      setWeekendPrimePrice(String(c.weekendPrimePrice));
-    } else {
-      setNama('');
-      setPermukaan('hard_court');
-      setIndoor(false);
-      setLampu(true);
-      setAktif(true);
-      setWeekdayOffPeakPrice('110000');
-      setWeekdayPrimePrice('150000');
-      setWeekendPrimePrice('160000');
-    }
+export function CourtsAndPricingTab({ userId, venue }: { userId: string; venue: VenueRecord }) {
+  const [form, setForm] = useState<CourtForm>(() => toForm(venue.courts[0] ?? null));
+  const [error, setError] = useState<string | null>(null);
+
+  function update<K extends keyof CourtForm>(key: K, value: CourtForm[K]) {
+    setForm((prev) => ({ ...prev, [key]: value }));
   }
 
-  async function handleSave(e: FormEvent) {
+  function handleSave(e: FormEvent) {
     e.preventDefault();
-    setSaving(true);
-    setFeedback(null);
+    setError(null);
     try {
-      const res = await fetch('/api/mitra/courts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          venueId,
-          courtId: editingCourt?.id,
-          nama,
-          permukaan,
-          indoor,
-          lampu,
-          aktif,
-          weekdayOffPeakPrice: Number(weekdayOffPeakPrice),
-          weekdayPrimePrice: Number(weekdayPrimePrice),
-          weekendPrimePrice: Number(weekendPrimePrice),
-        }),
+      const saved = saveCourt(userId, venue.id, {
+        courtId: form.id,
+        nama: form.nama,
+        permukaan: form.permukaan,
+        indoor: form.indoor,
+        lampu: form.lampu,
+        aktif: form.aktif,
+        offPeak: Number(form.offPeak),
+        prime: Number(form.prime),
       });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setFeedback(data.error ?? 'Gagal menyimpan lapangan.');
-      } else {
-        setFeedback('Pengaturan lapangan dan tarif berhasil disimpan.');
-        onSaved();
-      }
-    } catch {
-      setFeedback('Gagal menghubungi server.');
-    } finally {
-      setSaving(false);
+      setForm(toForm(saved));
+      showToast('Lapangan dan tarif tersimpan. Harga baru langsung tampil di halaman venue.');
+    } catch (err) {
+      setError(err instanceof MitraError ? err.message : 'Gagal menyimpan lapangan.');
     }
   }
 
@@ -110,30 +113,42 @@ export function CourtsAndPricingTab({
     <div className="grid gap-6 lg:grid-cols-12">
       <Card className="p-5 lg:col-span-5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-ink text-[19px] font-bold">Daftar Lapangan</h2>
-          <Button type="button" variant="secondary" onClick={() => loadCourt(null)}>
+          <h2 className="font-display text-ink text-[19px] font-bold">Daftar lapangan</h2>
+          <Button type="button" variant="secondary" onClick={() => setForm(toForm(null))}>
             + Tambah
           </Button>
         </div>
-
         <div className="mt-4 space-y-2.5">
-          {courts.map((court) => {
-            const active = editingCourt?.id === court.id;
+          {venue.courts.map((court) => {
+            const active = form.id === court.id;
+            const prices = summarizeCourtPrices(court.priceRules);
             return (
               <button
                 key={court.id}
                 type="button"
-                onClick={() => loadCourt(court)}
-                className={
-                  active
-                    ? 'rounded-card-sm border-navy-900 w-full cursor-pointer border bg-sky-100 p-3.5 text-left'
-                    : 'rounded-card-sm border-border bg-bg hover:border-navy-600 w-full cursor-pointer border p-3.5 text-left'
-                }
+                aria-pressed={active}
+                onClick={() => {
+                  setForm(toForm(court));
+                  setError(null);
+                }}
+                className={cn(
+                  'rounded-card-sm w-full cursor-pointer border p-3.5 text-left',
+                  active ? 'border-navy-900 bg-sky-100' : 'border-border bg-bg hover:border-navy-600',
+                )}
               >
-                <p className="font-display text-ink text-[15px] font-bold">{court.nama}</p>
+                <p className="font-display text-ink flex items-center justify-between gap-2 text-[15px] font-bold">
+                  {court.nama}
+                  {!court.aktif ? (
+                    <span className="rounded-pill bg-danger-bg text-danger px-2 py-0.5 text-[11px]">
+                      Nonaktif
+                    </span>
+                  ) : null}
+                </p>
                 <p className="text-muted mt-0.5 text-[13px]">
-                  Off-peak {formatRupiah(court.weekdayOffPeakPrice)} · Prime{' '}
-                  {formatRupiah(court.weekdayPrimePrice)}
+                  {formatSurfaceLabel(court.permukaan)} · {court.indoor ? 'Indoor' : 'Outdoor'}
+                </p>
+                <p className="text-muted text-[13px]">
+                  Off-peak {formatRupiah(prices.offPeak)} · Prime {formatRupiah(prices.prime)}
                 </p>
               </button>
             );
@@ -143,98 +158,76 @@ export function CourtsAndPricingTab({
 
       <Card className="p-5 lg:col-span-7">
         <h2 className="font-display text-ink text-[19px] font-bold">
-          {editingCourt ? `Ubah ${editingCourt.nama}` : 'Tambah Lapangan Baru'}
+          {form.id ? `Ubah ${form.nama || 'lapangan'}` : 'Tambah lapangan baru'}
         </h2>
-
         <form onSubmit={handleSave} className="mt-4 space-y-4">
           <Input
             name="court-name"
             label="Nama lapangan"
             required
-            value={nama}
-            onChange={(e) => setNama(e.target.value)}
-            placeholder="Contoh: Lapangan 4 · Hard Court"
+            value={form.nama}
+            onChange={(e) => update('nama', e.target.value)}
+            placeholder="Contoh: Lapangan 4"
           />
-
           <Select
             name="court-surface"
             label="Permukaan"
-            value={permukaan}
-            onChange={(e) => setPermukaan(e.target.value as CourtSurface)}
+            value={form.permukaan}
+            onChange={(e) => update('permukaan', e.target.value as CourtSurface)}
           >
             <option value="hard_court">Hard Court</option>
             <option value="clay">Clay</option>
             <option value="rumput_sintetis">Rumput Sintetis</option>
           </Select>
-
-          <div className="flex flex-wrap gap-6">
-            <label className="text-ink flex min-h-[44px] cursor-pointer items-center gap-2 text-[14px]">
-              <input
-                type="checkbox"
-                checked={indoor}
-                onChange={(e) => setIndoor(e.target.checked)}
-                className="accent-navy-900 h-4 w-4"
-              />
-              Indoor
-            </label>
-            <label className="text-ink flex min-h-[44px] cursor-pointer items-center gap-2 text-[14px]">
-              <input
-                type="checkbox"
-                checked={lampu}
-                onChange={(e) => setLampu(e.target.checked)}
-                className="accent-navy-900 h-4 w-4"
-              />
-              Lampu malam
-            </label>
-            <label className="text-ink flex min-h-[44px] cursor-pointer items-center gap-2 text-[14px]">
-              <input
-                type="checkbox"
-                checked={aktif}
-                onChange={(e) => setAktif(e.target.checked)}
-                className="accent-navy-900 h-4 w-4"
-              />
-              Lapangan aktif
-            </label>
+          <div className="flex flex-wrap gap-x-6">
+            {(
+              [
+                ['indoor', 'Indoor'],
+                ['lampu', 'Lampu malam'],
+                ['aktif', 'Lapangan aktif'],
+              ] as const
+            ).map(([key, label]) => (
+              <label
+                key={key}
+                className="text-ink flex min-h-[44px] cursor-pointer items-center gap-2 text-[14px]"
+              >
+                <input
+                  type="checkbox"
+                  checked={form[key]}
+                  onChange={(e) => update(key, e.target.checked)}
+                  className="accent-navy-900 h-4 w-4"
+                />
+                {label}
+              </label>
+            ))}
           </div>
-
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Input
               name="price-offpeak"
-              label="Weekday Off-Peak (Rp)"
+              label="Tarif off-peak per jam (Rp)"
               type="number"
               min={10000}
+              step={5000}
               required
-              value={weekdayOffPeakPrice}
-              onChange={(e) => setWeekdayOffPeakPrice(e.target.value)}
+              value={form.offPeak}
+              onChange={(e) => update('offPeak', e.target.value)}
+              helperText="Hari kerja sebelum 16.00, akhir pekan 10.00–16.00"
             />
             <Input
               name="price-prime"
-              label="Weekday Prime ≥16.00 (Rp)"
+              label="Tarif prime time per jam (Rp)"
               type="number"
               min={10000}
+              step={5000}
               required
-              value={weekdayPrimePrice}
-              onChange={(e) => setWeekdayPrimePrice(e.target.value)}
-            />
-            <Input
-              name="price-weekend"
-              label="Akhir Pekan (Rp)"
-              type="number"
-              min={10000}
-              required
-              value={weekendPrimePrice}
-              onChange={(e) => setWeekendPrimePrice(e.target.value)}
+              value={form.prime}
+              onChange={(e) => update('prime', e.target.value)}
+              helperText="Mulai 16.00, dan pagi akhir pekan"
             />
           </div>
-
-          {feedback ? (
-            <p className="rounded-control border-border text-navy-900 border bg-sky-100 px-3 py-2 text-[13px] font-medium">
-              {feedback}
-            </p>
-          ) : null}
-
-          <Button type="submit" variant="primary" disabled={saving}>
-            {saving ? 'Menyimpan...' : 'Simpan Lapangan & Tarif'}
+          <Feedback message={error} tone="error" />
+          <Button type="submit" variant="primary">
+            Simpan lapangan &amp; tarif
           </Button>
         </form>
       </Card>
@@ -242,139 +235,126 @@ export function CourtsAndPricingTab({
   );
 }
 
-interface VenueProfileProps {
-  venue: {
-    id: string;
-    alamat: string;
-    lat: number;
-    lng: number;
-    jamBuka: number;
-    jamTutup: number;
-    jamLampu: string | null;
-    parkirMobil: number;
-    parkirMotor: number;
-    parkirCatatan: string | null;
-    aturan: string | null;
-    kebijakanRefund: string | null;
-    batasRescheduleJam: number;
-    facilitySlugs: string[];
-    photos: Array<{ id: string; url: string; alt: string; kategori: PhotoCategory }>;
-  };
-  allFacilities: Array<{ slug: string; nama: string }>;
-  onSaved: () => void;
+const PHOTO_MAX_WIDTH = 1280;
+
+/** Perkecil foto di browser supaya muat di localStorage. */
+async function compressImage(file: File): Promise<string> {
+  const source = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('Gagal membaca file.'));
+    reader.readAsDataURL(file);
+  });
+  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('File bukan gambar yang valid.'));
+    img.src = source;
+  });
+  for (const [width, quality] of [
+    [PHOTO_MAX_WIDTH, 0.8],
+    [960, 0.7],
+    [720, 0.6],
+  ] as const) {
+    const scale = Math.min(1, width / image.width);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+    canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+    if (dataUrl.length <= MAX_PHOTO_DATA_URL_LENGTH) return dataUrl;
+  }
+  throw new Error('Foto terlalu besar meski sudah diperkecil.');
 }
 
-export function VenueProfileAndPhotosTab({ venue, allFacilities, onSaved }: VenueProfileProps) {
+export function VenueProfileAndPhotosTab({
+  userId,
+  venue,
+  allFacilities,
+}: {
+  userId: string;
+  venue: VenueRecord;
+  allFacilities: Array<{ slug: string; nama: string }>;
+}) {
   const [alamat, setAlamat] = useState(venue.alamat);
-  const [lat, setLat] = useState(String(venue.lat));
-  const [lng, setLng] = useState(String(venue.lng));
-  const [jamBuka, setJamBuka] = useState(String(venue.jamBuka));
-  const [jamTutup, setJamTutup] = useState(String(venue.jamTutup));
+  const [jamBuka, setJamBuka] = useState(String(venue.jamBuka ?? 6));
+  const [jamTutup, setJamTutup] = useState(String(venue.jamTutup ?? 22));
   const [jamLampu, setJamLampu] = useState(venue.jamLampu ?? '');
   const [parkirMobil, setParkirMobil] = useState(String(venue.parkirMobil));
   const [parkirMotor, setParkirMotor] = useState(String(venue.parkirMotor));
   const [parkirCatatan, setParkirCatatan] = useState(venue.parkirCatatan ?? '');
-  const [aturan, setAturan] = useState(venue.aturan ?? '');
+  const [aturan, setAturan] = useState(venue.aturan.join('\n'));
   const [kebijakanRefund, setKebijakanRefund] = useState(venue.kebijakanRefund ?? '');
   const [batasRescheduleJam, setBatasRescheduleJam] = useState(String(venue.batasRescheduleJam));
-  const [facilitySlugs, setFacilitySlugs] = useState<string[]>(venue.facilitySlugs);
-  const [profileMsg, setProfileMsg] = useState<string | null>(null);
-  const [savingProfile, setSavingProfile] = useState(false);
+  const [facilities, setFacilities] = useState<string[]>(venue.facilities);
+  const [profileError, setProfileError] = useState<string | null>(null);
 
   const [photoKategori, setPhotoKategori] = useState<PhotoCategory>('lapangan');
   const [photoAlt, setPhotoAlt] = useState('');
   const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [photoMsg, setPhotoMsg] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [fileInputKey, setFileInputKey] = useState(0);
 
   function toggleFacility(slug: string) {
-    setFacilitySlugs((prev) =>
+    setFacilities((prev) =>
       prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug],
     );
   }
 
-  async function handleSaveProfile(e: FormEvent) {
+  function handleSaveProfile(e: FormEvent) {
     e.preventDefault();
-    setSavingProfile(true);
-    setProfileMsg(null);
+    setProfileError(null);
     try {
-      const res = await fetch('/api/mitra/profile', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          venueId: venue.id,
-          alamat,
-          lat: Number(lat),
-          lng: Number(lng),
-          jamBuka: Number(jamBuka),
-          jamTutup: Number(jamTutup),
-          jamLampu,
-          parkirMobil: Number(parkirMobil),
-          parkirMotor: Number(parkirMotor),
-          parkirCatatan,
-          aturan,
-          kebijakanRefund,
-          batasRescheduleJam: Number(batasRescheduleJam),
-          facilitySlugs,
-        }),
+      saveVenueProfile(userId, venue.id, {
+        alamat,
+        jamBuka: Number(jamBuka),
+        jamTutup: Number(jamTutup),
+        jamLampu,
+        parkirMobil: Number(parkirMobil),
+        parkirMotor: Number(parkirMotor),
+        parkirCatatan,
+        aturan: aturan.split('\n'),
+        kebijakanRefund,
+        batasRescheduleJam: Number(batasRescheduleJam),
+        facilities,
       });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setProfileMsg(data.error ?? 'Gagal menyimpan profil.');
-      } else {
-        setProfileMsg('Profil venue dan fasilitas berhasil diperbarui.');
-        onSaved();
-      }
-    } catch {
-      setProfileMsg('Gagal menghubungi server.');
-    } finally {
-      setSavingProfile(false);
+      showToast('Profil venue tersimpan dan langsung tampil di halaman venue.');
+    } catch (err) {
+      setProfileError(err instanceof MitraError ? err.message : 'Gagal menyimpan profil.');
     }
   }
 
   async function handleUploadPhoto(e: FormEvent) {
     e.preventDefault();
+    setPhotoError(null);
     if (!photoFile) {
-      setPhotoMsg('Pilih file gambar terlebih dahulu.');
+      setPhotoError('Pilih file gambar terlebih dahulu.');
       return;
     }
     setUploading(true);
-    setPhotoMsg(null);
     try {
-      const fd = new FormData();
-      fd.set('venueId', venue.id);
-      fd.set('kategori', photoKategori);
-      fd.set('alt', photoAlt || `Foto ${photoKategori}`);
-      fd.set('file', photoFile);
-
-      const res = await fetch('/api/mitra/photos', { method: 'POST', body: fd });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setPhotoMsg(data.error ?? 'Gagal mengunggah foto.');
-      } else {
-        setPhotoAlt('');
-        setPhotoFile(null);
-        setPhotoMsg('Foto berhasil diunggah.');
-        onSaved();
-      }
-    } catch {
-      setPhotoMsg('Gagal menghubungi server.');
+      const dataUrl = await compressImage(photoFile);
+      addVenuePhoto(userId, venue.id, {
+        kategori: photoKategori,
+        alt: photoAlt || `${formatPhotoCategoryLabel(photoKategori)} ${venue.nama}`,
+        dataUrl,
+      });
+      setPhotoAlt('');
+      setPhotoFile(null);
+      setFileInputKey((k) => k + 1);
+      showToast('Foto ditambahkan (disimpan di browser ini).');
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : 'Gagal menambah foto.');
     } finally {
       setUploading(false);
     }
   }
 
-  async function handleDeletePhoto(photoId: string) {
-    await fetch(`/api/mitra/photos?id=${encodeURIComponent(photoId)}`, { method: 'DELETE' });
-    onSaved();
-  }
-
   return (
     <div className="space-y-6">
       <Card className="p-5 sm:p-6">
-        <h2 className="font-display text-ink text-[19px] font-bold">
-          Profil Venue &amp; Fasilitas
-        </h2>
+        <h2 className="font-display text-ink text-[19px] font-bold">Profil venue &amp; fasilitas</h2>
         <form onSubmit={handleSaveProfile} className="mt-4 space-y-4">
           <Input
             name="prof-alamat"
@@ -383,26 +363,13 @@ export function VenueProfileAndPhotosTab({ venue, allFacilities, onSaved }: Venu
             value={alamat}
             onChange={(e) => setAlamat(e.target.value)}
           />
-
-          <div className="grid gap-3 sm:grid-cols-4">
-            <Input
-              name="prof-lat"
-              label="Latitude"
-              value={lat}
-              onChange={(e) => setLat(e.target.value)}
-            />
-            <Input
-              name="prof-lng"
-              label="Longitude"
-              value={lng}
-              onChange={(e) => setLng(e.target.value)}
-            />
+          <div className="grid gap-3 sm:grid-cols-3">
             <Input
               name="prof-buka"
               label="Jam buka (WIB)"
               type="number"
-              min={5}
-              max={12}
+              min={0}
+              max={22}
               value={jamBuka}
               onChange={(e) => setJamBuka(e.target.value)}
             />
@@ -410,13 +377,19 @@ export function VenueProfileAndPhotosTab({ venue, allFacilities, onSaved }: Venu
               name="prof-tutup"
               label="Jam tutup (WIB)"
               type="number"
-              min={15}
-              max={23}
+              min={2}
+              max={24}
               value={jamTutup}
               onChange={(e) => setJamTutup(e.target.value)}
             />
+            <Input
+              name="prof-lampu"
+              label="Jam lampu menyala"
+              value={jamLampu}
+              onChange={(e) => setJamLampu(e.target.value)}
+              placeholder="Contoh: 17.30–22.00"
+            />
           </div>
-
           <div className="grid gap-3 sm:grid-cols-3">
             <Input
               name="prof-mobil"
@@ -435,20 +408,12 @@ export function VenueProfileAndPhotosTab({ venue, allFacilities, onSaved }: Venu
               onChange={(e) => setParkirMotor(e.target.value)}
             />
             <Input
-              name="prof-lampu"
-              label="Jam lampu menyala"
-              value={jamLampu}
-              onChange={(e) => setJamLampu(e.target.value)}
+              name="prof-parkir-note"
+              label="Catatan parkir"
+              value={parkirCatatan}
+              onChange={(e) => setParkirCatatan(e.target.value)}
             />
           </div>
-
-          <Input
-            name="prof-parkir-note"
-            label="Catatan parkir"
-            value={parkirCatatan}
-            onChange={(e) => setParkirCatatan(e.target.value)}
-          />
-
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="prof-aturan" className="text-ink text-[13px] font-semibold">
@@ -456,19 +421,19 @@ export function VenueProfileAndPhotosTab({ venue, allFacilities, onSaved }: Venu
               </label>
               <textarea
                 id="prof-aturan"
-                rows={4}
+                rows={5}
                 value={aturan}
                 onChange={(e) => setAturan(e.target.value)}
                 className="rounded-control border-border-strong bg-surface text-ink border p-3 text-[14px]"
               />
             </div>
-
             <div className="space-y-3">
               <Input
                 name="prof-reschedule"
                 label="Batas reschedule (jam sebelum main)"
                 type="number"
                 min={0}
+                max={168}
                 value={batasRescheduleJam}
                 onChange={(e) => setBatasRescheduleJam(e.target.value)}
               />
@@ -480,10 +445,9 @@ export function VenueProfileAndPhotosTab({ venue, allFacilities, onSaved }: Venu
               />
             </div>
           </div>
-
-          <div>
-            <p className="text-ink text-[13px] font-semibold">Fasilitas tersedia</p>
-            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
+          <fieldset>
+            <legend className="text-ink text-[13px] font-semibold">Fasilitas tersedia</legend>
+            <div className="mt-2 grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
               {allFacilities.map((fac) => (
                 <label
                   key={fac.slug}
@@ -491,7 +455,7 @@ export function VenueProfileAndPhotosTab({ venue, allFacilities, onSaved }: Venu
                 >
                   <input
                     type="checkbox"
-                    checked={facilitySlugs.includes(fac.slug)}
+                    checked={facilities.includes(fac.slug)}
                     onChange={() => toggleFacility(fac.slug)}
                     className="accent-navy-900 h-4 w-4"
                   />
@@ -499,54 +463,55 @@ export function VenueProfileAndPhotosTab({ venue, allFacilities, onSaved }: Venu
                 </label>
               ))}
             </div>
-          </div>
-
-          {profileMsg ? (
-            <p className="rounded-control border-border text-navy-900 border bg-sky-100 px-3 py-2 text-[13px] font-medium">
-              {profileMsg}
-            </p>
-          ) : null}
-
-          <Button type="submit" variant="primary" disabled={savingProfile}>
-            {savingProfile ? 'Menyimpan...' : 'Simpan Profil Venue'}
+          </fieldset>
+          <Feedback message={profileError} tone="error" />
+          <Button type="submit" variant="primary">
+            Simpan profil venue
           </Button>
         </form>
       </Card>
 
       <Card className="p-5 sm:p-6">
         <h2 className="font-display text-ink text-[19px] font-bold">
-          Foto Venue ({venue.photos.length})
+          Foto venue ({venue.photos.length})
         </h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-3">
-          {venue.photos.map((photo) => (
-            <div
-              key={photo.id}
-              className="rounded-card-sm border-border bg-bg overflow-hidden border"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo.url} alt={photo.alt} className="h-32 w-full object-cover" />
-              <div className="flex items-center justify-between gap-2 p-2.5">
-                <div className="min-w-0">
-                  <p className="text-ink text-[12px] font-bold">
-                    {formatPhotoCategoryLabel(photo.kategori)}
-                  </p>
-                  <p className="text-muted truncate text-[12px]">{photo.alt}</p>
+        {venue.photos.length === 0 ? (
+          <p className="text-muted mt-2 text-[14px]">
+            Belum ada foto. Halaman venue memakai ilustrasi lapangan sampai foto ditambahkan.
+          </p>
+        ) : (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+            {venue.photos.map((photo) => (
+              <div
+                key={photo.id}
+                className="rounded-card-sm border-border bg-bg overflow-hidden border"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photo.url} alt={photo.alt} className="h-32 w-full object-cover" />
+                <div className="flex items-center justify-between gap-2 p-2.5">
+                  <div className="min-w-0">
+                    <p className="text-ink text-[12px] font-bold">
+                      {formatPhotoCategoryLabel(photo.kategori)}
+                    </p>
+                    <p className="text-muted truncate text-[12px]">{photo.alt}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeVenuePhoto(userId, venue.id, photo.id)}
+                    aria-label={`Hapus foto ${photo.alt}`}
+                    className="rounded-control text-danger hover:bg-danger-bg min-h-[44px] cursor-pointer px-2.5 text-[12px] font-semibold"
+                  >
+                    Hapus
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleDeletePhoto(photo.id)}
-                  className="rounded-control text-danger hover:bg-danger-bg min-h-[44px] cursor-pointer px-2.5 text-[12px] font-semibold"
-                >
-                  Hapus
-                </button>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
         <form
           onSubmit={handleUploadPhoto}
-          className="border-border mt-6 grid gap-3 border-t pt-5 sm:grid-cols-4 sm:items-end"
+          className="border-border mt-6 grid gap-3 border-t pt-5 sm:grid-cols-2 sm:items-end lg:grid-cols-4"
         >
           <Select
             name="photo-kategori"
@@ -555,11 +520,10 @@ export function VenueProfileAndPhotosTab({ venue, allFacilities, onSaved }: Venu
             onChange={(e) => setPhotoKategori(e.target.value as PhotoCategory)}
           >
             <option value="lapangan">Lapangan</option>
-            <option value="parkir">Area Parkir</option>
-            <option value="ruang_ganti">Ruang Ganti</option>
+            <option value="parkir">Area parkir</option>
+            <option value="ruang_ganti">Ruang ganti</option>
             <option value="lainnya">Lainnya</option>
           </Select>
-
           <Input
             name="photo-alt"
             label="Deskripsi foto (alt)"
@@ -567,131 +531,151 @@ export function VenueProfileAndPhotosTab({ venue, allFacilities, onSaved }: Venu
             onChange={(e) => setPhotoAlt(e.target.value)}
             placeholder="Contoh: Lapangan 1 malam hari"
           />
-
           <div className="flex flex-col gap-1.5">
             <label htmlFor="photo-file" className="text-ink text-[13px] font-semibold">
               File foto (PNG/JPG/WebP)
             </label>
             <input
+              key={fileInputKey}
               id="photo-file"
               type="file"
-              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              accept="image/png,image/jpeg,image/webp"
               onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
               className="rounded-control border-border-strong bg-surface text-ink min-h-[44px] border p-2 text-[13px]"
             />
           </div>
-
           <Button type="submit" variant="primary" disabled={uploading}>
-            {uploading ? 'Mengunggah...' : 'Unggah Foto'}
+            {uploading ? 'Memproses...' : 'Tambah foto'}
           </Button>
         </form>
-
-        {photoMsg ? <p className="mt-3 text-[13px] font-medium text-blue-600">{photoMsg}</p> : null}
+        <p className="text-muted mt-2 text-[12px]">
+          Mode demo: foto diperkecil lalu disimpan di browser ini saja, tidak diunggah ke server.
+        </p>
+        <div className="mt-2">
+          <Feedback message={photoError} tone="error" />
+        </div>
       </Card>
     </div>
   );
 }
 
-export function PaymentsAndPayoutsTab({
-  venueId,
-  komisiPersen,
-  recentBookings,
-  payouts,
-  onRequested,
-}: {
-  venueId: string;
-  komisiPersen: number;
-  recentBookings: Array<{
-    id: string;
-    kode: string;
-    tanggal: string;
-    pemesanNama: string;
-    hours: number[];
-    total: number;
-    status: string;
-    sumber: string;
-    paymentMethod: string;
-    paymentStatus: string;
-  }>;
-  payouts: Array<{
-    id: string;
-    periode: string;
-    jumlah: number;
-    status: string;
-  }>;
-  onRequested: () => void;
-}) {
-  const [msg, setMsg] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+const PAYOUT_CHIP: Record<PayoutRow['status'], string> = {
+  menunggu: 'bg-bg text-ink',
+  diproses: 'bg-slot-prime text-ink',
+  dicairkan: 'bg-success-bg text-success',
+};
 
-  async function handleRequestPayout() {
-    setLoading(true);
-    setMsg(null);
+export function PaymentsAndPayoutsTab({
+  userId,
+  venue,
+  bookings,
+  payouts,
+  todayStr,
+}: {
+  userId: string;
+  venue: VenueRecord;
+  bookings: MitraBookingRow[];
+  payouts: PayoutRow[];
+  todayStr: string;
+}) {
+  const paid = bookings.filter((b) => b.status === 'lunas' || b.status === 'selesai');
+  const online = paid.filter((b) => b.metodeBayar !== 'tunai');
+  const tunai = paid.filter((b) => b.metodeBayar === 'tunai');
+
+  function handleRequest(row: PayoutRow) {
     try {
-      const res = await fetch('/api/mitra/payouts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ venueId }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setMsg(data.error ?? 'Gagal mengajukan pencairan.');
-      } else {
-        setMsg('Permintaan pencairan berhasil dibuat.');
-        onRequested();
-      }
-    } catch {
-      setMsg('Gagal menghubungi server.');
-    } finally {
-      setLoading(false);
+      requestPayout(userId, venue.id, row.id);
+      showToast(`Pencairan ${formatRupiah(row.bersih)} diajukan (simulasi).`);
+    } catch (err) {
+      showToast(err instanceof MitraError ? err.message : 'Gagal mengajukan pencairan.', 'danger');
     }
   }
 
   return (
     <div className="space-y-6">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Card size="sm" className="p-4">
+          <p className="text-muted text-[13px] font-medium">Pembayaran online lunas</p>
+          <p className="font-display text-ink mt-1 text-[22px] font-extrabold">
+            {formatRupiah(online.reduce((s, b) => s + b.total, 0))}
+          </p>
+          <p className="text-muted text-[12px]">{online.length} transaksi</p>
+        </Card>
+        <Card size="sm" className="p-4">
+          <p className="text-muted text-[13px] font-medium">Tunai di venue</p>
+          <p className="font-display text-ink mt-1 text-[22px] font-extrabold">
+            {formatRupiah(tunai.reduce((s, b) => s + b.total, 0))}
+          </p>
+          <p className="text-muted text-[12px]">{tunai.length} walk-in, tidak lewat pencairan</p>
+        </Card>
+        <Card size="sm" className="p-4">
+          <p className="text-muted text-[13px] font-medium">Skema biaya</p>
+          <p className="font-display text-ink mt-1 text-[22px] font-extrabold">
+            {venue.skemaBiaya === 'komisi' ? `Komisi ${venue.komisiPersen}%` : 'Tanpa komisi'}
+          </p>
+          <p className="text-muted text-[12px]">Dari pembayaran online</p>
+        </Card>
+      </div>
+
       <Card className="p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-ink text-[19px] font-bold">Pencairan Dana Venue</h2>
-            <p className="text-muted text-[13px]">
-              Skema komisi LP Tennis: {komisiPersen}% dari transaksi online lunas.
-            </p>
-          </div>
-          <Button type="button" variant="primary" disabled={loading} onClick={handleRequestPayout}>
-            {loading ? 'Memproses...' : 'Ajukan Pencairan Saldo Online'}
-          </Button>
-        </div>
-
-        {msg ? <p className="mt-3 text-[13px] font-medium text-blue-600">{msg}</p> : null}
-
+        <h2 className="font-display text-ink text-[19px] font-bold">Pencairan per minggu</h2>
+        <p className="text-muted text-[13px]">
+          Dihitung otomatis dari booking online yang lunas, dikurangi komisi LP Tennis. Mode demo:
+          tidak ada transfer sungguhan.
+        </p>
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-left text-[14px]">
+          <table className="w-full min-w-[640px] text-left text-[14px]">
             <thead>
               <tr className="border-border text-muted border-b text-[12px] uppercase">
                 <th className="py-2.5 pr-4">Periode</th>
-                <th className="py-2.5 pr-4">Jumlah Bersih</th>
+                <th className="py-2.5 pr-4">Transaksi</th>
+                <th className="py-2.5 pr-4">Kotor</th>
+                <th className="py-2.5 pr-4">Komisi</th>
+                <th className="py-2.5 pr-4">Bersih</th>
                 <th className="py-2.5">Status</th>
               </tr>
             </thead>
             <tbody className="divide-border divide-y">
               {payouts.length === 0 ? (
                 <tr>
-                  <td colSpan={3} className="text-muted py-4">
-                    Belum ada riwayat pencairan.
+                  <td colSpan={6} className="text-muted py-4">
+                    Belum ada pembayaran online yang lunas.
                   </td>
                 </tr>
               ) : (
-                payouts.map((p) => (
-                  <tr key={p.id}>
-                    <td className="text-ink py-3 pr-4 font-medium">{p.periode}</td>
-                    <td className="text-ink py-3 pr-4 font-bold">{formatRupiah(p.jumlah)}</td>
-                    <td className="py-3">
-                      <span className="rounded-pill bg-bg text-ink px-2.5 py-1 text-[12px] font-semibold uppercase">
-                        {p.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))
+                payouts.map((p) => {
+                  const ongoing = p.periodeSelesai >= todayStr;
+                  return (
+                    <tr key={p.id}>
+                      <td className="text-ink py-3 pr-4 font-medium whitespace-nowrap">
+                        {p.periodeMulai} s/d {p.periodeSelesai}
+                      </td>
+                      <td className="text-muted py-3 pr-4">{p.jumlahTransaksi}</td>
+                      <td className="text-ink py-3 pr-4">{formatRupiah(p.kotor)}</td>
+                      <td className="text-muted py-3 pr-4">−{formatRupiah(p.komisi)}</td>
+                      <td className="text-ink py-3 pr-4 font-bold">{formatRupiah(p.bersih)}</td>
+                      <td className="py-3">
+                        {p.status === 'menunggu' ? (
+                          <Button type="button" variant="secondary" onClick={() => handleRequest(p)}>
+                            Ajukan pencairan
+                          </Button>
+                        ) : (
+                          <span
+                            className={cn(
+                              'rounded-pill px-2.5 py-1 text-[12px] font-semibold',
+                              PAYOUT_CHIP[p.status],
+                            )}
+                          >
+                            {payoutStatusLabel(p.status)}
+                          </span>
+                        )}
+                        {ongoing && p.status === 'menunggu' ? (
+                          <p className="text-muted mt-1 text-[11px]">Periode masih berjalan</p>
+                        ) : null}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -699,34 +683,38 @@ export function PaymentsAndPayoutsTab({
       </Card>
 
       <Card className="p-5 sm:p-6">
-        <h2 className="font-display text-ink text-[19px] font-bold">Riwayat Transaksi Terbaru</h2>
+        <h2 className="font-display text-ink text-[19px] font-bold">Riwayat transaksi lunas</h2>
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-left text-[14px]">
+          <table className="w-full min-w-[640px] text-left text-[14px]">
             <thead>
               <tr className="border-border text-muted border-b text-[12px] uppercase">
                 <th className="py-2.5 pr-4">Kode</th>
-                <th className="py-2.5 pr-4">Tanggal &amp; Jam</th>
+                <th className="py-2.5 pr-4">Tanggal &amp; jam</th>
                 <th className="py-2.5 pr-4">Pemesan</th>
                 <th className="py-2.5 pr-4">Metode</th>
-                <th className="py-2.5 pr-4">Total</th>
-                <th className="py-2.5">Status</th>
+                <th className="py-2.5">Total</th>
               </tr>
             </thead>
             <tbody className="divide-border divide-y">
-              {recentBookings.map((b) => (
-                <tr key={b.id}>
-                  <td className="text-ink py-3 pr-4 font-mono text-[13px] font-bold">{b.kode}</td>
-                  <td className="text-muted py-3 pr-4">
-                    {b.tanggal} ({b.hours.map(formatJam).join(', ')})
-                  </td>
-                  <td className="text-ink py-3 pr-4">{b.pemesanNama}</td>
-                  <td className="text-muted py-3 pr-4 uppercase">{b.paymentMethod}</td>
-                  <td className="text-ink py-3 pr-4 font-bold">{formatRupiah(b.total)}</td>
-                  <td className="text-ink py-3 text-[12px] font-semibold uppercase">
-                    {b.paymentStatus}
+              {paid.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="text-muted py-4">
+                    Belum ada transaksi lunas.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                paid.map((b) => (
+                  <tr key={b.kode}>
+                    <td className="text-ink py-3 pr-4 font-mono text-[13px] font-bold">{b.kode}</td>
+                    <td className="text-muted py-3 pr-4">
+                      {b.tanggal} ({b.hours.map(formatJam).join(', ')})
+                    </td>
+                    <td className="text-ink py-3 pr-4">{b.pemesanNama}</td>
+                    <td className="text-muted py-3 pr-4">{paymentMethodLabel(b.metodeBayar)}</td>
+                    <td className="text-ink py-3 font-bold">{formatRupiah(b.total)}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

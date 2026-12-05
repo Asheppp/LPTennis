@@ -132,7 +132,7 @@ function requireBookableVenue(state: DemoState, slug: string): VenueRecord {
  * Cek dan hitung harga slot. `ignoreKode` dipakai saat reschedule supaya slot milik booking itu
  * sendiri tidak dianggap terisi.
  */
-function priceSlots(
+export function priceSlots(
   state: DemoState,
   venue: VenueRecord,
   courtId: string,

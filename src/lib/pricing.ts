@@ -34,6 +34,41 @@ export function resolveSlotPrice(
   };
 }
 
+/**
+ * Pola tarif standar LP Tennis: hari kerja off-peak sampai 16.00 lalu prime time; akhir pekan
+ * prime time sampai 10.00, off-peak 10.00–16.00, lalu prime time lagi.
+ */
+export function buildStandardPriceRules(
+  offPeak: number,
+  prime: number,
+  jamBuka: number,
+  jamTutup: number,
+): PriceRuleLike[] {
+  const primeStart = Math.min(Math.max(16, jamBuka), jamTutup);
+  const morningPrimeEnd = Math.min(Math.max(10, jamBuka), jamTutup);
+  const rule = (hari: DayType, jamMulai: number, jamSelesai: number, isPrimeTime: boolean) => ({
+    hari,
+    jamMulai,
+    jamSelesai,
+    hargaPerJam: isPrimeTime ? prime : offPeak,
+    isPrimeTime,
+  });
+  return [
+    rule('weekday', jamBuka, primeStart, false),
+    rule('weekday', primeStart, jamTutup, true),
+    rule('weekend', jamBuka, morningPrimeEnd, true),
+    rule('weekend', morningPrimeEnd, primeStart, false),
+    rule('weekend', primeStart, jamTutup, true),
+  ].filter((r) => r.jamSelesai > r.jamMulai);
+}
+
+/** Harga off-peak dan prime time sebuah lapangan (untuk form edit tarif). */
+export function summarizeCourtPrices(rules: PriceRuleLike[]): { offPeak: number; prime: number } {
+  const offPeak = rules.find((r) => !r.isPrimeTime)?.hargaPerJam;
+  const prime = rules.find((r) => r.isPrimeTime)?.hargaPerJam;
+  return { offPeak: offPeak ?? prime ?? 0, prime: prime ?? offPeak ?? 0 };
+}
+
 const SURFACE_LABELS: Record<CourtSurface, string> = {
   hard_court: 'Hard Court',
   clay: 'Clay',
