@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { signOut, useSession } from 'next-auth/react';
 import { LpLogo } from '@/components/brand/lp-logo';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { CloseIcon, MenuIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/format';
 
@@ -21,10 +22,11 @@ const NAV_LINKS = [
 
 /**
  * Header situs sesuai DESIGN.md bagian 6.1.
- * Mengandung logo, menu utama, tombol Masuk & Daftar, serta menu responsif di layar sempit.
+ * Mengandung logo, menu utama, tombol Masuk & Daftar (atau status akun + link dashboard), serta menu responsif.
  */
 export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { data: session, status } = useSession();
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -34,6 +36,12 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
+
+  const user = session?.user;
+  const dashboardHref =
+    user?.peran === 'mitra' ? '/mitra' : user?.peran === 'admin' ? '/admin' : null;
+  const dashboardLabel =
+    user?.peran === 'mitra' ? 'Dashboard Mitra' : user?.peran === 'admin' ? 'Admin' : null;
 
   return (
     <header
@@ -65,12 +73,43 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
         </nav>
 
         <div className="hidden items-center gap-2.5 lg:flex">
-          <Link href="/masuk" className={buttonVariants({ variant: 'secondary', surface: 'dark' })}>
-            Masuk
-          </Link>
-          <Link href="/daftar" className={buttonVariants({ variant: 'primary', surface: 'dark' })}>
-            Daftar
-          </Link>
+          {status === 'authenticated' && user ? (
+            <>
+              {dashboardHref && dashboardLabel ? (
+                <Link
+                  href={dashboardHref}
+                  className={buttonVariants({ variant: 'primary', surface: 'dark' })}
+                >
+                  {dashboardLabel}
+                </Link>
+              ) : (
+                <span className="text-muted-dark px-2 text-[13px] font-semibold">{user.nama}</span>
+              )}
+              <Button
+                type="button"
+                variant="secondary"
+                surface="dark"
+                onClick={() => signOut({ callbackUrl: '/' })}
+              >
+                Keluar
+              </Button>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/masuk"
+                className={buttonVariants({ variant: 'secondary', surface: 'dark' })}
+              >
+                Masuk
+              </Link>
+              <Link
+                href="/daftar"
+                className={buttonVariants({ variant: 'primary', surface: 'dark' })}
+              >
+                Daftar
+              </Link>
+            </>
+          )}
         </div>
 
         <button
@@ -103,28 +142,60 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
             ))}
           </nav>
           <div className="border-navy-600 mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row">
-            <Link
-              href="/masuk"
-              onClick={() => setMobileOpen(false)}
-              className={buttonVariants({
-                variant: 'secondary',
-                surface: 'dark',
-                fullWidth: true,
-              })}
-            >
-              Masuk
-            </Link>
-            <Link
-              href="/daftar"
-              onClick={() => setMobileOpen(false)}
-              className={buttonVariants({
-                variant: 'primary',
-                surface: 'dark',
-                fullWidth: true,
-              })}
-            >
-              Daftar
-            </Link>
+            {status === 'authenticated' && user ? (
+              <>
+                {dashboardHref && dashboardLabel ? (
+                  <Link
+                    href={dashboardHref}
+                    onClick={() => setMobileOpen(false)}
+                    className={buttonVariants({
+                      variant: 'primary',
+                      surface: 'dark',
+                      fullWidth: true,
+                    })}
+                  >
+                    {dashboardLabel}
+                  </Link>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  surface="dark"
+                  fullWidth
+                  onClick={() => {
+                    setMobileOpen(false);
+                    void signOut({ callbackUrl: '/' });
+                  }}
+                >
+                  Keluar ({user.nama})
+                </Button>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/masuk"
+                  onClick={() => setMobileOpen(false)}
+                  className={buttonVariants({
+                    variant: 'secondary',
+                    surface: 'dark',
+                    fullWidth: true,
+                  })}
+                >
+                  Masuk
+                </Link>
+                <Link
+                  href="/daftar"
+                  onClick={() => setMobileOpen(false)}
+                  className={buttonVariants({
+                    variant: 'primary',
+                    surface: 'dark',
+                    fullWidth: true,
+                  })}
+                >
+                  Daftar
+                </Link>
+              </>
+            )}
           </div>
         </div>
       ) : null}

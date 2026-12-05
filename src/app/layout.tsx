@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, Kanit, Plus_Jakarta_Sans } from 'next/font/google';
+import { AuthSessionProvider } from '@/components/providers/auth-session-provider';
 import './globals.css';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -47,7 +48,7 @@ export default function RootLayout({
         >
           Langsung ke konten utama
         </a>
-        {children}
+        <AuthSessionProvider>{children}</AuthSessionProvider>
       </body>
     </html>
   );

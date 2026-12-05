@@ -7,6 +7,7 @@ import {
   VenueFeeModel,
   VenueStatus,
 } from '@prisma/client';
+import { hashPassword } from '../src/lib/password';
 import { getWibTodayString, wibDateStringToDbDate } from '../src/lib/timezone';
 
 const prisma = new PrismaClient();
@@ -626,47 +627,61 @@ const INFO_SAJA_SEEDS = [
 async function main() {
   console.log('Memulai seed database LP Tennis...');
 
-  // 1. Seed users
+  // 1. Seed users (kata sandi dev default: lptennis123)
+  const devPasswordHash = hashPassword('lptennis123');
+
   const adminUser = await prisma.user.upsert({
     where: { email: 'admin@lptennis.id' },
-    update: { nama: 'Admin LP Tennis', peran: UserRole.admin },
+    update: { nama: 'Admin LP Tennis', peran: UserRole.admin, passwordHash: devPasswordHash },
     create: {
       nama: 'Admin LP Tennis',
       email: 'admin@lptennis.id',
       noWa: '628110000099',
+      passwordHash: devPasswordHash,
       peran: UserRole.admin,
     },
   });
 
   const mitra1 = await prisma.user.upsert({
     where: { email: 'mitra@lptennis.id' },
-    update: { nama: 'Pengelola Mitra Selatan', peran: UserRole.mitra },
+    update: {
+      nama: 'Pengelola Mitra Selatan',
+      peran: UserRole.mitra,
+      passwordHash: devPasswordHash,
+    },
     create: {
       nama: 'Pengelola Mitra Selatan',
       email: 'mitra@lptennis.id',
       noWa: '628110000010',
+      passwordHash: devPasswordHash,
       peran: UserRole.mitra,
     },
   });
 
   const mitra2 = await prisma.user.upsert({
     where: { email: 'mitra-timur@lptennis.id' },
-    update: { nama: 'Pengelola Mitra Timur & Barat', peran: UserRole.mitra },
+    update: {
+      nama: 'Pengelola Mitra Timur & Barat',
+      peran: UserRole.mitra,
+      passwordHash: devPasswordHash,
+    },
     create: {
       nama: 'Pengelola Mitra Timur & Barat',
       email: 'mitra-timur@lptennis.id',
       noWa: '628110000020',
+      passwordHash: devPasswordHash,
       peran: UserRole.mitra,
     },
   });
 
   const pemainUser = await prisma.user.upsert({
     where: { email: 'pemain@lptennis.id' },
-    update: { nama: 'Raka Pratama', peran: UserRole.pemain },
+    update: { nama: 'Raka Pratama', peran: UserRole.pemain, passwordHash: devPasswordHash },
     create: {
       nama: 'Raka Pratama',
       email: 'pemain@lptennis.id',
       noWa: '6281234567890',
+      passwordHash: devPasswordHash,
       peran: UserRole.pemain,
     },
   });
@@ -906,6 +921,27 @@ async function main() {
             },
           },
         },
+      });
+    }
+
+    const payoutCount = await prisma.payout.count({ where: { venueId: venueA.id } });
+    if (payoutCount === 0) {
+      await prisma.payout.createMany({
+        data: [
+          {
+            venueId: venueA.id,
+            periode: 'Minggu 1 Des 2026',
+            jumlah: 1350000,
+            status: 'dicairkan',
+            dicairkanPada: new Date(),
+          },
+          {
+            venueId: venueA.id,
+            periode: 'Minggu 2 Des 2026',
+            jumlah: 135000,
+            status: 'menunggu',
+          },
+        ],
       });
     }
   }
