@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -9,6 +9,9 @@ import { Input } from '@/components/ui/input';
 import { SlotButton, type SlotStatus } from '@/components/ui/slot-button';
 import { cn, formatJam, formatRupiah } from '@/lib/format';
 import { formatSurfaceLabel } from '@/lib/pricing';
+import { getCurrentUser } from '@/lib/store/auth';
+import { BookingError, createBooking } from '@/lib/store/booking';
+import { useDemoState } from '@/lib/store/hooks';
 import { formatWibDateLabel } from '@/lib/timezone';
 import type { VenueDetailData, VenueSlotMatrixDay } from '@/lib/venues';
 
@@ -44,7 +47,7 @@ export function VenueBookingSection({
 
   const [selectedDate, setSelectedDate] = useState<string>(validInitialDate);
   const [selectedCourtId, setSelectedCourtId] = useState<string>(venue.courts[0]?.id ?? '');
-  const [selectedHours, setSelectedHours] = useState<number[]>(() => {
+  const [rawSelectedHours, setSelectedHours] = useState<number[]>(() => {
     if (initialHour === null) return [];
     const day = venue.scheduleDays.find((d) => d.dateStr === validInitialDate);
     const court = day?.courts.find((c) => c.courtId === (venue.courts[0]?.id ?? ''));
@@ -52,33 +55,31 @@ export function VenueBookingSection({
     return slot && slot.status !== 'booked' ? [initialHour] : [];
   });
 
+  const currentUser = getCurrentUser(useDemoState());
   const [addonQty, setAddonQty] = useState<Record<string, number>>({});
-  const [pemesanNama, setPemesanNama] = useState('');
-  const [pemesanNoWa, setPemesanNoWa] = useState('');
-  const [pemesanEmail, setPemesanEmail] = useState('');
+  // Isi otomatis data pemesan dari akun yang sedang masuk.
+  const [pemesanNama, setPemesanNama] = useState(() => currentUser?.nama ?? '');
+  const [pemesanNoWa, setPemesanNoWa] = useState(() => currentUser?.noWa ?? '');
+  const [pemesanEmail, setPemesanEmail] = useState(() => currentUser?.email ?? '');
   const [metode, setMetode] = useState<'qris' | 'ewallet' | 'va'>('qris');
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [pollingNotice, setPollingNotice] = useState<string | null>(null);
 
-  // Lepas jam terpilih yang baru saja terisi (misal walk-in dari mitra di tab lain).
+  // Jam terpilih yang baru saja terisi (misal walk-in dari mitra di tab lain) otomatis dilepas.
   const takenSelectedHours = useMemo(() => {
     const day = scheduleDays.find((d) => d.dateStr === selectedDate);
     const court = day?.courts.find((c) => c.courtId === selectedCourtId);
     if (!court) return [];
-    return selectedHours.filter((hour) => {
+    return rawSelectedHours.filter((hour) => {
       const slot = court.slots.find((s) => s.hour === hour);
       return !slot || slot.status === 'booked';
     });
-  }, [scheduleDays, selectedDate, selectedCourtId, selectedHours]);
-
-  useEffect(() => {
-    if (takenSelectedHours.length === 0) return;
-    setSelectedHours((prev) => prev.filter((hour) => !takenSelectedHours.includes(hour)));
-    setPollingNotice(
-      'Sebagian jam yang kamu pilih baru saja dipesan orang lain dan otomatis dilepas.',
-    );
-  }, [takenSelectedHours]);
+  }, [scheduleDays, selectedDate, selectedCourtId, rawSelectedHours]);
+  const selectedHours = rawSelectedHours.filter((hour) => !takenSelectedHours.includes(hour));
+  const pollingNotice =
+    takenSelectedHours.length > 0
+      ? 'Sebagian jam yang kamu pilih baru saja dipesan orang lain dan otomatis dilepas.'
+      : null;
 
   const activeDay = useMemo(
     () => scheduleDays.find((d) => d.dateStr === selectedDate) ?? scheduleDays[0],
@@ -99,22 +100,21 @@ export function VenueBookingSection({
   function handleChangeDate(nextDate: string) {
     setSelectedDate(nextDate);
     setSelectedHours([]);
-    setPollingNotice(null);
     setErrorMessage(null);
   }
 
   function handleChangeCourt(nextCourtId: string) {
     setSelectedCourtId(nextCourtId);
     setSelectedHours([]);
-    setPollingNotice(null);
     setErrorMessage(null);
   }
 
   function toggleHour(hour: number) {
     setErrorMessage(null);
-    setPollingNotice(null);
-    setSelectedHours((prev) =>
-      prev.includes(hour) ? prev.filter((h) => h !== hour) : [...prev, hour].sort((a, b) => a - b),
+    setSelectedHours(
+      selectedHours.includes(hour)
+        ? selectedHours.filter((h) => h !== hour)
+        : [...selectedHours, hour].sort((a, b) => a - b),
     );
   }
 
@@ -140,7 +140,7 @@ export function VenueBookingSection({
   const grandTotal = courtSubtotal + addonsSubtotal;
   const selectedDateLabel = formatWibDateLabel(selectedDate, todayStr);
 
-  async function handleCheckoutSubmit(e: FormEvent<HTMLFormElement>) {
+  function handleCheckoutSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (selectedHours.length === 0 || !activeCourt) {
       setErrorMessage('Pilih minimal satu jam main sebelum melanjutkan.');
@@ -151,41 +151,23 @@ export function VenueBookingSection({
     setErrorMessage(null);
 
     try {
-      const response = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          venueSlug: venue.slug,
-          courtId: activeCourt.id,
-          tanggal: selectedDate,
-          hours: selectedHours,
-          addons: selectedAddons.map((a) => ({ addonId: a.id, qty: a.qty })),
-          pemesanNama,
-          pemesanNoWa,
-          pemesanEmail,
-          metode,
-        }),
+      const booking = createBooking({
+        venueSlug: venue.slug,
+        courtId: activeCourt.id,
+        tanggal: selectedDate,
+        hours: selectedHours,
+        addons: selectedAddons.map((a) => ({ addonId: a.id, qty: a.qty })),
+        pemesanNama,
+        pemesanNoWa,
+        pemesanEmail,
+        metode,
+        userId: currentUser?.id ?? null,
       });
-
-      const data = (await response.json()) as {
-        error?: string;
-        paymentUrl?: string;
-        kode?: string;
-      };
-
-      if (!response.ok) {
-        setErrorMessage(data.error ?? 'Gagal membuat booking. Silakan coba lagi.');
-        setSubmitting(false);
-        return;
-      }
-
-      if (data.paymentUrl?.startsWith('http')) {
-        window.location.assign(data.paymentUrl);
-      } else {
-        router.push(data.paymentUrl ?? `/pembayaran/${data.kode}`);
-      }
-    } catch {
-      setErrorMessage('Koneksi terputus saat mengunci slot. Silakan coba lagi.');
+      router.push(`/pembayaran?kode=${encodeURIComponent(booking.kode)}`);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof BookingError ? err.message : 'Gagal mengunci slot. Silakan coba lagi.',
+      );
       setSubmitting(false);
     }
   }

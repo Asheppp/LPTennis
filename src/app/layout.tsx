@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, Kanit, Plus_Jakarta_Sans } from 'next/font/google';
+import { Toaster } from '@/components/ui/toast';
 import './globals.css';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -49,6 +50,7 @@ export default function RootLayout({
           Langsung ke konten utama
         </a>
         {children}
+        <Toaster />
       </body>
     </html>
   );

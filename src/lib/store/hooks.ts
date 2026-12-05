@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { getDemoState, getServerDemoState, subscribeDemoState } from './state';
 import type { DemoState } from './types';
 
@@ -49,6 +49,24 @@ function getServerNow(): Date | null {
  */
 export function useClientNow(): Date | null {
   return useSyncExternalStore(subscribeNow, getNowSnapshot, getServerNow);
+}
+
+/**
+ * Seperti `useClientNow()`, tetapi diperbarui tiap detik selama `enabled` (untuk hitung mundur
+ * kunci slot 15 menit).
+ */
+export function useTickingNow(enabled: boolean, intervalMs = 1000): Date | null {
+  const clientNow = useClientNow();
+  const [tick, setTick] = useState<Date | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const id = setInterval(() => setTick(new Date()), intervalMs);
+    return () => clearInterval(id);
+  }, [enabled, intervalMs]);
+
+  if (!clientNow) return null;
+  return tick && tick.getTime() > clientNow.getTime() ? tick : clientNow;
 }
 
 /** Memaksa nilai `useClientNow()` diperbarui sekarang (misal setelah kunci slot habis). */

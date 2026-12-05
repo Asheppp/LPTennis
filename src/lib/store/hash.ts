@@ -26,7 +26,8 @@ export function bookingCodeFromSeed(seed: string): string {
   let code = '';
   for (let i = 0; i < 5; i++) {
     code += CODE_ALPHABET[h % CODE_ALPHABET.length];
-    h = Math.floor(h / CODE_ALPHABET.length) ^ hashString(`${seed}:${i}`);
+    // `^` menghasilkan int32 bertanda: `>>> 0` menjaganya tetap positif.
+    h = (Math.floor(h / CODE_ALPHABET.length) ^ hashString(`${seed}:${i}`)) >>> 0;
   }
   return `LPT-${code}`;
 }

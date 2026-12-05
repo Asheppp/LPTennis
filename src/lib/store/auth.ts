@@ -11,8 +11,9 @@ export type PublicUser = Omit<UserRecord, 'password'>;
 export class AuthError extends Error {}
 
 function toPublic(user: UserRecord): PublicUser {
-  const { password: _password, ...rest } = user;
-  return rest;
+  const copy: Partial<UserRecord> = { ...user };
+  delete copy.password;
+  return copy as PublicUser;
 }
 
 export function getCurrentUser(state: DemoState): PublicUser | null {

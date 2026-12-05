@@ -181,6 +181,16 @@ body {
   }
 }
 
+/* Cetak e-tiket: hanya tiketnya, tanpa header, footer, dan notifikasi. */
+@media print {
+  body > header,
+  header[class],
+  footer,
+  [role='status'] {
+    display: none !important;
+  }
+}
+
 @keyframes lp-intro-photo {
   from {
     opacity: 0;

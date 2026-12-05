@@ -75,6 +75,7 @@ describe('booking contoh dan slot deterministik', () => {
     expect(first.length).toBeLessThanOrEqual(50);
     expect(first.every((b) => b.tanggal >= TODAY && b.tanggal <= '2026-12-15')).toBe(true);
     expect(new Set(first.map((b) => b.kode)).size).toBe(first.length);
+    expect(first.every((b) => /^LPT-[A-HJ-NP-Z2-9]{5}$/.test(b.kode))).toBe(true);
   });
 
   it('mengisi sekitar 30% slot secara deterministik dari hash', () => {
