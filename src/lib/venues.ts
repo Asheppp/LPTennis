@@ -159,7 +159,7 @@ function isSlotBlockedByBooking(
   now: Date,
 ): boolean {
   if (booking.status === 'batal') return false;
-  if (booking.status === 'dikunci') {
+  if (booking.status === 'dikunci' || booking.status === 'menunggu_bayar') {
     return booking.dikunciSampai !== null && booking.dikunciSampai > now;
   }
   return true;

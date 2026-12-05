@@ -54,4 +54,3 @@ const PHOTO_CATEGORY_LABELS: Record<PhotoCategory, string> = {
 export function formatPhotoCategoryLabel(category: PhotoCategory): string {
   return PHOTO_CATEGORY_LABELS[category];
 }
-

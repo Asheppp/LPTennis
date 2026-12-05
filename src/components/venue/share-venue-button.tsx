@@ -34,4 +34,3 @@ export function ShareVenueButton({ venueName }: { venueName: string }) {
     </Button>
   );
 }
-

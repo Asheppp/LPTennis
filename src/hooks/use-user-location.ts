@@ -68,4 +68,3 @@ export function useUserLocation(autoAttempt: boolean = false): UserLocationState
 
   return { lat, lng, source, loading, requestLocation };
 }
-

@@ -9,7 +9,7 @@ import { CheckIcon, ChevronRightIcon, InfoIcon, ShieldCheckIcon } from '@/compon
 import { ShareVenueButton } from '@/components/venue/share-venue-button';
 import { VenueGallery } from '@/components/venue/venue-gallery';
 import { VenueInfoCards } from '@/components/venue/venue-info-cards';
-import { VenueSchedulePreview } from '@/components/venue/venue-schedule-preview';
+import { VenueBookingSection } from '@/components/venue/venue-booking-section';
 import { getWibTodayString } from '@/lib/timezone';
 import { getVenueDetailBySlug } from '@/lib/venues';
 
@@ -167,8 +167,8 @@ export default async function VenueDetailPage({ params, searchParams }: VenuePag
           </Card>
         </section>
 
-        {/* Pilih jadwal */}
-        <VenueSchedulePreview
+        {/* Pilih jadwal & checkout */}
+        <VenueBookingSection
           venue={venue}
           initialDate={initialDate}
           initialHour={initialHour}
