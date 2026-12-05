@@ -1,0 +1,343 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum VenueStatus {
+  mitra
+  info_saja
+  instansi
+}
+
+enum VenueFeeModel {
+  komisi
+  langganan
+  gratis_awal
+}
+
+enum PhotoCategory {
+  lapangan
+  parkir
+  ruang_ganti
+  lainnya
+}
+
+enum CourtSurface {
+  hard_court
+  clay
+  rumput_sintetis
+}
+
+enum DayType {
+  weekday
+  weekend
+}
+
+enum UserRole {
+  pemain
+  mitra
+  admin
+}
+
+enum BookingStatus {
+  dikunci
+  menunggu_bayar
+  lunas
+  batal
+  selesai
+}
+
+enum BookingSource {
+  online
+  walk_in
+}
+
+enum PaymentMethod {
+  qris
+  ewallet
+  va
+  tunai
+}
+
+enum PaymentStatus {
+  pending
+  lunas
+  gagal
+  kedaluwarsa
+  refund
+}
+
+enum PayoutStatus {
+  menunggu
+  diproses
+  dicairkan
+}
+
+model User {
+  id           String    @id @default(cuid())
+  nama         String
+  noWa         String?   @map("no_wa")
+  email        String?   @unique
+  passwordHash String?   @map("password_hash")
+  peran        UserRole  @default(pemain)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  ownedVenues Venue[]   @relation("VenueOwner")
+  bookings    Booking[]
+
+  @@map("users")
+}
+
+model Venue {
+  id                    String        @id @default(cuid())
+  nama                  String
+  slug                  String        @unique
+  kecamatan             String
+  alamat                String
+  lat                   Float
+  lng                   Float
+  jamBuka               Int           @map("jam_buka")
+  jamTutup              Int           @map("jam_tutup")
+  jamLampu              String?       @map("jam_lampu")
+  parkirMobil           Int           @default(0) @map("parkir_mobil")
+  parkirMotor           Int           @default(0) @map("parkir_motor")
+  parkirCatatan         String?       @map("parkir_catatan")
+  aturan                String?
+  kontakResmi           String?       @map("kontak_resmi")
+  status                VenueStatus   @default(mitra)
+  terverifikasi         Boolean       @default(false)
+  unggulan              Boolean       @default(false)
+  urutanUnggulan        Int?          @map("urutan_unggulan")
+  batasRescheduleJam    Int           @default(24) @map("batas_reschedule_jam")
+  kebijakanRefund       String?       @map("kebijakan_refund")
+  skemaBiaya            VenueFeeModel @default(komisi) @map("skema_biaya")
+  komisiPersen          Int           @default(10) @map("komisi_persen")
+  biayaLanggananBulanan Int           @default(0) @map("biaya_langganan_bulanan")
+  ownerId               String?       @map("owner_id")
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+
+  owner      User?           @relation("VenueOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  photos     VenuePhoto[]
+  facilities VenueFacility[]
+  courts     Court[]
+  addons     Addon[]
+  bookings   Booking[]
+  payouts    Payout[]
+
+  @@index([kecamatan])
+  @@index([status, terverifikasi])
+  @@index([unggulan, urutanUnggulan])
+  @@map("venues")
+}
+
+model VenuePhoto {
+  id       String        @id @default(cuid())
+  venueId  String        @map("venue_id")
+  url      String
+  alt      String
+  kategori PhotoCategory @default(lapangan)
+  urutan   Int           @default(0)
+
+  venue Venue @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@index([venueId, kategori, urutan])
+  @@map("venue_photos")
+}
+
+model Facility {
+  id   String @id @default(cuid())
+  nama String @unique
+  slug String @unique
+
+  venues VenueFacility[]
+
+  @@map("facilities")
+}
+
+model VenueFacility {
+  venueId    String @map("venue_id")
+  facilityId String @map("facility_id")
+
+  venue    Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  facility Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@id([venueId, facilityId])
+  @@map("venue_facilities")
+}
+
+model Court {
+  id        String       @id @default(cuid())
+  venueId   String       @map("venue_id")
+  nama      String
+  permukaan CourtSurface
+  indoor    Boolean      @default(false)
+  lampu     Boolean      @default(true)
+  aktif     Boolean      @default(true)
+
+  venue        Venue         @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  priceRules   PriceRule[]
+  bookings     Booking[]
+  bookingSlots BookingSlot[]
+  slotBlocks   SlotBlock[]
+
+  @@index([venueId])
+  @@map("courts")
+}
+
+model PriceRule {
+  id          String  @id @default(cuid())
+  courtId     String  @map("court_id")
+  hari        DayType
+  jamMulai    Int     @map("jam_mulai")
+  jamSelesai  Int     @map("jam_selesai")
+  hargaPerJam Int     @map("harga_per_jam")
+  isPrimeTime Boolean @default(false) @map("is_prime_time")
+
+  court Court @relation(fields: [courtId], references: [id], onDelete: Cascade)
+
+  @@index([courtId, hari])
+  @@map("price_rules")
+}
+
+model Addon {
+  id      String  @id @default(cuid())
+  venueId String  @map("venue_id")
+  nama    String
+  harga   Int
+  satuan  String?
+  aktif   Boolean @default(true)
+
+  venue         Venue          @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  bookingAddons BookingAddon[]
+
+  @@index([venueId])
+  @@map("addons")
+}
+
+model Booking {
+  id            String        @id @default(cuid())
+  kode          String        @unique
+  userId        String?       @map("user_id")
+  pemesanNama   String        @map("pemesan_nama")
+  pemesanNoWa   String        @map("pemesan_no_wa")
+  pemesanEmail  String?       @map("pemesan_email")
+  venueId       String        @map("venue_id")
+  courtId       String        @map("court_id")
+  tanggal       DateTime      @db.Date
+  status        BookingStatus @default(dikunci)
+  total         Int
+  dikunciSampai DateTime?     @map("dikunci_sampai")
+  sumber        BookingSource @default(online)
+  rutinId       String?       @map("rutin_id")
+  checkedInAt   DateTime?     @map("checked_in_at")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  user    User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  venue   Venue          @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  court   Court          @relation(fields: [courtId], references: [id], onDelete: Cascade)
+  slots   BookingSlot[]
+  addons  BookingAddon[]
+  payment Payment?
+  review  Review?
+
+  @@index([venueId, tanggal])
+  @@index([status, dikunciSampai])
+  @@map("bookings")
+}
+
+model BookingSlot {
+  id          String   @id @default(cuid())
+  bookingId   String   @map("booking_id")
+  courtId     String   @map("court_id")
+  tanggal     DateTime @db.Date
+  jam         Int
+  harga       Int
+  isPrimeTime Boolean  @default(false) @map("is_prime_time")
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  court   Court   @relation(fields: [courtId], references: [id], onDelete: Cascade)
+
+  @@unique([courtId, tanggal, jam])
+  @@index([bookingId])
+  @@map("booking_slots")
+}
+
+model BookingAddon {
+  bookingId   String @map("booking_id")
+  addonId     String @map("addon_id")
+  qty         Int
+  hargaSatuan Int    @map("harga_satuan")
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  addon   Addon   @relation(fields: [addonId], references: [id], onDelete: Cascade)
+
+  @@id([bookingId, addonId])
+  @@map("booking_addons")
+}
+
+model SlotBlock {
+  id         String   @id @default(cuid())
+  courtId    String   @map("court_id")
+  tanggal    DateTime @db.Date
+  jamMulai   Int      @map("jam_mulai")
+  jamSelesai Int      @map("jam_selesai")
+  alasan     String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  court Court @relation(fields: [courtId], references: [id], onDelete: Cascade)
+
+  @@index([courtId, tanggal])
+  @@map("slot_blocks")
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  bookingId   String        @unique @map("booking_id")
+  metode      PaymentMethod
+  status      PaymentStatus @default(pending)
+  jumlah      Int
+  gatewayRef  String?       @map("gateway_ref")
+  dibayarPada DateTime?     @map("dibayar_pada")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+model Payout {
+  id            String       @id @default(cuid())
+  venueId       String       @map("venue_id")
+  periode       String
+  jumlah        Int
+  status        PayoutStatus @default(menunggu)
+  dicairkanPada DateTime?    @map("dicairkan_pada")
+  createdAt     DateTime     @default(now()) @map("created_at")
+
+  venue Venue @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@index([venueId, status])
+  @@map("payouts")
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  bookingId String   @unique @map("booking_id")
+  rating    Int
+  komentar  String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("reviews")
+}
+

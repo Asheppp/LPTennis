@@ -33,3 +33,8 @@ Catatan keputusan teknis dan klarifikasi yang tidak tertulis rinci di `docs/PRD.
   - Garis slot kosong (`#93A7C0` di `DESIGN.md` §5) didaftarkan sebagai token `slot-empty-border`.
   - Bayangan header scroll (`rgba(11, 37, 69, 0.15)` di `DESIGN.md` §9.4) didaftarkan sebagai token `--shadow-header`.
   - Warna permukaan lapangan (`#2C6FB7`, `#C2643A`, `#3E8E5A`, `#1E3A66` di `DESIGN.md` §2) didaftarkan sebagai token `surface-hard`, `surface-clay`, `surface-grass`, dan `surface-indoor`.
+
+## 2026-12-05 — Server PostgreSQL Lokal untuk Dev (`prisma dev`) & Tipe Tanggal WIB
+
+- **Database dev lokal (`npx prisma dev -n lp-tennis`):** Karena `psql` dan `docker` tidak terpasang di mesin lokal dan `.env` belum diisi URL eksternal, pengembangan lokal menggunakan server PostgreSQL bawaan Prisma (`npx prisma dev -n lp-tennis`, port `51217`). Untuk produksi/staging (Supabase/Neon), cukup mengganti `DATABASE_URL` dan `DIRECT_URL` di `.env` sesuai `.env.example`.
+- **Tanggal kalender WIB (`@db.Date`):** Kolom `tanggal` pada `bookings`, `booking_slots`, dan `slot_blocks` disimpan sebagai `DATE` (`@db.Date`) yang dikonversi lewat helper `wibDateStringToDbDate` / `dbDateToWibDateString` (`src/lib/timezone.ts`), sedangkan timestamp seperti `dikunci_sampai`, `dibayar_pada`, `created_at` disimpan sebagai UTC dan ditampilkan dalam WIB (`Asia/Jakarta`).
