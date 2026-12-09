@@ -4,8 +4,8 @@ Panel admin untuk mengelola LP Tennis dan merekap pengunjung serta pemesan
 
 | | |
 |---|---|
-| Versi | 0.1 (draft) |
-| Tanggal | 9 Desember 2026 |
+| Versi | 0.2 (draft) |
+| Tanggal | 10 Desember 2026 (0.1: 9 Desember 2026) |
 | Pemilik produk | Ihsan, komunitas Lautan Pasir (LP) |
 | Dokumen terkait | PRD.md (v0.4) · DESIGN-ADMIN.md · DESIGN.md · PROMPT-SUPABASE.md |
 
@@ -33,6 +33,9 @@ Admin berjalan di aplikasi Next.js yang sama dengan website publik, di alamat `/
 - Pelacakan pengunjung lintas situs atau sidik jari perangkat
 - Aplikasi admin khusus HP (cukup responsif untuk tablet, dan bisa dibaca di HP)
 - Kirim pesan massal (broadcast WhatsApp/email)
+- Fitur komplain khusus (PRD A-03): komplain ditangani lewat WhatsApp admin, lalu ditindaklanjuti di AD-33/AD-34
+- Komisi atau biaya langganan per venue (PRD A-04): menunggu keputusan model bisnis (PRD bagian 14)
+- Tombol WhatsApp ke venue "info saja" (PRD A-02) ada di website publik; admin cukup memverifikasi kontaknya (AD-30)
 
 ## 3. Pengguna admin
 
@@ -41,7 +44,7 @@ Admin berjalan di aplikasi Next.js yang sama dengan website publik, di alamat `/
 | **Admin** | Semua menu, termasuk mengubah venue, menyetujui pengajuan, memproses refund, mengelola akun, dan mengekspor data pribadi pemesan |
 | **Pemantau** (opsional, P1) | Hanya melihat menu Ringkasan, Rekap pengunjung, dan Rekap pemesan, tanpa akses Daftar/Detail pemesan (data pribadi selalu disamarkan atau disembunyikan), tanpa menu operasional & log, dan tanpa tombol ubah maupun ekspor data pribadi |
 
-Peran disimpan di `profiles.peran`. Halaman `/admin` dilindungi middleware (harus login dan perannya admin/pemantau) dan RLS di database. Login memakai Supabase Auth (email + kata sandi). Autentikasi dua langkah (TOTP) diwajibkan untuk peran admin (P1).
+Peran disimpan di `profiles.peran`. Halaman `/admin` dilindungi proxy Next.js (`src/proxy.ts`, pengganti middleware di Next 16; harus login dan perannya admin/pemantau) dan RLS di database. Login memakai Supabase Auth (email + kata sandi). Autentikasi dua langkah (TOTP) diwajibkan untuk peran admin (P1).
 
 ## 4. Definisi angka
 
@@ -49,21 +52,24 @@ Semua angka di dashboard memakai definisi ini. Zona waktu WIB.
 
 | Istilah | Definisi |
 |---|---|
-| **Pengunjung unik** | Jumlah `visitor_id` berbeda dalam rentang waktu. `visitor_id` adalah ID acak yang disimpan di cookie pihak pertama selama 12 bulan. Satu orang di dua perangkat terhitung dua |
+| **Pengunjung unik** | Jumlah `visitor_id` berbeda dalam rentang waktu, dihitung `count(distinct visitor_id)` dari `analytics_events` (bukan dijumlah dari `daily_stats`, karena pengunjung unik per hari tidak bisa dijumlahkan). `visitor_id` adalah ID acak yang disimpan di cookie pihak pertama selama 12 bulan. Satu orang di dua perangkat terhitung dua |
 | **Kunjungan (sesi)** | Rangkaian aktivitas satu pengunjung. Sesi berakhir setelah 30 menit tanpa aktivitas atau pergantian hari |
 | **Tampilan halaman** | Jumlah event `page_view` |
 | **Tampilan venue** | Jumlah event `venue_view` (halaman detail venue dibuka) |
-| **Pengunjung baru / kembali** | Baru: kunjungan pertama `visitor_id` terjadi di rentang waktu itu. Kembali: pernah berkunjung sebelumnya |
+| **Pengunjung baru / kembali** | Kembali: `visitor_id` pernah berkunjung dalam 12 bulan sebelum awal rentang (sama dengan umur cookie; data mentah disimpan 13 bulan). Baru: selain itu |
 | **Sumber kunjungan** | Dari `utm_source` bila ada, selain itu dari domain referrer, lalu dinormalisasi ke kolom `sumber`: Google, Instagram, WhatsApp, Facebook, TikTok, Lainnya, atau "Langsung" (tanpa referrer) |
 | **Booking dibuat** | Booking yang berhasil mengunci slot (`hold_slots` sukses) |
-| **Booking lunas** | Booking berstatus lunas atau selesai |
-| **Konversi** | Booking lunas ÷ kunjungan, dalam persen |
+| **Booking lunas** | Booking berstatus lunas atau selesai, semua sumber (online dan walk-in). Booking yang direfund penuh berstatus batal, jadi tidak terhitung |
+| **Booking lunas online** | Booking lunas dengan `sumber = online` |
+| **Konversi** | Booking lunas **online** ÷ kunjungan, dalam persen (walk-in tidak berasal dari kunjungan website). Perubahan konversi dibanding periode sebelumnya ditulis dalam **poin persen** (mis. "+0,4 poin"), bukan persen |
 | **Pendapatan** | Jumlah pembayaran lunas dikurangi refund yang selesai, dalam rupiah |
 | **Pemesan unik** | Jumlah `customers` berbeda yang membuat booking lunas |
 | **Pemesan baru / kembali** | Baru: booking lunas pertamanya terjadi di rentang waktu itu. Kembali: pernah punya booking lunas sebelumnya |
-| **Okupansi** | Jam yang terisi (booking berstatus lunas atau selesai — baik online maupun walk-in — ditambah slot diblokir) ÷ total jam buka semua lapangan aktif |
+| **Okupansi** | Jam terjual (jam dari booking lunas atau selesai, online maupun walk-in) ÷ (total jam buka lapangan aktif − jam diblokir). Hanya venue `bisa_booking`. Jam diblokir tidak dihitung terisi, karena tidak terjual. Definisi yang sama dipakai di Dashboard Mitra (PRD M-02, M-10) |
 
 Pengunjung yang menolak pencatatan (PRD F-18) tidak terhitung, sehingga semua angka pengunjung ditampilkan dengan keterangan "perkiraan". Angka booking dan pendapatan selalu lengkap karena diambil dari tabel booking.
+
+**Periode pembanding.** Selalu periode sebelumnya dengan panjang sama. Untuk rentang yang memuat hari ini, hari ini dibandingkan sampai jam yang sama (mis. hari ini s.d. 14.00 vs kemarin s.d. 14.00), supaya hari yang belum selesai tidak terlihat turun.
 
 ## 5. Pencatatan kunjungan
 
@@ -88,16 +94,17 @@ Event `booking_hold`, `payment_success`, dan `booking_cancel` juga dicatat dari 
 - Browser mengirim event ke route handler `/api/track` (Next.js), lalu server menulis ke `analytics_events` memakai kunci service role. Browser tidak menulis langsung ke tabel.
 - `visitor_id` dan `session_id` dibuat di browser (UUID acak). Tidak memakai nama, email, atau nomor WA.
 - Perangkat dan browser dibaca dari user agent. Kota dari header lokasi Vercel. **Alamat IP tidak disimpan.**
-- Bot dan crawler (user agent yang dikenal) dibuang. Batas 120 event per menit per `visitor_id`.
-- Setelah pengunjung booking, `customer_id` ditautkan ke `analytics_events` milik `visitor_id` yang sama (termasuk sesi sebelum booking dan event berikutnya), supaya admin bisa melihat jalur kunjungan pemesan.
+- Bot dan crawler (user agent yang dikenal) dibuang. Batas 120 event per menit per `visitor_id` **dan** per alamat IP. IP hanya dipakai sesaat untuk batas ini (di-hash, di penyimpanan bersama berumur pendek karena Vercel menjalankan banyak instance) dan tidak pernah ditulis ke `analytics_events`.
+- Setelah pengunjung booking, `customer_id` ditautkan ke `analytics_events` milik `visitor_id` yang sama (termasuk sesi sebelum booking dan event berikutnya), supaya admin bisa melihat jalur kunjungan pemesan. Penautan hanya untuk pengunjung yang menyetujui pencatatan. Karena data kunjungan menjadi tidak anonim setelah tertaut, hal ini wajib dijelaskan di banner (F-18) dan Kebijakan Privasi (F-19).
 - Pengunjung yang memilih "Tolak" di banner tidak mengirim event apa pun dari browser.
 - Halaman `/admin` dan `/mitra` tidak dicatat.
 
 ### 5.3 Penyimpanan
 
 - `analytics_events` (data mentah) disimpan 13 bulan, lalu dihapus otomatis lewat `pg_cron`.
-- `daily_stats` (ringkasan per hari per venue, sumber, perangkat) disimpan selamanya dan dipakai dashboard supaya cepat.
-- Ringkasan diperbarui setiap jam. Angka hari ini dihitung langsung dari data mentah.
+- `daily_stats` (ringkasan per hari per venue, sumber, perangkat) disimpan selamanya dan dipakai dashboard supaya cepat, khusus untuk angka yang bisa dijumlahkan (kunjungan, tampilan, booking, pendapatan). `pengunjung_unik` di `daily_stats` hanya berlaku untuk satu hari itu; pengunjung unik untuk rentang lebih dari satu hari selalu dihitung dari data mentah.
+- Ringkasan diperbarui setiap jam (batas hari mengikuti WIB). Angka hari ini dihitung langsung dari data mentah.
+- Rentang yang lebih tua dari 13 bulan hanya menampilkan angka dari `daily_stats`; pengunjung unik dan baru/kembali untuk rentang itu ditandai "tidak tersedia".
 
 ## 6. Fitur
 
@@ -107,9 +114,9 @@ Prioritas: **P0** wajib untuk peluncuran, **P1** segera setelahnya, **P2** nanti
 
 | ID | Fitur | Prioritas | Keterangan |
 |---|---|---|---|
-| AD-01 | Kartu angka utama | P0 | Pengunjung unik, kunjungan, booking lunas, pendapatan, konversi, okupansi. Masing-masing dengan perubahan dibanding periode sebelumnya (naik/turun, persen) |
+| AD-01 | Kartu angka utama | P0 | Pengunjung unik, kunjungan, booking lunas, pendapatan, konversi, okupansi. Masing-masing dengan perubahan dibanding periode sebelumnya (naik/turun, persen; poin persen untuk konversi dan okupansi) |
 | AD-02 | Grafik tren | P0 | Garis per hari: kunjungan dan booking lunas dalam satu grafik (dua sumbu) |
-| AD-03 | Perlu perhatian | P0 | Daftar singkat: pengajuan venue menunggu, refund menunggu, booking dikunci yang hampir hangus, venue mitra tanpa foto |
+| AD-03 | Perlu perhatian | P0 | Daftar singkat yang bisa ditindaklanjuti: pengajuan venue menunggu, refund menunggu, booking lunas hari ini yang belum check-in setelah jam mainnya lewat, venue mitra tanpa foto, venue mitra dengan kontak resmi belum terverifikasi |
 | AD-04 | Aktivitas terbaru | P1 | 10 booking dan pengajuan terakhir |
 
 ### 6.2 Rekap pengunjung
@@ -121,7 +128,7 @@ Prioritas: **P0** wajib untuk peluncuran, **P1** segera setelahnya, **P2** nanti
 | AD-12 | Sumber kunjungan | P0 | Tabel + batang: Google, Instagram, WhatsApp, Langsung, dan lainnya. Kolom: kunjungan, pengunjung, booking lunas, konversi |
 | AD-13 | Perangkat | P0 | HP / tablet / desktop: kunjungan dan konversi |
 | AD-14 | Halaman teratas | P0 | 10 halaman dengan tampilan terbanyak |
-| AD-15 | Venue paling dilihat | P0 | Per venue: tampilan venue, booking lunas, konversi. Venue dengan banyak tampilan tapi konversi rendah ditandai |
+| AD-15 | Venue paling dilihat | P0 | Per venue: tampilan venue, booking lunas online, konversi (booking lunas online ÷ tampilan venue). Badge "Perlu dicek" bila tampilan venue ≥ 50 dalam rentang itu dan konversinya kurang dari separuh median konversi venue lain |
 | AD-16 | Corong booking | P0 | Kunjungan → lihat venue → pilih jam → isi data → slot dikunci → lunas. Jumlah dan persen yang lanjut di tiap langkah |
 | AD-17 | Pencarian populer | P1 | Kecamatan dan jam yang paling sering dicari, termasuk pencarian yang tidak menemukan slot kosong |
 | AD-18 | Waktu kunjungan | P1 | Heatmap hari × jam: kapan orang paling banyak berkunjung |
@@ -143,14 +150,14 @@ Prioritas: **P0** wajib untuk peluncuran, **P1** segera setelahnya, **P2** nanti
 
 | ID | Fitur | Prioritas | Keterangan |
 |---|---|---|---|
-| AD-30 | Kelola venue | P0 | Tabel venue: status, terverifikasi, bisa booking, unggulan & urutan, jumlah lapangan, jumlah foto. Ubah detail venue, lapangan, harga |
+| AD-30 | Kelola venue | P0 | Tabel venue: status, terverifikasi, bisa booking, unggulan & urutan, data contoh, jumlah lapangan, jumlah foto. Ubah detail venue, lapangan, harga. Verifikasi kontak resmi (PRD A-01): kontak hanya tampil di website setelah ditandai `kontak_terverifikasi`. Matikan `data_contoh` setelah harga dan jadwal dikonfirmasi pengelola |
 | AD-31 | Venue unggulan | P0 | Pilih 4 sampai 6 venue dan atur urutan dengan seret-lepas. Hanya venue terverifikasi dengan foto yang bisa dipilih |
 | AD-32 | Pengajuan venue | P0 | Daftar pengajuan dengan status (`menunggu` / `disetujui` / `ditolak`). Setujui: membuat venue draf, akun mitra, dan mengirim undangan login ke email pemilik. Tolak: wajib isi alasan |
 | AD-33 | Booking | P0 | Semua booking: cari kode/nama/WA, saring status, venue, tanggal. Detail, batalkan, tandai check-in |
 | AD-34 | Pembayaran & refund | P0 | Daftar pembayaran. Proses refund dengan alasan. Status refund |
 | AD-35 | Akun & mitra | P0 | Daftar akun admin, pemantau, mitra, dan venue yang dikelola. Undang, nonaktifkan, ubah peran |
-| AD-36 | Pencairan dana | P1 | Rekap per venue per periode dan status pencairan |
-| AD-37 | Log aktivitas | P0 | Semua perubahan oleh admin: siapa, apa, kapan, data sebelum dan sesudah |
+| AD-36 | Pencairan dana | P0 | Rekap per venue per periode dan tandai pencairan diproses/dicairkan (P0 karena mitra melihat status pencairan di PRD M-08). Pencairan otomatis lewat payment gateway: P1 |
+| AD-37 | Log aktivitas | P0 | Semua perubahan oleh admin: siapa, apa, kapan, data sebelum dan sesudah. Untuk data pribadi pemesan, log hanya mencatat **kolom** yang berubah, tidak menyimpan nilainya (lihat bagian 9) |
 
 ### 6.5 Laporan dan ekspor
 
@@ -164,6 +171,7 @@ Prioritas: **P0** wajib untuk peluncuran, **P1** segera setelahnya, **P2** nanti
 Berlaku di semua halaman rekap:
 - **Rentang tanggal:** Hari ini, Kemarin, 7 hari, 30 hari, Bulan ini, Bulan lalu, Tahun ini, atau pilih sendiri. Bandingkan otomatis dengan periode sebelumnya yang sama panjang.
 - **Venue** (satu atau beberapa), **kecamatan**, **perangkat**, **sumber kunjungan**.
+- Filter **perangkat** dan **sumber** berlaku untuk angka kunjungan dan untuk booking yang tersambung ke sesi kunjungan (`bookings.session_id`). Booking lain (walk-in, atau pemesan yang menolak pencatatan) dikelompokkan sebagai "Tidak diketahui" dan tetap terhitung di total tanpa filter.
 - Filter tersimpan di URL supaya tampilan rekap bisa dibagikan ke admin lain.
 
 ## 7. Alur utama admin
@@ -194,7 +202,7 @@ Berlaku di semua halaman rekap:
   - RLS: hanya admin yang bisa membaca `customers`, `analytics_events`, dan `admin_audit_log`
   - sesi admin berakhir setelah 12 jam tidak aktif (ditangani di aplikasi lewat `proxy.ts`/cookie aktivitas atau pengaturan sesi Auth)
 - **Privasi:**
-  - nomor WA disamarkan secara default (`0812****7890`)
+  - nomor WA disamarkan secara default (`0812••••7890`, sama dengan DESIGN-ADMIN bagian 7)
   - melihat data penuh, ekspor data pribadi, dan hapus data tercatat di log
   - tidak ada alamat IP yang disimpan
 - **Akurasi:** angka yang sama di halaman berbeda harus sama persis (memakai definisi di bagian 4 dan fungsi query yang sama).
@@ -210,9 +218,9 @@ Berlaku di semua halaman rekap:
 | Corong | RPC `admin_funnel(dari, sampai, filter)`: menghitung sesi yang mencapai tiap event secara berurutan |
 | Heatmap | RPC `admin_heatmap(dari, sampai, jenis, filter)`: jenis = kunjungan atau booking |
 | Pemesan | View `customer_stats` (jumlah booking, total belanja, booking pertama/terakhir per customer) |
-| Log | Trigger pada tabel `venues`, `venue_applications`, `bookings`, `refunds`, `payouts`, `customers`, `profiles` ditambah pencatatan dari server untuk aksi baca/ekspor data pribadi (`lihat_data_pribadi`, `ekspor_data_pribadi`) ke `admin_audit_log` |
+| Log | Trigger pada tabel `venues`, `venue_applications`, `bookings`, `refunds`, `payouts`, `customers`, `profiles` ditambah pencatatan dari server untuk aksi baca/ekspor data pribadi (`lihat_data_pribadi`, `ekspor_data_pribadi`) ke `admin_audit_log`. Untuk `customers`, nilai `nama`, `no_wa`, dan `email` di `data_sebelum`/`data_sesudah` diganti penanda "(diubah)", supaya data yang dihapus lewat AD-25 tidak tersisa di log |
 
-Semua RPC admin memeriksa `profiles.peran` (dan `profiles.aktif = true`) di dalam fungsi (`security definer` + cek peran), mengembalikan periode saat ini beserta periode pembanding sebelumnya, serta menyamarkan atau menolak data pribadi untuk peran pemantau. Trigger audit log hanya mencatat perubahan yang dilakukan oleh pelaku berwenang (admin/mitra), bukan aktivitas booking tamu atau `pg_cron` sistem.
+Semua RPC admin memeriksa `profiles.peran` (dan `profiles.aktif = true`) di dalam fungsi (`security definer` + cek peran), mengembalikan periode saat ini beserta periode pembanding sebelumnya, serta menyamarkan atau menolak data pribadi untuk peran pemantau. Trigger audit log hanya mencatat perubahan yang dilakukan oleh pelaku berwenang (admin/mitra), bukan aktivitas booking tamu atau `pg_cron` sistem. Pelaku diambil dari `auth.uid()`, jadi perubahan oleh admin dan mitra dijalankan lewat sesi login mereka (klien server dengan cookie, atau RPC), **bukan** lewat secret key. Bila kode server terpaksa memakai secret key, ia harus mengisi pelaku secara eksplisit.
 
 ## 10. Kriteria penerimaan
 
@@ -230,3 +238,6 @@ Semua RPC admin memeriksa `profiles.peran` (dan `profiles.aktif = true`) di dala
 - Apakah perlu peran Pemantau sejak awal, misalnya untuk dosen atau klien?
 - Apakah mitra juga boleh melihat rekap pengunjung untuk venue miliknya (versi terbatas)?
 - Berapa lama data pemesan disimpan setelah booking terakhir?
+- Banner pencatatan (PRD F-18) saat ini bersifat "jalan kecuali ditolak". Apakah cookie `visitor_id` baru dibuat setelah pengunjung menekan Setuju (opt-in)? Perlu dipastikan terhadap UU No. 27/2022.
+- Batas waktu sesi admin 12 jam: fitur batas sesi Supabase Auth hanya ada di paket berbayar. Kalau tetap paket gratis, batas ini dibuat di aplikasi (cookie aktivitas di `proxy.ts`).
+- Undangan login mitra (AD-32) memakai email Supabase. Email bawaan sangat dibatasi jumlahnya; sebelum dipakai sungguhan perlu SMTP sendiri.

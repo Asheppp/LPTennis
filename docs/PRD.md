@@ -337,7 +337,7 @@ Skema lengkap dibuat sebagai migrasi di `supabase/migrations/`. Nama kolom memak
 
 | Tabel | Kolom utama |
 |---|---|
-| `venues` | id, nama, slug, kecamatan, alamat, lat, lng, jam_buka, jam_tutup, jam_lampu, parkir_mobil, parkir_motor, parkir_catatan, aturan, kontak_resmi, status (mitra / info_saja / instansi / draf), terverifikasi, bisa_booking, unggulan, urutan_unggulan, data_contoh, dibuat_pada |
+| `venues` | id, nama, slug, kecamatan, alamat, lat, lng, jam_buka, jam_tutup, jam_lampu, parkir_mobil, parkir_motor, parkir_catatan, aturan, kontak_resmi, kontak_terverifikasi, status (mitra / info_saja / instansi / draf), terverifikasi, bisa_booking, unggulan, urutan_unggulan, data_contoh, dibuat_pada |
 | `venue_photos` | id, venue_id, storage_path, kategori (lapangan / parkir / ruang_ganti / lainnya), urutan, kredit |
 | `facilities`, `venue_facilities` | daftar fasilitas dan relasinya ke venue |
 | `courts` | id, venue_id, nama, permukaan, indoor, lampu, aktif |
@@ -365,13 +365,19 @@ Skema lengkap dibuat sebagai migrasi di `supabase/migrations/`. Nama kolom memak
 | `refunds` | id, booking_id, jumlah, alasan, status (menunggu / diproses / selesai / ditolak), diproses_oleh, dibuat_pada, selesai_pada |
 | `payouts` | id, venue_id, periode, jumlah, status (menunggu / diproses / dicairkan) |
 
+Status booking:
+- `dikunci`: slot ditahan oleh `hold_slots`, pembayaran belum dibuat.
+- `menunggu_bayar`: pemesan sudah memilih metode bayar dan pembayaran dibuat lewat `PaymentProvider`.
+- Keduanya berakhir di `dikunci_sampai` (15 menit sejak `hold_slots`, tidak diperpanjang). Bila lewat, `release_expired_holds()` mengubahnya menjadi `hangus`.
+- `lunas` → `selesai` setelah jam main lewat. Booking yang direfund penuh menjadi `batal` (refund sebagian tetap `lunas`), sehingga tidak dihitung sebagai booking lunas.
+
 **Rekap pengunjung** (rincian di PRD-ADMIN.md)
 
 | Tabel / view | Kolom utama |
 |---|---|
 | `analytics_events` | id, terjadi_pada, visitor_id (acak, anonim), session_id, nama_event, path, venue_id, referrer_domain, utm_source, utm_medium, utm_campaign, sumber (hasil normalisasi), properti (jsonb), perangkat (hp / tablet / desktop), browser, kota, customer_id (hanya setelah booking dibuat) |
-| `daily_stats` | ringkasan harian hasil agregasi: tanggal, kunjungan (jumlah sesi), pengunjung_unik, tampilan_halaman, tampilan_venue, booking_dibuat, booking_lunas, pendapatan, per dimensi (venue_id, sumber, perangkat) beserta baris agregat harian total |
-| `admin_audit_log` | id, user_id, aksi, objek, objek_id, data_sebelum, data_sesudah, terjadi_pada |
+| `daily_stats` | ringkasan harian hasil agregasi (hari WIB): tanggal, kunjungan (jumlah sesi), pengunjung_unik (hanya untuk hari itu, tidak boleh dijumlah antarhari), tampilan_halaman, tampilan_venue, booking_dibuat, booking_lunas, pendapatan, per dimensi (venue_id, sumber, perangkat) beserta baris agregat harian total |
+| `admin_audit_log` | id, user_id, aksi, objek, objek_id, data_sebelum, data_sesudah, terjadi_pada. Nilai nama, WA, dan email pemesan tidak disimpan di log (lihat PRD-ADMIN bagian 9) |
 
 **Fungsi database (RPC) utama**
 - `hold_slots(venue, court, tanggal, jam[], data_pemesan, addons[], visitor_id?, session_id?)`: mengunci slot dalam satu transaksi, membuat/menemukan `customers`, menghitung total di server, mengembalikan kode dan token.

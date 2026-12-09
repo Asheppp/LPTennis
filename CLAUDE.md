@@ -41,7 +41,8 @@ Router (dengan server, bukan static export), React 19, TypeScript strict, Tailwi
    `server-only`), tidak pernah berawalan `NEXT_PUBLIC_` atau diimpor di file `"use client"`.
    Angka uang dihitung di database/server. Timestamp disimpan UTC, aturan jam memakai WIB.
 7. **Desain & aksesibilitas** mengikuti DESIGN.md: target sentuh ≥ 44 px, kontras AA, dukung
-   `prefers-reduced-motion`, tanpa scroll menyamping di 360 / 768 / 1440 px.
+   `prefers-reduced-motion`, tanpa scroll menyamping di 360 / 768 / 1440 px. Panel admin baru
+   mengikuti DESIGN-ADMIN.md (pengecualian: target klik 36 px untuk mouse, tetap 44 px sentuh).
 8. **Routing.** Sesi login disegarkan dan `/mitra`, `/admin` dilindungi di `src/proxy.ts`
    (Next 16: `proxy`, bukan `middleware`). Pakai `venueHref()` untuk tautan venue.
    `useSearchParams` harus di dalam `<Suspense>`.

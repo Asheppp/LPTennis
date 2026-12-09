@@ -3,14 +3,14 @@
 Panduan tampilan panel admin. Dokumen ini **melanjutkan DESIGN.md**: logo, token warna, tipografi, radius, dan aturan aksesibilitas tetap sama. Yang berbeda hanya kepadatan dan komponen khusus admin.
 
 - Kebutuhan fitur: PRD-ADMIN.md
-- Versi: 0.1, 9 Desember 2026
+- Versi: 0.2, 10 Desember 2026 (0.1: 9 Desember 2026)
 
 ---
 
 ## 1. Prinsip
 
 1. **Angka dulu, hiasan belakangan.** Tidak ada animasi hero, foto besar, atau gradasi. Fokus ke angka, grafik, dan tabel.
-2. **Padat tapi lega.** Lebih rapat dari website publik supaya banyak data muat di satu layar, tetapi target klik tetap minimal 36 px (44 px di layar sentuh).
+2. **Padat tapi lega.** Lebih rapat dari website publik supaya banyak data muat di satu layar, tetapi target klik tetap minimal 36 px untuk pointer halus (mouse/trackpad) dan 44 px di layar sentuh (`@media (pointer: coarse)`). Ini **pengecualian resmi** dari aturan 44 px di DESIGN.md, khusus panel admin; 36 px tetap di atas batas WCAG 2.2 AA (24 px).
 3. **Setiap angka bisa ditelusuri.** Kartu angka dan titik grafik bisa diklik untuk membuka rincian atau tabel yang sudah terfilter.
 4. **Konsisten dengan website publik.** Logo, warna navy, dan font sama, supaya terasa satu produk.
 5. **Data pribadi disamarkan secara default.** Lihat bagian 7.
@@ -97,13 +97,13 @@ Maksimal 6 kategori per grafik (5 kategori teratas berdasarkan nilai + "Lainnya"
 **Berurutan** (heatmap): 6 tingkat dari `#EAF5FF` → `#B9DCF7` → `#7FB4E3` → `#3F7FC0` → `#1D4E89` → `#0B2545`. Sel kosong `#F4F7FB` dengan garis `#DFE6EF`. Teks di sel gelap berwarna putih.
 
 **Naik/turun** (perubahan dibanding periode sebelumnya):
-- Naik: `#15803D` + ikon panah atas
-- Turun: `#B91C1C` + ikon panah bawah
+- Naik: token `success` (`#166534`) + ikon panah atas
+- Turun: token `danger` (`#B42318`) + ikon panah bawah
 - Tetap (di bawah ±1%): `muted` + tanda "–"
 
 Selalu pakai ikon panah dan tanda +/−, jangan hanya warna. Untuk angka yang naiknya justru buruk (pembatalan, refund), warna dibalik.
 
-**Status** (sama dengan papan jadwal di DESIGN.md): lunas `#1D4E89`, menunggu bayar `#F2B544`, dikunci `#8FD0FF`, batal/hangus `#66768A`, refund `#B91C1C`, selesai `#15803D`. Badge status: latar warna 12% + teks warna gelap + titik warna, tidak hanya warna latar.
+**Status** (sama dengan papan jadwal di DESIGN.md): lunas `#1D4E89`, menunggu bayar `#F2B544`, dikunci `#8FD0FF`, batal/hangus `#66768A`, refund `danger` (`#B42318`), selesai `success` (`#166534`). Merah dan hijau memakai token yang sudah ada di `globals.css`, supaya tidak ada dua warna merah/hijau yang berbeda. Badge status: latar warna 12% + teks warna gelap + titik warna, tidak hanya warna latar.
 
 ## 5. Komponen
 
@@ -170,7 +170,7 @@ Library grafik yang disarankan: **Recharts** (sudah umum di React). Animasi graf
 ### 5.7 Status, dialog, dan pesan
 
 - **Badge status:** lihat bagian 4.
-- **Dialog konfirmasi** untuk tindakan yang tidak bisa dibatalkan (hapus data pemesan, refund, tolak pengajuan): judul jelas, ringkasan dampak, kolom alasan bila perlu, tombol utama merah `#B91C1C` dengan teks spesifik ("Hapus data pemesan", bukan "OK").
+- **Dialog konfirmasi** untuk tindakan yang tidak bisa dibatalkan (hapus data pemesan, refund, tolak pengajuan): judul jelas, ringkasan dampak, kolom alasan bila perlu, tombol utama merah (token `danger`, `#B42318`) dengan teks spesifik ("Hapus data pemesan", bukan "OK").
 - **Toast:** pojok kanan bawah, 4 detik, untuk konfirmasi sukses. Error tetap tampil sampai ditutup.
 - **Status kosong:** ikon garis + kalimat singkat + aksi ("Belum ada kunjungan di rentang ini. Coba pilih 30 hari").
 - **Status error:** pesan + tombol "Coba lagi". Tidak menampilkan pesan teknis mentah.

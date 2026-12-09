@@ -344,3 +344,32 @@ Mengikuti docs/PROMPT-SUPABASE.md (Tahap 0) di branch baru `supabase` dari `prot
   ada di akun, jadi yang dipakai adalah proyek yang juga dituju `.mcp.json`. `.env.local` berisi
   URL dan publishable key proyek ini; secret key diisi sendiri oleh pemilik. Dengan env terisi,
   `/admin` dan `/mitra` diarahkan ke `/masuk` (syarat selesai Tahap 0 terpenuhi).
+
+## 2026-12-10 — Koreksi PRD-ADMIN v0.2, DESIGN-ADMIN v0.2, dan PRD §8
+
+Hasil evaluasi PRD-ADMIN (disetujui pemilik project, pilihan "A": koreksi dokumen dulu, lalu
+Tahap 1 mengikutinya). Sebagian koreksi sudah ada di `docs/` sebelum evaluasi ini; yang
+ditambahkan sekarang:
+
+- **Definisi angka:** pengunjung unik dihitung distinct dari data mentah (tidak dijumlah dari
+  `daily_stats`); "kembali" = pernah berkunjung dalam 12 bulan sebelumnya; konversi memakai booking
+  lunas **online** dan perubahannya dalam poin persen; okupansi = jam terjual ÷ (jam buka − jam
+  diblokir), hanya venue `bisa_booking`, sama dengan Dashboard Mitra; booking direfund penuh
+  menjadi `batal`; periode pembanding untuk hari ini dipotong sampai jam yang sama.
+- **Filter perangkat/sumber** hanya berlaku untuk booking yang tersambung ke sesi; sisanya
+  "Tidak diketahui".
+- **Privasi & log:** log `customers` tidak menyimpan nilai nama/WA/email; pelaku log dari
+  `auth.uid()`, sehingga aksi admin/mitra lewat sesi login atau RPC, bukan secret key; penautan
+  visitor ke pemesan hanya untuk yang setuju dan wajib dijelaskan di banner/Kebijakan Privasi;
+  rate limit juga per IP (tidak disimpan). Format samaran WA disamakan `0812••••7890`.
+- **Operasional:** AD-03 diganti butir yang bisa ditindaklanjuti; ambang badge AD-15; AD-30
+  mendapat verifikasi kontak resmi (`venues.kontak_terverifikasi`) dan saklar `data_contoh`;
+  AD-36 naik ke P0 (mitra melihat status pencairan di M-08); A-02/A-03/A-04 ditulis eksplisit
+  di luar cakupan.
+- **PRD §8:** kolom `kontak_terverifikasi`; arti status `dikunci` vs `menunggu_bayar`;
+  `daily_stats.pengunjung_unik` hanya per hari.
+- **DESIGN-ADMIN:** target klik 36 px (mouse) / 44 px (sentuh) dicatat sebagai pengecualian
+  resmi dan ditambahkan ke CLAUDE.md; warna naik/turun/refund memakai token `success`/`danger`
+  yang sudah ada.
+- **Pertanyaan terbuka baru:** model persetujuan cookie (opt-in), batas sesi admin 12 jam di
+  paket gratis, SMTP untuk undangan mitra.
