@@ -1,27 +1,33 @@
 # CLAUDE.md — LP Tennis
 
-Website pencarian dan booking lapangan tenis se-Kota Semarang, dalam **mode prototipe tanpa
-backend** (docs/PRD.md §1.1). Next.js 16 App Router (static export), React 19, TypeScript
-strict, Tailwind v4.
+Website pencarian dan booking lapangan tenis se-Kota Semarang. Branch `supabase` mengubah
+prototipe data dummy (branch `prototype-dummy`, diarsipkan) menjadi **website dinamis dengan
+Supabase** (docs/PRD.md v0.4 §1.1), bertahap sesuai docs/PROMPT-SUPABASE.md. Next.js 16 App
+Router (dengan server, bukan static export), React 19, TypeScript strict, Tailwind v4.
 
 @AGENTS.md — Next.js di repo ini punya perubahan besar dari versi lama. Baca panduan di
 `node_modules/next/dist/docs/` sebelum menulis kode Next.
 
 ## Dokumen rujukan
 
-- `docs/PRD.md`: spesifikasi produk (v0.3, §1.1 mode prototipe)
-- `docs/PROMPT-MODE-DUMMY.md`: brief perombakan ke data dummy
+- `docs/PRD.md`: spesifikasi produk (v0.4, §1.1 versi Supabase, §1.2 checkout tamu)
+- `docs/PRD-ADMIN.md` dan `docs/DESIGN-ADMIN.md`: website admin dan rekap
+- `docs/PROMPT-SUPABASE.md`: tahapan perpindahan ke Supabase (berhenti di akhir tiap tahap)
+- `docs/PROMPT-MODE-DUMMY.md`: brief prototipe data dummy (arsip)
 - `docs/DESIGN.md`: token warna, tipografi, komponen, animasi
 - `docs/DECISIONS.md`: catatan keputusan teknis
 
 ## Aturan project
 
-1. **Tanpa backend.** Jangan menambah database, ORM, API route, server action, auth library,
-   atau environment variable wajib. `npm install && npm run dev` harus jalan tanpa `.env`, dan
-   `npm run build` harus menghasilkan static export (`out/`).
+1. **Backend = Supabase.** Postgres, Auth, Storage, Realtime lewat klien di `src/lib/supabase/`
+   (`server.ts`, `client.ts`, `admin.ts`). Jangan menambah ORM atau auth library lain. RLS aktif
+   di semua tabel sejak migrasi pertama. Skema hanya lewat `supabase/migrations/`.
+   `npm install && npm run dev` tetap jalan tanpa `.env.local` (mode prototipe) selama tahap
+   perpindahan belum selesai.
 2. **Semua akses data lewat `src/lib/store/`.** Komponen dan halaman tidak boleh mengimpor
-   `src/data/` atau memakai `localStorage` langsung. Data statis ada di `src/data/`; perubahan
-   pengguna disimpan lewat `storage.ts` dengan kunci berawalan `lptennis:` (fallback memori).
+   `src/data/`, `src/lib/supabase/`, atau memakai `localStorage` langsung. Isi store diganti ke
+   Supabase per tahap dengan bentuk fungsi yang sama sebisa mungkin. Selama masih dummy: data
+   statis di `src/data/`, perubahan pengguna lewat `storage.ts` dengan kunci `lptennis:`.
 3. **Error untuk pengguna** turunan `DemoError` (`src/lib/store/errors.ts`). Tampilkan dengan
    `errorMessage(err, fallback)`; aksi tombol pakai `runAction()` dari `components/ui/toast`.
    Toast sukses hanya setelah aksi berhasil. Penyimpanan penuh melempar `StorageFullError`.
@@ -30,12 +36,15 @@ strict, Tailwind v4.
    `08xx-xxxx-xxxx`. Tidak ada hotlink foto ke situs lain; foto lokal di `public/venues/{slug}/`.
 5. **Simulasi, bukan integrasi.** Pembayaran, notifikasi WhatsApp, dan email hanya simulasi di
    layar dengan label jelas ("simulasi", "Mode demo").
-6. **Keamanan.** `callbackUrl` hanya menerima path internal. Jangan commit `.env` atau rahasia.
+6. **Keamanan.** `callbackUrl` hanya menerima path internal. Jangan commit `.env`,
+   `.env.local`, atau rahasia. `SUPABASE_SECRET_KEY` hanya di server (`admin.ts` bertanda
+   `server-only`), tidak pernah berawalan `NEXT_PUBLIC_` atau diimpor di file `"use client"`.
+   Angka uang dihitung di database/server. Timestamp disimpan UTC, aturan jam memakai WIB.
 7. **Desain & aksesibilitas** mengikuti DESIGN.md: target sentuh ≥ 44 px, kontras AA, dukung
    `prefers-reduced-motion`, tanpa scroll menyamping di 360 / 768 / 1440 px.
-8. **Halaman statis.** Rute dinamis butuh `generateStaticParams`; data yang baru ada di browser
-   memakai query string (`/pembayaran?kode=`, `/tiket?kode=`, `/venue/baru?slug=`). Pakai
-   `venueHref()` untuk tautan venue. `useSearchParams` harus di dalam `<Suspense>`.
+8. **Routing.** Sesi login disegarkan dan `/mitra`, `/admin` dilindungi di `src/proxy.ts`
+   (Next 16: `proxy`, bukan `middleware`). Pakai `venueHref()` untuk tautan venue.
+   `useSearchParams` harus di dalam `<Suspense>`.
 9. **Catat keputusan** (menghapus/menambah dependensi, mengubah perilaku, menafsirkan PRD) di
    `docs/DECISIONS.md` dengan tanggal.
 10. Teks antarmuka dan komentar dalam Bahasa Indonesia.
@@ -47,9 +56,13 @@ npm run dev         # http://localhost:3000
 npm run typecheck
 npm run lint
 npm test            # Vitest (src/**/__tests__)
-npm run build       # static export ke out/
-npm start           # sajikan out/ (scripts/serve-out.mjs)
-npm run test:e2e    # Playwright, butuh Chrome; memakai dev server port 3000
+npm run build
+npm start           # next start
+npm run test:e2e    # Playwright, butuh Chrome; dev server port 3000 dengan env Supabase kosong
+npm run db:link     # hubungkan Supabase CLI ke proyek (sekali)
+npm run db:migrate  # terapkan supabase/migrations/ ke proyek terhubung
+npm run db:seed     # jalankan supabase/seed.sql
+npm run db:types    # buat ulang src/lib/supabase/database.types.ts
 node scripts/generate-og.mjs   # buat ulang public/og.png
 ```
 
@@ -66,8 +79,10 @@ Saat meringkas percakapan, pertahankan:
   testing di akhir").
 - Keputusan yang sudah dibuat beserta alasannya, terutama yang belum masuk `docs/DECISIONS.md`.
 - Hasil terakhir typecheck / lint / test / build / e2e, termasuk error yang belum beres.
+- Tahap PROMPT-SUPABASE yang sedang dikerjakan dan apakah sudah dikonfirmasi pengguna.
 - Jebakan lingkungan: Windows + PowerShell 5.1 (tulis file UTF-8 tanpa BOM), Playwright memakai
-  `channel: 'msedge'` untuk skrip ad hoc, dev server di port 3000.
+  `channel: 'msedge'` untuk skrip ad hoc, dev server di port 3000, Supabase CLI 3.x
+  (`config.jsonc`, perintah hosted butuh `--remote` dan konfirmasi).
 
 Boleh dibuang: isi file yang bisa dibaca ulang, log build/test lengkap, dan langkah eksplorasi
 yang sudah tidak relevan.

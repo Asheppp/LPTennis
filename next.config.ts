@@ -1,15 +1,15 @@
 import type { NextConfig } from 'next';
 
 /**
- * Mode prototipe: situs statis tanpa server (PRD §1.1). `npm run build` menghasilkan folder
- * `out/` yang bisa diunggah ke hosting statis mana pun.
+ * Versi dinamis dengan Supabase (PRD v0.4 §1.1): aplikasi berjalan dengan server Next.js
+ * (proxy untuk sesi login, route handler, webhook), jadi bukan static export lagi.
  */
 const nextConfig: NextConfig = {
-  output: 'export',
-  // Tiap halaman jadi `halaman/index.html`, cocok untuk semua hosting statis.
+  // Dipertahankan dari versi statis supaya semua URL (mis. /venue/slug/) tetap sama.
   trailingSlash: true,
   images: {
-    // Optimasi gambar butuh server; di situs statis gambar disajikan apa adanya.
+    // Foto masih di public/venues/. Optimasi gambar dinyalakan setelah foto pindah ke
+    // Supabase Storage (Tahap 2).
     unoptimized: true,
   },
 };

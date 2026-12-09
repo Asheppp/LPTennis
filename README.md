@@ -1,18 +1,23 @@
-# LP Tennis — prototipe
+# LP Tennis
 
-Website pencarian, perbandingan jadwal kosong, dan booking lapangan tenis se-Kota Semarang,
-dalam **mode prototipe tanpa backend** (PRD §1.1).
+Website pencarian, perbandingan jadwal kosong, dan booking lapangan tenis se-Kota Semarang.
 
-- Spesifikasi produk (v0.3, mode prototipe di §1.1): [docs/PRD.md](docs/PRD.md)
-- Brief perombakan ke data dummy: [docs/PROMPT-MODE-DUMMY.md](docs/PROMPT-MODE-DUMMY.md)
+Branch `supabase` sedang mengubah prototipe data dummy (branch `prototype-dummy`, diarsipkan)
+menjadi **website dinamis dengan Supabase** (PRD v0.4 §1.1), bertahap sesuai
+[docs/PROMPT-SUPABASE.md](docs/PROMPT-SUPABASE.md). **Status: Tahap 0 (fondasi) selesai.** Data
+dan login di halaman masih dari prototipe dummy sampai tahap berikutnya.
+
+- Spesifikasi produk (v0.4): [docs/PRD.md](docs/PRD.md)
+- Website admin: [docs/PRD-ADMIN.md](docs/PRD-ADMIN.md) · [docs/DESIGN-ADMIN.md](docs/DESIGN-ADMIN.md)
+- Langkah perpindahan ke Supabase: [docs/PROMPT-SUPABASE.md](docs/PROMPT-SUPABASE.md)
+- Brief prototipe data dummy (arsip): [docs/PROMPT-MODE-DUMMY.md](docs/PROMPT-MODE-DUMMY.md)
 - Panduan desain & animasi: [docs/DESIGN.md](docs/DESIGN.md)
 - Catatan keputusan teknis: [docs/DECISIONS.md](docs/DECISIONS.md)
 - Aturan project untuk asisten kode: [CLAUDE.md](CLAUDE.md) (merujuk [AGENTS.md](AGENTS.md))
 
-## Kenapa tanpa backend?
+## Data saat ini (prototipe, sementara)
 
-Prototipe ini dibuat untuk tugas dan demo alur produk, jadi tidak memakai database, server, atau
-layanan pembayaran sungguhan:
+Sampai Tahap 2–4 selesai, halaman masih memakai data dummy dari prototipe:
 
 - **Data statis** ada di `src/data/`: 19 venue tenis Semarang (nama, kecamatan, alamat, koordinat,
   jam buka dari riset Google Maps), dilengkapi harga, lapangan, fasilitas, akun demo, dan sekitar
@@ -30,14 +35,53 @@ layanan pembayaran sungguhan:
 
 ## Menjalankan
 
-Butuh Node.js 20+ dan npm. Tidak perlu `.env`, Postgres, Docker, atau akun layanan apa pun.
+Butuh Node.js 20+ dan npm.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Buka http://localhost:3000.
+Buka http://localhost:3000. Tanpa `.env.local` aplikasi tetap jalan dalam mode prototipe
+(dashboard /mitra dan /admin memakai login dummy).
+
+## Supabase
+
+1. Buat proyek di [supabase.com](https://supabase.com) (region Singapore).
+2. Salin `.env.example` menjadi `.env.local`, lalu isi dari dashboard Supabase,
+   **Project Settings → API Keys** (URL di **Project Settings → Data API**):
+
+   | Variabel                               | Isi                                                     | Dipakai di       |
+   | -------------------------------------- | ------------------------------------------------------- | ---------------- |
+   | `NEXT_PUBLIC_SUPABASE_URL`             | Project URL, `https://<ref>.supabase.co`                | browser + server |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key (`sb_publishable_…`) atau anon key lama | browser + server |
+   | `SUPABASE_SECRET_KEY`                  | Secret key (`sb_secret_…`) atau service_role key lama   | **server saja**  |
+
+   `.env.local` tidak di-commit. Secret key melewati RLS: jangan pernah diberi awalan
+   `NEXT_PUBLIC_` atau dipakai di file `"use client"`.
+
+3. Hubungkan Supabase CLI (terpasang sebagai devDependency) ke proyek, sekali saja:
+
+   ```bash
+   npx supabase login
+   npm run db:link        # pilih proyek; butuh kata sandi database
+   ```
+
+Setelah `.env.local` terisi, `/mitra` dan `/admin` diarahkan ke `/masuk` bila belum masuk
+dengan akun Supabase.
+
+| Skrip                | Fungsi                                                              |
+| -------------------- | ------------------------------------------------------------------- |
+| `npm run db:migrate` | Terapkan migrasi di `supabase/migrations/` ke proyek yang terhubung |
+| `npm run db:seed`    | Jalankan `supabase/seed.sql` di proyek yang terhubung               |
+| `npm run db:types`   | Buat ulang `src/lib/supabase/database.types.ts` dari skema proyek   |
+
+Perintah yang mengubah database hosted meminta konfirmasi; untuk otomatisasi set
+`SUPABASE_YES=1` di shell (bukan di `.env`).
+
+Klien Supabase ada di `src/lib/supabase/`: `server.ts` (Server Component / route handler, sesi
+dari cookie), `client.ts` (browser), dan `admin.ts` (secret key, ditandai `server-only`). Sesi
+disegarkan oleh `src/proxy.ts` (pengganti `middleware.ts` di Next 16).
 
 ## Akun demo
 
@@ -81,23 +125,22 @@ pengaju (diberi akhiran angka bila sudah dipakai, tampil di notifikasi admin), k
 Tombol **"Reset data demo"** ada di Dashboard Admin (sidebar dan tab "Data demo"). Tombol ini menghapus semua kunci `lptennis:` di browser lalu memuat ulang halaman.
 Bisa juga lewat DevTools → Application → Local Storage.
 
-## Build & deploy statis
+## Build & menjalankan produksi
 
 ```bash
-npm run build   # menghasilkan folder out/
-npm start       # menyajikan out/ di http://localhost:3000 (tanpa dependensi tambahan)
+npm run build
+npm start       # next start di http://localhost:3000
 ```
 
-`next.config.ts` memakai `output: 'export'`, jadi folder `out/` bisa diunggah ke hosting statis
-apa pun (Netlify, Vercel, GitHub Pages, Cloudflare Pages, atau server web biasa). Tidak ada
-environment variable yang wajib.
+Bukan static export lagi: aplikasi butuh server Next.js (proxy sesi login, nanti route handler dan
+webhook). Target hosting: Vercel (Tahap 8).
 
 Opsional: isi `NEXT_PUBLIC_SITE_URL` (mis. `https://lptennis.example`) saat build supaya gambar
 pratinjau Open Graph/Twitter (`public/og.png`) memakai URL lengkap domain hosting. Tanpa itu,
 URL gambar memakai `http://localhost:3000`. Gambar dibuat ulang dengan
 `node scripts/generate-og.mjs`.
 
-Catatan halaman statis:
+Catatan halaman (sampai data pindah ke Supabase):
 
 - Halaman venue bawaan dibuat saat build (`/venue/{slug}/`). Venue baru hasil pengajuan dibuat di
   browser, jadi memakai `/venue/baru?slug=…`.
@@ -124,7 +167,11 @@ npm test          # Vitest: harga, slot deterministik, kunci 15 menit, aturan 24
 npm run test:e2e  # Playwright: hero, styleguide, audit axe, alur demo (butuh Chrome)
 ```
 
+E2E saat ini menguji alur data dummy, jadi dev server untuk tes dijalankan dengan env Supabase
+dikosongkan (`playwright.config.ts`).
+
 ## Stack
 
-Next.js 16 (App Router, static export) · React 19 · TypeScript strict · Tailwind CSS v4 ·
-`qrcode` untuk QR di browser · Vitest + Testing Library · Playwright + axe-core.
+Next.js 16 (App Router) · React 19 · TypeScript strict · Tailwind CSS v4 · Supabase
+(`@supabase/supabase-js`, `@supabase/ssr`, Supabase CLI) · `qrcode` untuk QR di browser ·
+Vitest + Testing Library · Playwright + axe-core.

@@ -1,0 +1,2 @@
+-- Seed data LP Tennis. Diisi pada Tahap 1 (venue, lapangan, harga, fasilitas, add-on, foto)
+-- dari data di src/data/. Jalankan dengan `npm run db:seed`.

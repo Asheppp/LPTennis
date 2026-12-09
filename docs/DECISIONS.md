@@ -300,3 +300,47 @@ Logika store dan harga tidak diubah; semua perubahan di komponen dan CSS.
   daftar. Tombol "Reset data demo" tetap ada di Dashboard Admin.
 - Judul hero tidak lagi dipotong (`line-clamp-2` → `text-balance`), dan nama venue di kartu kecil
   hero boleh dua baris.
+
+## 2026-12-09 — Tahap 0 Supabase: fondasi
+
+Mengikuti docs/PROMPT-SUPABASE.md (Tahap 0) di branch baru `supabase` dari `prototype-dummy`.
+
+- **Dokumen:** PRD.md v0.4 (menimpa v0.3), PRD-ADMIN.md, DESIGN-ADMIN.md, dan PROMPT-SUPABASE.md
+  dipindah dari root ke `docs/`. DESIGN.md tidak ada versi baru, jadi yang lama dipakai.
+- **Dependensi baru:** `@supabase/supabase-js` 2.120, `@supabase/ssr` 0.12, `server-only`, dan
+  Supabase CLI 3.5 (`supabase`, devDependency, supaya versi CLI sama untuk semua orang).
+  `supabase init` membuat `supabase/config.jsonc` (CLI 3.x tidak lagi memakai `config.toml`).
+- **Klien:** `src/lib/supabase/server.ts` (cookie, `server-only`), `client.ts` (browser, satu
+  instance), `admin.ts` (secret key, `server-only`), `env.ts` (membaca env publik), dan
+  `database.types.ts` sementara (ditimpa `npm run db:types` setelah Tahap 1).
+- **Proxy, bukan middleware:** Next 16 mengganti `middleware.ts` dengan `src/proxy.ts`
+  (runtime Node). Proxy memanggil `auth.getClaims()` untuk memvalidasi dan menyegarkan sesi, lalu
+  mengarahkan `/mitra*` dan `/admin*` yang belum login ke `/masuk/?callbackUrl=…&perlu=…`.
+  Pengecekan peran (`profiles.peran`) baru dibuat di Tahap 4 bersama login Supabase.
+- **Selama perpindahan, proxy hanya aktif bila env Supabase terisi.** Tanpa `.env.local`, aplikasi
+  tetap jalan dalam mode prototipe (dashboard memakai login dummy), sehingga `npm run dev` dan
+  e2e alur dummy masih bisa dipakai sampai Tahap 3–4 menggantinya. Konsekuensi: setelah
+  `.env.local` terisi, dashboard dummy tidak bisa dibuka sampai login Supabase ada (Tahap 4).
+- **E2E:** `playwright.config.ts` menjalankan dev server dengan env Supabase dikosongkan (Next
+  tidak menimpa variabel proses yang sudah ada, termasuk string kosong), supaya tes alur dummy
+  tidak terkunci proxy. Dihapus di Tahap 4.
+- **Bukan static export lagi:** `output: 'export'` dihapus; `trailingSlash` dipertahankan supaya
+  URL tetap sama, `images.unoptimized` dipertahankan sampai foto pindah ke Storage (Tahap 2).
+  `npm start` kini `next start`; `scripts/serve-out.mjs` dihapus. Rute venue tetap memakai
+  `generateStaticParams` + `dynamicParams = false` sampai data venue dari Supabase (Tahap 2).
+- **Skrip database** (CLI 3.x menargetkan database lokal secara default, jadi semuanya memakai
+  `--remote` = proyek yang di-link): `db:link`, `db:migrate` (`db push --remote`), `db:seed`
+  (`db query --remote --file supabase/seed.sql`), `db:types`
+  (`gen types typescript --remote --schema public`).
+- **CLAUDE.md** diperbarui: aturan "tanpa backend/static export" diganti aturan Supabase (RLS,
+  secret key hanya di server, proxy), sesuai PRD v0.4.
+- **Perbaikan yang ikut di Tahap 0** (ketahuan dari audit e2e pada malam hari, bukan dari
+  perubahan Supabase): sel "Booking rutin" di papan jadwal mitra kini teks gelap (putih di atas
+  `status-member` hanya 3,6:1), wadah tabel papan jadwal yang bisa digeser diberi `tabIndex=0` +
+  `role="region"` supaya bisa dipakai keyboard walau semua jam sudah lewat, dan tes demo pemain
+  memilih tanggal besok supaya tidak gagal saat dijalankan setelah jam tutup.
+- **Proyek Supabase (2026-12-10):** "LPTennis", ref `eavlnnuaatefwgrxyxww`, region
+  ap-southeast-1 (Singapore), Postgres 17. Ref `nqxeuhmnaqgxzgxsxoxh` yang sempat disebut tidak
+  ada di akun, jadi yang dipakai adalah proyek yang juga dituju `.mcp.json`. `.env.local` berisi
+  URL dan publishable key proyek ini; secret key diisi sendiri oleh pemilik. Dengan env terisi,
+  `/admin` dan `/mitra` diarahkan ke `/masuk` (syarat selesai Tahap 0 terpenuhi).

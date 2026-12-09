@@ -10,6 +10,8 @@ test.describe('Alur demo tanpa backend', () => {
     await page.waitForURL((u) => u.pathname === '/');
 
     await page.goto('/venue/onosant-tennis-court');
+    // Tanggal besok: jam hari ini bisa sudah lewat semua bila tes dijalankan malam hari.
+    await page.getByRole('group', { name: 'Pilih tanggal' }).getByRole('button').nth(1).click();
     const slot = page
       .locator('#pilih-jadwal button[aria-label^="Jam "][aria-pressed="false"]')
       .first();

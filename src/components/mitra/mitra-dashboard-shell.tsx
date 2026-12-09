@@ -48,7 +48,8 @@ const SIDEBAR_TABS: Array<{ id: MitraTabId; label: string }> = [
 const CELL_STYLE: Record<ScheduleCellStatus, string> = {
   paid: 'bg-status-paid text-surface border-status-paid',
   wait: 'bg-status-wait text-ink border-status-wait',
-  member: 'bg-status-member text-surface border-status-member',
+  // Teks gelap: putih di atas ungu member hanya 3,6:1 (di bawah AA).
+  member: 'bg-status-member text-ink border-status-member',
   blocked: 'bg-status-blocked text-surface border-status-blocked',
   demo: 'bg-slot-booked text-muted border-border',
   past: 'bg-bg text-muted border-border border-dashed',
@@ -313,7 +314,14 @@ export function MitraDashboardShell({ user }: { user: PublicUser }) {
                       ))}
                     </div>
 
-                    <div className="relative mt-4 overflow-x-auto pb-2">
+                    {/* Bisa difokus supaya tabel yang digeser menyamping tetap bisa dipakai lewat
+                        keyboard, juga saat semua jam sudah lewat (tidak ada tombol di dalamnya). */}
+                    <div
+                      className="relative mt-4 overflow-x-auto pb-2"
+                      tabIndex={0}
+                      role="region"
+                      aria-label="Papan jadwal lapangan, bisa digeser menyamping"
+                    >
                       <table className="w-full border-collapse text-left text-[12px]">
                         <caption className="sr-only">
                           Jadwal lapangan per jam untuk {dashboard.tanggal}

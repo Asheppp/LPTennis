@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { VenueDetailView } from '@/components/venue/venue-detail-view';
 import { EMPTY_STATE, getPublicVenueSlugs, getVenueDetailBySlug } from '@/lib/store';
 
-// Situs statis: hanya venue yang ada saat build yang punya halaman.
+// Sampai data venue pindah ke Supabase (Tahap 2), hanya venue di src/data/ yang punya halaman.
 export const dynamicParams = false;
 
 export function generateStaticParams() {
