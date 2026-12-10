@@ -186,6 +186,19 @@ export async function konfirmasiBookingAction(kode: string): Promise<HasilAksi<{
   }
 }
 
+/** Konfirmasi dengan bayar tunai di venue: jam ditahan sampai 30 menit setelah jam main. */
+export async function konfirmasiTunaiAction(kode: string): Promise<HasilAksi<{ batas: string }>> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.rpc('confirm_booking_tunai', { p_kode: teks(kode, 16) });
+    if (error) return gagal(error);
+    segarkan();
+    return { ok: true, batas: String(data ?? '') };
+  } catch (err) {
+    return gagal(err);
+  }
+}
+
 export async function tandaiLunasAction(
   kode: string,
   metode: string,

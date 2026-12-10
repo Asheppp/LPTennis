@@ -80,16 +80,16 @@ Mengisi database dari nol (proyek baru):
 5. Isi nomor WA admin (`wa_admin`) dan instruksi bayar (`instruksi_bayar`) di tabel `settings` (nantinya lewat menu **Pengaturan** di `/admin/pengaturan` pada Tahap 6) sebelum menerima booking sungguhan.
 6. Cek kebijakan akses dan RPC booking: `npm run test:rls`.
 
-| Skrip                      | Fungsi                                                                                |
-| -------------------------- | ------------------------------------------------------------------------------------- |
-| `npm run db:migrate`       | Terapkan migrasi di `supabase/migrations/` ke proyek yang terhubung                   |
-| `npm run db:seed`          | Jalankan `supabase/seed.sql` di proyek yang terhubung (lewat CLI)                     |
-| `npm run db:seed:generate` | Buat ulang `supabase/seed.sql` dari data di `src/data/`                               |
-| `npm run db:seed:data`     | Isi data venue lewat API dengan secret key (tanpa CLI); isinya sama dengan `seed.sql` |
-| `npm run db:seed:akun`     | Buat/perbarui akun admin dan 2 mitra dari variabel `SEED_*` di `.env.local`           |
-| `npm run db:seed:pengaturan` | Isi `settings.wa_admin` dari `SEED_WA_ADMIN` di `.env.local`                        |
-| `npm run test:rls`         | Uji kebijakan RLS dan RPC booking WA terhadap proyek Supabase sungguhan               |
-| `npm run db:types`         | Buat ulang `src/lib/supabase/database.types.ts` dari skema proyek                     |
+| Skrip                        | Fungsi                                                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `npm run db:migrate`         | Terapkan migrasi di `supabase/migrations/` ke proyek yang terhubung                   |
+| `npm run db:seed`            | Jalankan `supabase/seed.sql` di proyek yang terhubung (lewat CLI)                     |
+| `npm run db:seed:generate`   | Buat ulang `supabase/seed.sql` dari data di `src/data/`                               |
+| `npm run db:seed:data`       | Isi data venue lewat API dengan secret key (tanpa CLI); isinya sama dengan `seed.sql` |
+| `npm run db:seed:akun`       | Buat/perbarui akun admin dan 2 mitra dari variabel `SEED_*` di `.env.local`           |
+| `npm run db:seed:pengaturan` | Isi `settings.wa_admin` dari `SEED_WA_ADMIN` di `.env.local`                          |
+| `npm run test:rls`           | Uji kebijakan RLS dan RPC booking WA terhadap proyek Supabase sungguhan               |
+| `npm run db:types`           | Buat ulang `src/lib/supabase/database.types.ts` dari skema proyek                     |
 
 Perintah yang mengubah database hosted meminta konfirmasi; untuk otomatisasi set
 `SUPABASE_YES=1` di shell (bukan di `.env`).
@@ -103,8 +103,8 @@ disegarkan oleh `src/proxy.ts` (pengganti `middleware.ts` di Next 16).
 Masuk di `/masuk` dengan **email** dan kata sandi. Akun dibuat oleh `npm run db:seed:akun` dari
 variabel `SEED_*` di `.env.local`:
 
-| Peran         | Email                     | Kata sandi            | Catatan                        |
-| ------------- | ------------------------- | --------------------- | ------------------------------ |
+| Peran         | Email                      | Kata sandi                    | Catatan                        |
+| ------------- | -------------------------- | ----------------------------- | ------------------------------ |
 | Mitra OnoSant | `SEED_MITRA_ONOSANT_EMAIL` | `SEED_MITRA_ONOSANT_PASSWORD` | Mengelola OnoSant Tennis Court |
 | Mitra Unity   | `SEED_MITRA_UNITY_EMAIL`   | `SEED_MITRA_UNITY_PASSWORD`   | Mengelola Unity Sports Center  |
 | Admin         | `SEED_ADMIN_EMAIL`         | `SEED_ADMIN_PASSWORD`         | Semua venue + ringkasan admin  |
@@ -133,7 +133,8 @@ domain aplikasi + `/atur-sandi/` sebelum dipakai di produksi.
 5. **E-tiket** di `/tiket/[kode]?t=[token]`: tersedia setelah booking berstatus `lunas` atau
    `selesai`, berisi kode `LPT-XXXXX` dan QR untuk check-in di venue.
 6. **Dashboard Mitra** (`/mitra`): papan jadwal + KPI, check-in kode/QR, walk-in, blokir slot,
-   antrian konfirmasi dengan tautan WhatsApp (template dari `settings`), semua booking, riwayat
+   antrian konfirmasi dengan tautan WhatsApp (template dari `settings`; pemain bayar lewat QRIS
+   atau tunai di tempat, yang menahan jam sampai 30 menit setelah jam main), semua booking, riwayat
    pembayaran, lapangan & tarif, profil venue, fasilitas, dan unggah foto.
 7. **Dashboard Admin** (`/admin`): saat ini ringkasan platform (venue terverifikasi, booking hari
    ini, antrian) dan peringatan bila instruksi bayar masih placeholder. Pengelolaan penuh

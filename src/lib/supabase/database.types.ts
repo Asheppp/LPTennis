@@ -237,6 +237,7 @@ export type Database = {
         Row: {
           akses_token: string
           alasan_batal: string | null
+          bayar_di_tempat: boolean
           catatan_admin: string | null
           check_in_pada: string | null
           court_id: string
@@ -265,6 +266,7 @@ export type Database = {
         Insert: {
           akses_token?: string
           alasan_batal?: string | null
+          bayar_di_tempat?: boolean
           catatan_admin?: string | null
           check_in_pada?: string | null
           court_id: string
@@ -292,6 +294,7 @@ export type Database = {
         Update: {
           akses_token?: string
           alasan_batal?: string | null
+          bayar_di_tempat?: boolean
           catatan_admin?: string | null
           check_in_pada?: string | null
           court_id?: string
@@ -1071,6 +1074,7 @@ export type Database = {
         Returns: boolean
       }
       confirm_booking: { Args: { p_kode: string }; Returns: string }
+      confirm_booking_tunai: { Args: { p_kode: string }; Returns: string }
       create_booking: {
         Args: {
           p_addons?: Json
@@ -1120,6 +1124,7 @@ export type Database = {
       mitra_antrian: {
         Args: { p_venue: string }
         Returns: {
+          bayar_di_tempat: boolean
           court_nama: string
           dibuat_pada: string
           ditahan_sampai: string

@@ -191,6 +191,7 @@ interface BookingPublikMentah {
   durasi_jam: number;
   total: number;
   ditahan_sampai: string | null;
+  bayar_di_tempat?: boolean;
   wa_dibuka_pada: string | null;
   dibuat_pada: string;
   check_in_pada: string | null;
@@ -225,6 +226,7 @@ export async function ambilBookingPublik(
     durasiJam: b.durasi_jam,
     total: b.total,
     ditahanSampai: b.ditahan_sampai,
+    bayarDiTempat: b.bayar_di_tempat ?? false,
     waDibukaPada: b.wa_dibuka_pada,
     dibuatPada: b.dibuat_pada,
     checkInPada: b.check_in_pada,

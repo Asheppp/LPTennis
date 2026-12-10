@@ -55,6 +55,8 @@ export interface AntrianItem {
   ditahanSampai: string | null;
   waDibukaPada: string | null;
   dibuatPada: string;
+  /** Pemain bayar tunai ke pengelola saat datang; jam ditahan sampai jam main. */
+  bayarDiTempat: boolean;
 }
 
 export interface BookingItem {
@@ -146,6 +148,7 @@ export interface TeksWa {
   instruksiBayar: string;
   templateKonfirmasi: string;
   templateBayar: string;
+  templateTunai: string;
   templateLunas: string;
   templateTolak: string;
   templateBatal: string;
@@ -283,6 +286,7 @@ export async function ambilAntrian(venueId: string): Promise<AntrianItem[]> {
     ditahanSampai: b.ditahan_sampai,
     waDibukaPada: b.wa_dibuka_pada,
     dibuatPada: b.dibuat_pada ?? '',
+    bayarDiTempat: b.bayar_di_tempat ?? false,
   }));
 }
 
@@ -442,6 +446,7 @@ export async function ambilTeksWa(): Promise<TeksWa> {
     instruksiBayar: teksNilai(nilai.instruksi_bayar),
     templateKonfirmasi: teksNilai(nilai.template_wa_konfirmasi),
     templateBayar: teksNilai(nilai.template_wa_bayar),
+    templateTunai: teksNilai(nilai.template_wa_tunai),
     templateLunas: teksNilai(nilai.template_wa_lunas),
     templateTolak: teksNilai(nilai.template_wa_tolak),
     templateBatal: teksNilai(nilai.template_wa_batal),

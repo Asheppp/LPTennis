@@ -158,7 +158,9 @@ export function BookingWaView({
     booking.status === 'menunggu_konfirmasi'
       ? 'Booking diajukan, tinggal konfirmasi lewat WhatsApp'
       : booking.status === 'menunggu_bayar'
-        ? 'Admin sudah konfirmasi, cek WhatsApp untuk cara bayar'
+        ? booking.bayarDiTempat
+          ? 'Admin sudah konfirmasi, bayar tunai saat datang'
+          : 'Admin sudah konfirmasi, cek WhatsApp untuk cara bayar'
         : bookingLunas(booking.status)
           ? 'Booking lunas, e-tiket siap'
           : booking.status === 'ditolak'
@@ -176,8 +178,12 @@ export function BookingWaView({
         </h1>
         {aktif && sisaMs !== null ? (
           <p className="text-muted mt-2 text-[15px]">
-            {booking.status === 'menunggu_konfirmasi' ? 'Batas konfirmasi' : 'Batas bayar'}:{' '}
-            <span className="text-ink font-semibold">{jamWib(booking.ditahanSampai!)} WIB</span>
+            {booking.status === 'menunggu_konfirmasi'
+              ? 'Batas konfirmasi'
+              : booking.bayarDiTempat
+                ? 'Bayar tunai ke pengelola saat datang. Jam ditahan sampai'
+                : 'Batas bayar'}
+            : <span className="text-ink font-semibold">{jamWib(booking.ditahanSampai!)} WIB</span>
             {' · '}sisa{' '}
             <span
               className="text-ink font-display font-bold tabular-nums"

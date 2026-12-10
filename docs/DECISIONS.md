@@ -183,6 +183,7 @@ Sesuai PRD §1.1 dan permintaan revisi: website berjalan tanpa database, server,
 Logika store dan harga tidak diubah; semua perubahan di komponen dan CSS.
 
 ### Filter daftar venue
+
 - **HP (< 768 px):** satu baris berisi tombol "Filter" (badge jumlah filter aktif) dan dropdown
   urutan. "Filter" membuka bottom sheet (`components/ui/bottom-sheet.tsx`): kecamatan dan
   permukaan (pilihan tunggal), tipe, fasilitas (checklist 10 fasilitas, bukan lagi 4 chip), dan
@@ -202,6 +203,7 @@ Logika store dan harga tidak diubah; semua perubahan di komponen dan CSS.
   ada di atas. Kartu venue tetap satu tombol utama ("Lihat jadwal").
 
 ### Transisi beranda → halaman venue
+
 - Memakai `<ViewTransition>` React 19.3 bawaan App Router Next 16.5 (tanpa konfigurasi, lihat
   `node_modules/next/dist/docs/app/guides/view-transitions.md`). Nama unik per slug:
   `venue-media-{slug}` (gambar kartu ↔ foto utama galeri/ilustrasi) dan `venue-title-{slug}`
@@ -212,7 +214,7 @@ Logika store dan harga tidak diubah; semua perubahan di komponen dan CSS.
   Browser tanpa View Transitions: `@supports not (view-transition-name: none)` → fade 200 ms.
   `prefers-reduced-motion`: semua animasi transisi `none`, pindah langsung.
 - **Kembali:** tautan "Kembali ke daftar venue" memakai `router.push(..., { transitionTypes:
-  ['nav-back'], scroll: false })` ke URL beranda terakhir, sehingga morph berjalan terbalik.
+['nav-back'], scroll: false })` ke URL beranda terakhir, sehingga morph berjalan terbalik.
   **Tombol back browser tidak dianimasikan**: Next/React sengaja melewati view transition untuk
   `popstate` (dokumentasi Next, "Browser history navigation"). Filter dan posisi scroll tetap
   dipulihkan.
@@ -228,6 +230,7 @@ Logika store dan harga tidak diubah; semua perubahan di komponen dan CSS.
   galeri dan kartu info yang sama, untuk halaman yang belum di-prefetch.
 
 ### Bar bawah HP di halaman venue
+
 - Dirender dari `VenueBookingSection`, jadi memakai state yang sama dengan ringkasan: total di bar
   adalah `grandTotal` yang sama (tidak dihitung ulang), dan "Lanjut bayar" memanggil
   `submitCheckout()` yang juga dipakai tombol "Bayar Sekarang".
@@ -574,3 +577,20 @@ menerapkannya dua kali.
   masih RLS-off di skema yang tidak diekspos; proteksi kata sandi bocor Supabase Auth masih mati.
 - **Belum selesai untuk produksi**: isi `settings.instruksi_bayar` dengan rekening resmi sebelum
   menerima booking sungguhan; atur Site URL / Redirect URLs Supabase Auth untuk `/atur-sandi/`.
+
+## 2026-12-10 — Cara bayar: QRIS atau tunai
+
+- Keputusan pemilik project: pembayaran cukup **QRIS atau tunai** supaya mudah bagi pemain.
+  `settings.instruksi_bayar` dan `settings.template_wa_bayar` diubah langsung di database (data,
+  bukan migrasi): QRIS = admin mengirim gambar QRIS di chat WhatsApp lalu pemain mengirim bukti;
+  tunai = bayar ke pengelola saat datang. Gambar QRIS dikirim manual karena link `wa.me` hanya
+  bisa membawa teks.
+- **Tunai di tempat** (migrasi `20261210150000_bayar_tunai_di_tempat`): booking QRIS tetap
+  hangus paling lambat 2 jam sebelum main, jadi tunai butuh jalur sendiri. Antrian mitra/admin
+  punya tombol "Konfirmasi – bayar tunai di tempat" (RPC `confirm_booking_tunai`): status
+  `menunggu_bayar`, `bookings.bayar_di_tempat = true`, dan jam ditahan sampai **30 menit setelah
+  jam main dimulai**. Pengelola menandai lunas (metode tunai) saat pemain datang; bila pemain tidak
+  datang, `expire_bookings` melepas jamnya otomatis setelah batas itu. Pesan WhatsApp memakai
+  `settings.template_wa_tunai`. Tombol "Perpanjang +30 menit" disembunyikan untuk booking tunai.
+  Halaman booking pemain menulis "Bayar tunai ke pengelola saat datang" alih-alih "Batas bayar".
+  Risiko yang diterima: jam bisa kosong bila pemain tunai tidak datang (tidak ada uang muka).

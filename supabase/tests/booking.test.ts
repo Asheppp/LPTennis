@@ -258,6 +258,36 @@ describe.skipIf(!configured)('RPC booking WhatsApp', () => {
     expect(batal.error?.message).toBe('BATAL_LEWAT_ADMIN');
   });
 
+  it('konfirmasi bayar tunai: jam ditahan sampai 30 menit setelah jam main, lalu lunas tunai', async () => {
+    const wa = `${PREFIX_WA}0012`;
+    const { data, error } = await booking(19, 1, wa);
+    expect(error).toBeNull();
+    const { kode, akses_token: token, total } = data![0]!;
+
+    const { data: batas, error: errTunai } = await mitra.rpc('confirm_booking_tunai', {
+      p_kode: kode,
+    });
+    expect(errTunai).toBeNull();
+    // Jam main 19.00 WIB = 12.00 UTC; ditahan sampai 30 menit sesudahnya.
+    expect(new Date(String(batas)).toISOString()).toBe(`${tanggal}T12:30:00.000Z`);
+
+    const publik = await service.rpc('get_booking_public', { p_kode: kode, p_token_or_wa: token });
+    expect(publik.data).toMatchObject({ status: 'menunggu_bayar', bayar_di_tempat: true });
+
+    // Tidak bisa dikonfirmasi dua kali.
+    const ulang = await mitra.rpc('confirm_booking_tunai', { p_kode: kode });
+    expect(ulang.error?.message).toBe('STATUS_TIDAK_SESUAI');
+
+    const bayar = await mitra.rpc('mark_paid', {
+      p_kode: kode,
+      p_metode: 'tunai',
+      p_jumlah: total,
+    });
+    expect(bayar.error).toBeNull();
+    const lunas = await service.rpc('get_booking_public', { p_kode: kode, p_token_or_wa: token });
+    expect(lunas.data).toMatchObject({ status: 'lunas' });
+  });
+
   it('pemain membatalkan booking yang belum lunas dan jamnya kembali kosong', async () => {
     const wa = `${PREFIX_WA}0010`;
     const { data } = await booking(18, 1, wa);

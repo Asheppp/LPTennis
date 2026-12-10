@@ -11,6 +11,7 @@ import { formatWibDateLabel } from '@/lib/timezone';
 import type { AntrianItem, TeksWa, VenueMitra } from '@/lib/mitra/data';
 import {
   konfirmasiBookingAction,
+  konfirmasiTunaiAction,
   perpanjangAction,
   tandaiLunasAction,
   tolakBookingAction,
@@ -65,16 +66,23 @@ export function TabAntrian({ venue, antrian, teksWa, origin }: PropsTabAntrian) 
     return tautanWa(a.noWa, isiTemplate(teksWa.templatePengingat, dataPesan(a)));
   }
 
-  async function konfirmasi(a: AntrianItem) {
+  async function konfirmasi(a: AntrianItem, tunai: boolean) {
     setMemproses(a.kode);
-    const hasil = await konfirmasiBookingAction(a.kode);
+    const hasil = tunai
+      ? await konfirmasiTunaiAction(a.kode)
+      : await konfirmasiBookingAction(a.kode);
     setMemproses(null);
     if (!hasil.ok) {
       showToast(hasil.pesan, 'danger');
       return;
     }
-    showToast(`${a.kode} dikonfirmasi. Kirim cara bayar lewat WhatsApp.`, 'success');
-    const pesan = isiTemplate(teksWa.templateBayar, {
+    showToast(
+      tunai
+        ? `${a.kode} dikonfirmasi, bayar tunai di venue. Kabari pemain lewat WhatsApp.`
+        : `${a.kode} dikonfirmasi. Kirim cara bayar lewat WhatsApp.`,
+      'success',
+    );
+    const pesan = isiTemplate(tunai ? teksWa.templateTunai : teksWa.templateBayar, {
       ...dataPesan(a),
       batas_bayar: `${waktuWib(hasil.batas)} WIB`,
     });
@@ -159,6 +167,9 @@ export function TabAntrian({ venue, antrian, teksWa, origin }: PropsTabAntrian) 
                   Pemain sudah membuka WhatsApp
                 </p>
               ) : null}
+              {a.bayarDiTempat ? (
+                <p className="text-[12px] font-semibold text-amber-700">Bayar tunai di venue</p>
+              ) : null}
             </div>
           </div>
 
@@ -176,21 +187,33 @@ export function TabAntrian({ venue, antrian, teksWa, origin }: PropsTabAntrian) 
 
           <div className="mt-3 flex flex-wrap gap-2">
             {a.status === 'menunggu_konfirmasi' ? (
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => konfirmasi(a)}
-                disabled={memproses === a.kode}
-              >
-                Konfirmasi tersedia
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => konfirmasi(a, false)}
+                  disabled={memproses === a.kode}
+                >
+                  Konfirmasi tersedia
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => konfirmasi(a, true)}
+                  disabled={memproses === a.kode}
+                >
+                  Konfirmasi – bayar tunai di tempat
+                </Button>
+              </>
             ) : null}
             <Button type="button" variant="primary" onClick={() => setLunasUntuk(a)}>
               Tandai lunas
             </Button>
-            <Button type="button" variant="secondary" onClick={() => perpanjang(a)}>
-              Perpanjang +30 menit
-            </Button>
+            {a.bayarDiTempat ? null : (
+              <Button type="button" variant="secondary" onClick={() => perpanjang(a)}>
+                Perpanjang +30 menit
+              </Button>
+            )}
             <Button type="button" variant="secondary" onClick={() => setTolakUntuk(a)}>
               Tolak
             </Button>
@@ -201,7 +224,9 @@ export function TabAntrian({ venue, antrian, teksWa, origin }: PropsTabAntrian) 
                 rel="noopener noreferrer"
                 className="text-surface rounded-control inline-flex min-h-[44px] items-center bg-[#1F7A4D] px-4 text-[14px] font-semibold"
               >
-                Buka WhatsApp (cara bayar)
+                {a.bayarDiTempat
+                  ? 'Buka WhatsApp (info bayar tunai)'
+                  : 'Buka WhatsApp (cara bayar)'}
               </a>
             ) : null}
           </div>
@@ -252,7 +277,7 @@ function ModalLunas({
   onTutup: () => void;
   onSukses: (aksesToken: string) => void;
 }) {
-  const [metode, setMetode] = useState('transfer');
+  const [metode, setMetode] = useState(item.bayarDiTempat ? 'tunai' : 'qris');
   const [jumlah, setJumlah] = useState(String(item.total));
   const [referensi, setReferensi] = useState('');
   const [error, setError] = useState<string | null>(null);

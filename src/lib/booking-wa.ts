@@ -129,6 +129,8 @@ export interface BookingPublik {
   durasiJam: number;
   total: number;
   ditahanSampai: string | null;
+  /** Dikonfirmasi dengan bayar tunai ke pengelola saat datang. */
+  bayarDiTempat: boolean;
   waDibukaPada: string | null;
   dibuatPada: string;
   checkInPada: string | null;
