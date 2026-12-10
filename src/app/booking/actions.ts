@@ -50,6 +50,13 @@ function bulat(v: unknown): number {
   return typeof v === 'number' && Number.isInteger(v) ? v : Number.NaN;
 }
 
+const POLA_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function uuidAtauNull(v: unknown): string | null {
+  const nilai = teks(v, 36);
+  return POLA_UUID.test(nilai) ? nilai : null;
+}
+
 export interface FormBooking {
   venueId: string;
   venueSlug: string;
@@ -63,6 +70,8 @@ export interface FormBooking {
   setuju: boolean;
   tambahan: Array<{ addonId: string; qty: number }>;
   turnstileToken: string | null;
+  visitorId?: string | null;
+  sessionId?: string | null;
 }
 
 export async function ajukanBookingAction(
@@ -94,6 +103,8 @@ export async function ajukanBookingAction(
             .slice(0, 20)
             .map((t) => ({ addonId: teks(t?.addonId, 64), qty: bulat(t?.qty) }))
         : [],
+      visitorId: uuidAtauNull(form.visitorId),
+      sessionId: uuidAtauNull(form.sessionId),
     };
     const hasil = await ajukanBooking(input);
     // Halaman venue (ISR) ikut diperbarui supaya jam ini tampil terisi bagi pengunjung lain.

@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useMemo, ViewTransition, type MouseEvent } from 'react';
+import { Suspense, useEffect, useMemo, ViewTransition, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -23,6 +23,7 @@ import { ShareVenueButton } from '@/components/venue/share-venue-button';
 import { VenueBookingSection } from '@/components/venue/venue-booking-section';
 import { VenueGallery } from '@/components/venue/venue-gallery';
 import { VenueInfoCards } from '@/components/venue/venue-info-cards';
+import { track } from '@/lib/analytics/klien';
 import { cn, formatRupiah } from '@/lib/format';
 import { homeReturnHref, markHomeRestore } from '@/lib/home-return';
 import { formatSurfaceLabel } from '@/lib/pricing';
@@ -75,6 +76,10 @@ export function VenueDetailView({ slug, initialVenue }: VenueDetailViewProps) {
     [state, slug, now, initialVenue],
   );
   const todayStr = now ? getWibTodayString(now) : null;
+
+  useEffect(() => {
+    track('venue_view', { venueId: venue.id, path: `/venue/${slug}` });
+  }, [venue.id, slug]);
 
   const router = useRouter();
 

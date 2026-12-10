@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { SearchIcon } from '@/components/ui/icons';
 import { Select } from '@/components/ui/input';
+import { track } from '@/lib/analytics/klien';
 import { formatJam } from '@/lib/format';
 import { formatWibDateLabel, getWibTodayString } from '@/lib/timezone';
 import {
@@ -55,6 +56,13 @@ export function HeroSearchForm({
       jam: jam ? Number.parseInt(jam, 10) : null,
     };
     const qs = buildVenueSearchQuery(nextFilters, today);
+    track('search', {
+      properti: {
+        kecamatan: area || null,
+        tanggal: nextFilters.tanggal,
+        jam: nextFilters.jam,
+      },
+    });
     router.push(qs ? `/?${qs}#daftar-venue` : '/#daftar-venue');
   }
 

@@ -10,6 +10,7 @@ import { TagChip } from '@/components/ui/chip';
 import { CarIcon, ClockIcon, MapPinIcon, NavigationIcon } from '@/components/ui/icons';
 import { useUserLocation } from '@/hooks/use-user-location';
 import { CourtSurfaceIllustration } from '@/components/venue/court-surface-illustration';
+import { track } from '@/lib/analytics/klien';
 import { cn, formatRupiah } from '@/lib/format';
 import { formatDistanceKm, haversineDistanceKm, SEMARANG_CENTER } from '@/lib/geo';
 import {
@@ -68,6 +69,16 @@ export function VenueDirectory({
   }, [restoreY]);
 
   function applyFilters(next: VenueSearchFilters) {
+    track('filter_apply', {
+      properti: {
+        kecamatan: next.area || null,
+        tanggal: next.tanggal,
+        jam: next.jam,
+        urut: next.urut,
+        hanyaBooking: next.hanyaBooking,
+        fasilitas: next.fasilitas.join(','),
+      },
+    });
     onQueryChange(buildVenueSearchQuery(next, todayStr));
   }
 

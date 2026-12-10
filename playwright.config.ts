@@ -7,7 +7,7 @@ loadEnvConfig(process.cwd(), true, { info: () => {}, error: console.error });
 export default defineConfig({
   testDir: './e2e',
   // Tes booking WhatsApp dan daftar venue memakai Supabase sungguhan: dijalankan lewat `npm run test:e2e:booking`.
-  testIgnore: ['**/booking-wa.spec.ts', '**/daftar-venue.spec.ts'],
+  testIgnore: ['**/booking-wa.spec.ts', '**/daftar-venue.spec.ts', '**/analitik.spec.ts'],
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
@@ -15,6 +15,17 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: 'http://localhost:3000',
+    // Banner pencatatan kunjungan sudah dijawab "Tolak" supaya tidak menutupi tombol yang diuji.
+    // Tes analitik membuat konteks sendiri tanpa pilihan ini.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: 'http://localhost:3000',
+          localStorage: [{ name: 'lp_analitik_pilihan', value: 'tolak' }],
+        },
+      ],
+    },
     trace: 'on-first-retry',
   },
   projects: [

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, Kanit, Plus_Jakarta_Sans } from 'next/font/google';
+import { Analitik } from '@/components/analytics/analitik';
 import { KatalogProvider } from '@/components/data/katalog-provider';
 import { Toaster } from '@/components/ui/toast';
 import { muatKatalogVenue } from '@/lib/store/katalog-server';
@@ -87,6 +88,7 @@ export default async function RootLayout({
         <KatalogProvider katalog={katalog}>
           {children}
           <Toaster />
+          <Analitik />
         </KatalogProvider>
       </body>
     </html>

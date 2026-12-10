@@ -142,6 +142,11 @@ domain aplikasi + `/atur-sandi/` sebelum dipakai di produksi.
 8. **Daftarkan venue** (`/daftar-venue`): pengajuan disimpan ke `venue_applications` lewat server
    action (Turnstile + rate limit 3 per jam per IP). Peninjauan dan persetujuan oleh admin menyusul
    di Tahap 6. Tanpa `.env.local`, formulir tetap memakai alur prototipe di browser.
+9. **Pencatatan kunjungan**: banner di kunjungan pertama (Setuju/Tolak). Setelah "Setuju", browser
+   mengirim `page_view`, `search`, `filter_apply`, `venue_view`, `slot_select`, dan `checkout_start`
+   ke `/api/track` (validasi Zod, buang bot, rate limit, tanpa IP), yang menulis `analytics_events`.
+   "Tolak" berarti tidak ada event dari browser. `refresh_daily_stats()` berjalan tiap jam (pg_cron)
+   dan event mentah > 13 bulan dihapus tiap hari. Halaman `/admin` dan `/mitra` tidak dicatat.
 
 ## Build & menjalankan produksi
 
@@ -188,14 +193,16 @@ untuk prototipe; ganti dengan foto dari pengelola sebelum dipublikasikan.
 npm run typecheck
 npm run lint
 npm test          # Vitest: harga, normalisasi WA, template, durasi, proxy, store
-npm run test:rls  # Vitest: RLS dan RPC booking WhatsApp terhadap Supabase
+npm run test:rls  # Vitest: RLS, RPC booking WhatsApp, dan analitik terhadap Supabase
 npm run test:e2e  # Playwright: hero, styleguide, audit axe, login & dashboard (butuh Chrome)
-npm run test:e2e:booking # Playwright: alur booking WhatsApp (HP) dan daftar venue dengan Supabase
+npm run test:e2e:booking # Playwright: booking WhatsApp (HP), daftar venue, dan pencatatan kunjungan
 ```
 
 `test:e2e` memakai `.env.local` dan akun `SEED_*` (login Supabase, penjagaan peran, semua tab
 dashboard mitra, audit axe), sedangkan `test:e2e:booking` menjalankan seluruh alur booking
-WhatsApp di viewport HP lewat `playwright.supabase.config.ts`.
+WhatsApp di viewport HP lewat `playwright.supabase.config.ts`. Kedua konfigurasi mengisi pilihan
+banner pencatatan dengan "Tolak" (`storageState`) supaya banner tidak menutupi tombol yang diuji;
+`e2e/analitik.spec.ts` membuat konteks browser sendiri tanpa pilihan itu.
 
 ## Stack
 

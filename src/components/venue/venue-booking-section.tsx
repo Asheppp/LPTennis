@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { SlotButton, type SlotStatus } from '@/components/ui/slot-button';
 import { MobileScheduleBar } from '@/components/venue/mobile-schedule-bar';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
+import { idAnalitik, track } from '@/lib/analytics/klien';
 import {
   DURASI_MAKS,
   formatRentangJam,
@@ -102,6 +103,8 @@ export function VenueBookingSection({
   const namaRef = useRef<HTMLInputElement | null>(null);
   const noWaRef = useRef<HTMLInputElement | null>(null);
   const setujuRef = useRef<HTMLInputElement | null>(null);
+  const slotDicatat = useRef(false);
+  const checkoutDicatat = useRef(false);
 
   const activeDay = scheduleDays.find((d) => d.dateStr === selectedDate) ?? scheduleDays[0];
   const activeCourt = venue.courts.find((c) => c.id === selectedCourtId) ?? venue.courts[0];
@@ -157,7 +160,15 @@ export function VenueBookingSection({
   function pilihJamMulai(hour: number) {
     setErrorMessage(null);
     setNotice(null);
-    setJamMulai(jamMulai === hour ? null : hour);
+    const memilih = jamMulai !== hour;
+    setJamMulai(memilih ? hour : null);
+    if (memilih && !slotDicatat.current) {
+      slotDicatat.current = true;
+      track('slot_select', {
+        venueId: venue.id,
+        properti: { tanggal: selectedDate, jam: hour, lapangan: activeCourt?.nama ?? null },
+      });
+    }
   }
 
   function ubahAddon(addonId: string, delta: number) {
@@ -205,6 +216,7 @@ export function VenueBookingSection({
 
     setSubmitting(true);
     setErrorMessage(null);
+    const anonim = idAnalitik();
     const hasil = await ajukanBookingAction({
       venueId: venue.id,
       venueSlug: venue.slug,
@@ -218,6 +230,8 @@ export function VenueBookingSection({
       setuju,
       tambahan: tambahanDipilih.map((a) => ({ addonId: a.id, qty: a.qty })),
       turnstileToken,
+      visitorId: anonim?.visitorId ?? null,
+      sessionId: anonim?.sessionId ?? null,
     });
     // Token Turnstile hanya berlaku sekali.
     setTurnstileReset((n) => n + 1);
@@ -486,6 +500,14 @@ export function VenueBookingSection({
                     autoComplete="name"
                     value={nama}
                     error={fieldErrors.nama}
+                    onFocus={() => {
+                      if (checkoutDicatat.current) return;
+                      checkoutDicatat.current = true;
+                      track('checkout_start', {
+                        venueId: venue.id,
+                        properti: { tanggal: selectedDate, jam: jamMulai, durasi },
+                      });
+                    }}
                     onChange={(e) => {
                       setNama(e.target.value);
                       if (fieldErrors.nama) setFieldErrors((p) => ({ ...p, nama: undefined }));

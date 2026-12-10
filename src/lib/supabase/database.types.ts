@@ -1204,6 +1204,7 @@ export type Database = {
           total: number
         }[]
       }
+      refresh_daily_stats: { Args: { p_hari?: number }; Returns: number }
       reject_booking: {
         Args: { p_alasan: string; p_kode: string }
         Returns: undefined

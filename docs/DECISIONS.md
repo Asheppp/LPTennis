@@ -610,3 +610,27 @@ menerapkannya dua kali.
 - Tes E2E `e2e/daftar-venue.spec.ts` ikut `npm run test:e2e:booking` (Supabase sungguhan) dan
   memakai `x-forwarded-for` acak supaya rate limit tidak terbawa antarputaran. Di produksi header
   ini diisi platform hosting.
+
+## 2026-12-10 — Pencatatan kunjungan (Tahap 5)
+
+- **`zod` ditambahkan kembali** (sempat dihapus saat prototipe) khusus untuk validasi muatan
+  `/api/track`, sesuai PROMPT-SUPABASE Tahap 5.
+- Banner F-18 (`src/components/analytics/analitik.tsx`) dipasang di root layout. Sebelum memilih,
+  tidak ada event. "Tolak" menghapus ID pengunjung dan sesi, dan booking tidak membawa
+  `visitor_id`/`session_id`. Pilihan dibaca lewat `useSyncExternalStore` (tanpa setState di effect).
+- `visitor_id`: cookie pihak pertama `lp_analitik_visitor` (12 bulan, juga disalin ke
+  localStorage). `session_id`: localStorage, berakhir setelah 30 menit tanpa aktivitas atau
+  berganti hari WIB. Sumber kunjungan (referrer/UTM) diambil sekali di awal sesi.
+- `/api/track` membuang bot dari user agent, membatasi 120 event per menit per `visitor_id`
+  (kunci di-hash), mengabaikan path `/admin`, `/mitra`, `/api`, membaca kota dari
+  `x-vercel-ip-city`, dan tidak menyimpan IP. Kegagalan pencatatan tidak pernah terlihat pengunjung.
+- Event server dari alur booking WhatsApp memakai nama baru (`booking_submit`, `wa_click`,
+  `booking_confirmed`, `booking_paid`, `booking_cancel`) menggantikan `booking_hold`/
+  `payment_success` pada PROMPT, karena tidak ada lagi kunci 15 menit atau pembayaran online.
+- Penautan pemesan: trigger `tautkan_pelanggan_analitik` mengisi `customer_id` event baru dari
+  booking terakhir dengan `visitor_id` yang sama. Event sebelum booking tidak diubah.
+- **Perbaikan**: `refresh_daily_stats()` dari migrasi `analitik` selalu gagal (variabel
+  `jumlah` ambigu dengan kolom) sehingga cron tiap jam error. Diperbaiki di migrasi
+  `20261210170000_perbaiki_refresh_daily_stats` dan sekarang dijaga oleh
+  `supabase/tests/analitik.test.ts`.
+- Tes E2E memakai `storageState` berisi pilihan "Tolak" supaya banner tidak menutupi bar booking HP.
