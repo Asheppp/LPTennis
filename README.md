@@ -139,8 +139,9 @@ domain aplikasi + `/atur-sandi/` sebelum dipakai di produksi.
 7. **Dashboard Admin** (`/admin`): saat ini ringkasan platform (venue terverifikasi, booking hari
    ini, antrian) dan peringatan bila instruksi bayar masih placeholder. Pengelolaan penuh
    (verifikasi venue, antrian semua venue, pengaturan) menyusul di Tahap 6.
-8. **Daftarkan venue** (`/daftar-venue`) masih memakai alur prototipe dan akan disambungkan ke
-   admin pada Tahap 6.
+8. **Daftarkan venue** (`/daftar-venue`): pengajuan disimpan ke `venue_applications` lewat server
+   action (Turnstile + rate limit 3 per jam per IP). Peninjauan dan persetujuan oleh admin menyusul
+   di Tahap 6. Tanpa `.env.local`, formulir tetap memakai alur prototipe di browser.
 
 ## Build & menjalankan produksi
 
@@ -189,7 +190,7 @@ npm run lint
 npm test          # Vitest: harga, normalisasi WA, template, durasi, proxy, store
 npm run test:rls  # Vitest: RLS dan RPC booking WhatsApp terhadap Supabase
 npm run test:e2e  # Playwright: hero, styleguide, audit axe, login & dashboard (butuh Chrome)
-npm run test:e2e:booking # Playwright (HP): alur booking WhatsApp lengkap dengan Supabase
+npm run test:e2e:booking # Playwright: alur booking WhatsApp (HP) dan daftar venue dengan Supabase
 ```
 
 `test:e2e` memakai `.env.local` dan akun `SEED_*` (login Supabase, penjagaan peran, semua tab

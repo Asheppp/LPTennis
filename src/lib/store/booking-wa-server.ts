@@ -86,6 +86,7 @@ export const BATAS = {
   batal: { batas: 6, jendelaDetik: 600 },
   status: { batas: 120, jendelaDetik: 600 },
   bukaWa: { batas: 30, jendelaDetik: 600 },
+  pengajuanVenue: { batas: 3, jendelaDetik: 3600 },
 } as const;
 
 export async function cekBatasPermintaan(aksi: keyof typeof BATAS, ip: string): Promise<void> {

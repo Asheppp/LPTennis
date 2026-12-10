@@ -594,3 +594,19 @@ menerapkannya dua kali.
   `settings.template_wa_tunai`. Tombol "Perpanjang +30 menit" disembunyikan untuk booking tunai.
   Halaman booking pemain menulis "Bayar tunai ke pengelola saat datang" alih-alih "Batas bayar".
   Risiko yang diterima: jam bisa kosong bila pemain tunai tidak datang (tidak ada uang muka).
+
+## 2026-12-10 — Pendaftaran venue ke Supabase (sisa Tahap 4)
+
+- `/daftar-venue` menulis `venue_applications` lewat server action `ajukanVenueAction`:
+  validasi → rate limit `pengajuanVenue` (3 per jam per hash IP, tabel `private.batas_permintaan`
+  yang sama dengan booking) → Turnstile → insert dengan secret key. Tidak ada migrasi baru: RLS
+  tabel ini hanya untuk admin, jadi pengunjung tidak diberi izin insert langsung.
+- Validasi dipindah ke fungsi murni `src/lib/pengajuan-venue.ts` yang dipakai juga oleh store
+  prototipe. Tambahan aturan: kecamatan harus salah satu kecamatan Kota Semarang; nomor WA disimpan
+  dalam format `62…` (sama dengan `private.normalisasi_wa`).
+- Pengajuan ganda (nama venue sama, status `menunggu`, tanpa beda huruf besar/kecil) ditolak.
+- `page.tsx` menjadi server component yang mengirim `online` ke `FormDaftarVenue`; tanpa
+  Supabase formulir tetap mode prototipe.
+- Tes E2E `e2e/daftar-venue.spec.ts` ikut `npm run test:e2e:booking` (Supabase sungguhan) dan
+  memakai `x-forwarded-for` acak supaya rate limit tidak terbawa antarputaran. Di produksi header
+  ini diisi platform hosting.

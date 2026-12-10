@@ -5,9 +5,10 @@
 import { MITRA_PASSWORD } from '@/data/users';
 import { DEFAULT_REFUND_POLICY, DEFAULT_RULES, DEMO_CONTACT } from '@/data/venues';
 import { SEMARANG_CENTER } from '@/lib/geo';
+import { validasiPengajuanVenue } from '@/lib/pengajuan-venue';
 import { buildStandardPriceRules } from '@/lib/pricing';
 import { uniqueUsername } from './auth';
-import { patchBooking, isValidWaNumber } from './booking';
+import { patchBooking } from './booking';
 import { DemoError } from './errors';
 import {
   findBooking,
@@ -184,35 +185,13 @@ export interface VenueApplicationInput {
   pengelolaResmi: boolean;
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export function submitVenueApplication(
   input: VenueApplicationInput,
   now: Date = new Date(),
 ): VenueApplicationRecord {
-  const namaPemilik = input.namaPemilik.trim();
-  const namaVenue = input.namaVenue.trim();
-  const email = input.email.trim().toLowerCase();
-  const alamat = input.alamat.trim();
-  const kecamatan = input.kecamatan.trim();
-  if (namaPemilik.length < 2) throw new AdminError('Nama pemilik minimal 2 karakter.');
-  if (!isValidWaNumber(input.noWa)) {
-    throw new AdminError('Nomor WhatsApp tidak valid. Contoh: 0812-3456-7890.');
-  }
-  if (!EMAIL_PATTERN.test(email)) throw new AdminError('Format email tidak valid.');
-  if (namaVenue.length < 3) throw new AdminError('Nama venue minimal 3 karakter.');
-  if (!kecamatan) throw new AdminError('Pilih kecamatan.');
-  if (alamat.length < 5) throw new AdminError('Alamat minimal 5 karakter.');
-  if (
-    !Number.isInteger(input.jumlahLapangan) ||
-    input.jumlahLapangan < 1 ||
-    input.jumlahLapangan > 12
-  ) {
-    throw new AdminError('Jumlah lapangan 1–12.');
-  }
-  if (!input.pengelolaResmi) {
-    throw new AdminError('Pengajuan hanya untuk pemilik atau pengelola resmi venue.');
-  }
+  const hasil = validasiPengajuanVenue(input);
+  if (!hasil.ok) throw new AdminError(hasil.pesan);
+  const { namaPemilik, namaVenue, email, alamat, kecamatan } = hasil.data;
   const state = getDemoState();
   const duplicate = state.applications.some(
     (a) => a.status === 'menunggu' && a.namaVenue.toLowerCase() === namaVenue.toLowerCase(),
