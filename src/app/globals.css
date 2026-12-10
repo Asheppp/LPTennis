@@ -188,6 +188,17 @@ body {
 
 /* Cetak e-tiket: hanya tiketnya, tanpa header, footer, dan notifikasi. */
 @media print {
+  @page {
+    margin: 10mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    min-height: auto !important;
+    display: block !important;
+  }
+
   body > header,
   header[class],
   footer,

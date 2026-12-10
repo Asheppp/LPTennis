@@ -32,7 +32,7 @@ export default async function TiketPage({ params, searchParams }: Props) {
   return (
     <>
       <SiteHeader mode="solid" />
-      <main id="main-content" className="lp-container flex-1 py-10 sm:py-12">
+      <main id="main-content" className="lp-container flex-1 py-10 sm:py-12 print:p-0">
         <TiketWa booking={booking} />
       </main>
       <SiteFooter />

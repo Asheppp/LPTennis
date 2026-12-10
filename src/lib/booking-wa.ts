@@ -166,7 +166,7 @@ function rupiah(n: number): string {
   return `Rp ${new Intl.NumberFormat('id-ID').format(n)}`;
 }
 
-function tanggalPanjang(tanggal: string): string {
+export function formatTanggalPanjang(tanggal: string): string {
   // tanggal "YYYY-MM-DD" (WIB); diformat di UTC supaya tidak bergeser hari.
   return new Intl.DateTimeFormat('id-ID', {
     weekday: 'long',
@@ -186,7 +186,7 @@ export function variabelKonfirmasi(b: BookingPublik, origin: string): VariabelTe
     nama: b.pemesan.nama ?? '-',
     venue: b.venue.nama,
     lapangan: b.lapangan.nama,
-    tanggal: tanggalPanjang(b.tanggal),
+    tanggal: formatTanggalPanjang(b.tanggal),
     jam: formatRentangJam(b.jamMulai, b.durasiJam),
     durasi: String(b.durasiJam),
     tambahan,
