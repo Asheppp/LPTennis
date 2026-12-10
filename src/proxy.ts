@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getSupabasePublicEnv } from '@/lib/supabase/env';
 
 /** Halaman yang wajib login. Peran diperiksa di layout server masing-masing. */
-const PROTECTED: Array<{ prefix: string; peran: 'mitra' | 'admin' }> = [
+const PROTECTED: Array<{ prefix: string; peran: 'pemain' | 'mitra' | 'admin' }> = [
+  { prefix: '/akun', peran: 'pemain' },
   { prefix: '/mitra', peran: 'mitra' },
   { prefix: '/admin', peran: 'admin' },
 ];
@@ -13,7 +14,7 @@ function protectedRoute(pathname: string) {
 }
 
 /**
- * Menyegarkan sesi Supabase di setiap request dan melindungi /mitra dan /admin.
+ * Menyegarkan sesi Supabase di setiap request dan melindungi /akun, /mitra, dan /admin.
  *
  * Bila Supabase belum dikonfigurasi (`.env.local` kosong), proxy tidak melakukan apa-apa:
  * dashboard masih memakai login dummy sampai Tahap 4 (lihat docs/DECISIONS.md).

@@ -1,7 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { ambilProfilSesi } from '@/lib/auth/sesi';
+import { kirimETiket } from '@/lib/notifikasi/e-tiket';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 /** Server action Dashboard Mitra. Semua akses memakai sesi pengguna, jadi RLS + RPC yang
@@ -204,7 +206,7 @@ export async function tandaiLunasAction(
   metode: string,
   jumlah: number,
   referensi: string,
-): Promise<HasilAksi<{ aksesToken: string }>> {
+): Promise<HasilAksi<{ aksesToken: string; emailETiket: string | null }>> {
   try {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.rpc('mark_paid', {
@@ -216,7 +218,11 @@ export async function tandaiLunasAction(
     if (error) return gagal(error);
     const baris = data?.[0];
     segarkan();
-    return { ok: true, aksesToken: baris?.akses_token ?? '' };
+    // E-tiket ke email pemesan lewat Notifier (simulasi). Gagal kirim tidak membatalkan pelunasan.
+    const h = await headers();
+    const origin = h.get('origin') ?? `https://${h.get('host') ?? 'localhost:3000'}`;
+    const kirim = await kirimETiket(teks(kode, 16), origin);
+    return { ok: true, aksesToken: baris?.akses_token ?? '', emailETiket: kirim?.tujuan ?? null };
   } catch (err) {
     return gagal(err);
   }

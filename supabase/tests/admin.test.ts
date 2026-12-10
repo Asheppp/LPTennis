@@ -332,6 +332,112 @@ describe.skipIf(!configured)('Panel admin', () => {
     expect(publik).toHaveLength(0);
   });
 
+  it('pencairan dihitung di database dan statusnya berurutan', async () => {
+    const b = await bookingLunas(`${PREFIX_WA}0004`, 11);
+    // Geser waktu bayar ke kemarin supaya periodenya sudah berakhir.
+    const kemarin = new Date(Date.now() + 7 * 3600_000);
+    kemarin.setUTCDate(kemarin.getUTCDate() - 1);
+    const hari = kemarin.toISOString().slice(0, 10);
+    const { data: bk } = await service.from('bookings').select('id').eq('kode', b.kode).single();
+    await service
+      .from('payments')
+      .update({ dibayar_pada: `${hari}T05:00:00Z` })
+      .eq('booking_id', bk!.id);
+
+    expect((await mitra.rpc('admin_pencairan', { p_dari: hari, p_sampai: hari })).error).not.toBeNull();
+    const rekap = await admin.rpc('admin_pencairan', { p_dari: hari, p_sampai: hari });
+    expect(rekap.error).toBeNull();
+    const baris = (
+      rekap.data as Array<{
+        venue_id: string;
+        diterima: number;
+        refund: number;
+        komisi: number;
+        dicairkan: number;
+        komisi_persen: number;
+        skema_biaya: string;
+      }>
+    ).find((x) => x.venue_id === venue.id)!;
+    expect(baris.diterima).toBeGreaterThanOrEqual(b.total);
+    const komisi = baris.skema_biaya === 'komisi' ? Math.round((baris.diterima * baris.komisi_persen) / 100) : 0;
+    expect(baris.komisi).toBe(komisi);
+    expect(baris.dicairkan).toBe(Math.max(0, baris.diterima - baris.refund - komisi));
+
+    const hariIni = hariIniWib();
+    expect(
+      (await admin.rpc('admin_buat_pencairan', { p_venue: venue.id, p_dari: hariIni, p_sampai: hariIni })).error
+        ?.message,
+    ).toBe('PERIODE_BELUM_SELESAI');
+    const buat = await admin.rpc('admin_buat_pencairan', { p_venue: venue.id, p_dari: hari, p_sampai: hari });
+    expect(buat.error).toBeNull();
+    const id = buat.data as string;
+    try {
+      const { data: po } = await service.from('payouts').select('jumlah, status').eq('id', id).single();
+      expect(po).toMatchObject({ jumlah: baris.dicairkan, status: 'menunggu' });
+      expect((await admin.rpc('admin_ubah_pencairan', { p_id: id, p_status: 'dicairkan' })).error).toBeNull();
+      expect((await admin.rpc('admin_ubah_pencairan', { p_id: id, p_status: 'diproses' })).error?.message).toBe(
+        'STATUS_TIDAK_SESUAI',
+      );
+      // Mitra venue itu bisa melihat pencairannya.
+      const { data: lihat } = await mitra.from('payouts').select('id').eq('id', id);
+      expect(lihat).toHaveLength(1);
+    } finally {
+      await service.from('payouts').delete().eq('id', id);
+    }
+  });
+
+  it('pemantau hanya membaca rekap dengan data disamarkan', async () => {
+    const email = `pemantau-uji-${Date.now().toString(36)}@example.com`;
+    const sandi = `Uji-${Date.now()}-pemantau!`;
+    const { data: dibuat, error } = await service.auth.admin.createUser({
+      email,
+      password: sandi,
+      email_confirm: true,
+    });
+    if (error) throw error;
+    const idPemantau = dibuat.user.id;
+    try {
+      await service.from('profiles').update({ peran: 'pemantau', nama: 'Pemantau Uji' }).eq('id', idPemantau);
+      const pemantau = createClient(url, publishableKey, opsi);
+      expect((await pemantau.auth.signInWithPassword({ email, password: sandi })).error).toBeNull();
+
+      const hari = hariIniWib();
+      expect((await pemantau.rpc('admin_summary', { p_dari: hari, p_sampai: hari })).error).toBeNull();
+      const daftar = await pemantau.rpc('admin_customers', {});
+      expect(daftar.error).toBeNull();
+      expect(JSON.stringify(daftar.data)).not.toMatch(/62\d{9,}/);
+
+      const { data: c } = await service.from('customers').select('id').not('no_wa', 'is', null).limit(1);
+      if (c?.length) {
+        expect((await pemantau.rpc('admin_lihat_kontak', { p_id: c[0]!.id })).error?.message).toBe('TIDAK_BERHAK');
+      }
+      // Daftar venue (tanpa data pribadi) boleh dibaca staf; mengubahnya tetap khusus admin.
+      expect((await pemantau.rpc('admin_venues')).error).toBeNull();
+      expect((await pemantau.rpc('admin_set_unggulan', { p_ids: [] })).error?.message).toBe('TIDAK_BERHAK');
+      expect((await pemantau.rpc('admin_log', {})).error?.message).toBe('TIDAK_BERHAK');
+      expect(
+        (await pemantau.rpc('admin_catat_log', { p_aksi: 'ekspor', p_objek: 'ekspor', p_objek_id: 'uji', p_data: {} }))
+          .error,
+      ).toBeNull();
+      expect(
+        (
+          await pemantau.rpc('admin_catat_log', {
+            p_aksi: 'ekspor_data_pribadi',
+            p_objek: 'ekspor',
+            p_objek_id: 'uji',
+            p_data: {},
+          })
+        ).error?.message,
+      ).toBe('TIDAK_BERHAK');
+      const ubah = await pemantau.from('venues').update({ catatan: 'uji' }).eq('id', venue.id).select('id');
+      expect(ubah.data ?? []).toHaveLength(0);
+      await pemantau.auth.signOut({ scope: 'local' });
+    } finally {
+      await service.from('admin_audit_log').delete().eq('user_id', idPemantau);
+      await service.auth.admin.deleteUser(idPemantau);
+    }
+  });
+
   it('admin tidak bisa menurunkan perannya sendiri', async () => {
     const { data: u } = await admin.auth.getUser();
     const r = await admin.rpc('admin_ubah_akun', { p_id: u.user!.id, p_peran: 'mitra', p_aktif: true });

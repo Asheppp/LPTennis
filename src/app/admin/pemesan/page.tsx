@@ -11,6 +11,7 @@ import {
   labelBanding,
   muat,
   opsiFilter,
+  peranPanel,
   type ParamHalaman,
 } from '@/lib/admin/halaman';
 import { formatAngka, formatPersen } from '@/lib/admin/rentang';
@@ -26,6 +27,7 @@ export default async function RekapPemesanPage({
   const sp = await searchParams;
   const { r, f } = bacaHalaman(sp);
   const satuan = bacaSatuan(sp, 'minggu');
+  const admin = (await peranPanel()) === 'admin';
 
   const [opsi, hasil] = await Promise.all([
     opsiFilter(),
@@ -46,9 +48,11 @@ export default async function RekapPemesanPage({
       filter={opsi}
       ekspor="venue"
       aksi={
-        <Link href="/admin/pemesan/daftar" className={buttonVariants({ variant: 'secondary' })}>
-          Daftar pemesan
-        </Link>
+        admin ? (
+          <Link href="/admin/pemesan/daftar" className={buttonVariants({ variant: 'secondary' })}>
+            Daftar pemesan
+          </Link>
+        ) : undefined
       }
     />
   );

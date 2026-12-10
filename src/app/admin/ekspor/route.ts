@@ -31,6 +31,8 @@ const TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
 
 type Param = Record<string, string>;
 
+const JENIS_REKAP = new Set(['ringkasan', 'tren', 'sumber', 'perangkat', 'venue']);
+
 function ambil(sp: URLSearchParams, k: string): string {
   return (sp.get(k) ?? '').trim();
 }
@@ -82,13 +84,17 @@ function balas(csv: string, nama: string): NextResponse {
 
 export async function GET(request: NextRequest) {
   const profil = await ambilProfilSesi();
-  if (!profil || profil.peran !== 'admin' || !profil.aktif) {
+  if (!profil || !profil.aktif || (profil.peran !== 'admin' && profil.peran !== 'pemantau')) {
     return NextResponse.json({ pesan: 'Ekspor hanya untuk admin LP Tennis.' }, { status: 403 });
   }
 
   const sp = request.nextUrl.searchParams;
   const param: Param = Object.fromEntries(sp.entries());
   const jenis = ambil(sp, 'jenis');
+  // Pemantau hanya boleh mengekspor rekap tanpa data pribadi maupun operasional.
+  if (profil.peran === 'pemantau' && !JENIS_REKAP.has(jenis)) {
+    return NextResponse.json({ pesan: 'Ekspor ini hanya untuk admin.' }, { status: 403 });
+  }
   const r = bacaRentang(param);
   const f = bacaFilter(param);
 

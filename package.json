@@ -25,6 +25,7 @@
     "db:types": "supabase gen types typescript --remote --schema public > src/lib/supabase/database.types.ts",
     "db:seed:akun": "node scripts/seed-akun.mjs",
     "db:seed:pengaturan": "node scripts/seed-pengaturan.mjs",
+    "db:seed:totp": "node scripts/seed-totp-admin.mjs",
     "db:uji-beban": "node scripts/uji-beban-admin.mjs",
     "db:foto": "vite-node --config vitest.config.ts scripts/upload-foto.ts"
   },

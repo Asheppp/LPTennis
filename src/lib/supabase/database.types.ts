@@ -1065,6 +1065,37 @@ export type Database = {
         }
         Relationships: []
       }
+      wa_verifikasi: {
+        Row: {
+          dibuat_pada: string
+          id: string
+          kedaluwarsa_pada: string
+          kode_hash: string
+          no_wa: string
+          percobaan: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          dibuat_pada?: string
+          id?: string
+          kedaluwarsa_pada: string
+          kode_hash: string
+          no_wa: string
+          percobaan?: number
+          user_id: string
+        }
+        Update: {
+          dibuat_pada?: string
+          id?: string
+          kedaluwarsa_pada?: string
+          kode_hash?: string
+          no_wa?: string
+          percobaan?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       customer_stats: {
@@ -1137,6 +1168,10 @@ export type Database = {
           p_venue?: string
         }
         Returns: Json
+      }
+      admin_buat_pencairan: {
+        Args: { p_dari: string; p_sampai: string; p_venue: string }
+        Returns: string
       }
       admin_buat_refund: {
         Args: { p_alasan: string; p_jumlah: number; p_kode: string }
@@ -1214,6 +1249,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_pencairan: {
+        Args: { p_dari: string; p_sampai: string }
+        Returns: Json
+      }
       admin_pengajuan: { Args: { p_status?: string }; Returns: Json }
       admin_perhatian: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_refunds: { Args: { p_status?: string[] }; Returns: Json }
@@ -1238,6 +1277,10 @@ export type Database = {
       }
       admin_ubah_akun: {
         Args: { p_aktif: boolean; p_id: string; p_peran: string }
+        Returns: undefined
+      }
+      admin_ubah_pencairan: {
+        Args: { p_id: string; p_status: string }
         Returns: undefined
       }
       admin_ubah_refund: {
@@ -1401,6 +1444,17 @@ export type Database = {
           total: number
         }[]
       }
+      pemain_booking_saya: { Args: Record<PropertyKey, never>; Returns: Json }
+      pemain_lepas_wa: { Args: Record<PropertyKey, never>; Returns: undefined }
+      pemain_minta_kode_wa: {
+        Args: { p_no_wa: string; p_user: string }
+        Returns: {
+          kode: string
+          no_wa: string
+        }[]
+      }
+      pemain_profil: { Args: Record<PropertyKey, never>; Returns: Json }
+      pemain_tautkan_wa: { Args: { p_kode: string }; Returns: Json }
       refresh_daily_stats: { Args: { p_hari?: number }; Returns: number }
       reject_booking: {
         Args: { p_alasan: string; p_kode: string }

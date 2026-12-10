@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ubahRefundAction } from '@/app/admin/actions';
 import { TombolAksi } from '@/components/admin/aksi';
+import { TabPembayaran } from '@/components/admin/tab-pembayaran';
 import { Topbar } from '@/components/admin/topbar';
 import { Badge, GagalMuat, Konten, Paginasi, Panel, Tabel, Td, Th } from '@/components/admin/visual';
 import { ambilPembayaranAdmin, ambilRefund } from '@/lib/admin/data';
@@ -11,6 +12,7 @@ import {
   muat,
   opsiFilter,
   type ParamHalaman,
+  wajibAdminPenuh,
 } from '@/lib/admin/halaman';
 import { formatAngka, formatWaktu, paramRekap } from '@/lib/admin/rentang';
 import { formatRupiah } from '@/lib/format';
@@ -31,6 +33,7 @@ const TAB_REFUND = [
 ] as const;
 
 export default async function PembayaranAdminPage({ searchParams }: { searchParams: Promise<ParamHalaman> }) {
+  await wajibAdminPenuh();
   const sp = await searchParams;
   const { r, f } = bacaHalaman(sp);
   const hal = bacaNomorHalaman(sp);
@@ -56,6 +59,7 @@ export default async function PembayaranAdminPage({ searchParams }: { searchPara
         ekspor="pembayaran"
       />
       <Konten>
+        <TabPembayaran aktif="pembayaran" />
         {!bayar.ok ? (
           <GagalMuat pesan={bayar.pesan} />
         ) : (

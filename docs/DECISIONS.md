@@ -692,3 +692,63 @@ menerapkannya dua kali.
   `admin_summary` melewati batas waktu. Karena itu skrip memanggil
   `public.analisis_tabel_kunjungan()` (khusus service_role, migrasi `20261210180400`).
 - Laporan dan Pencairan ditunda ke Tahap 7 sesuai PROMPT-SUPABASE.
+
+
+## 2026-12-10 — Fitur P1 (Tahap 7)
+
+Mengikuti `docs/PROMPT-SUPABASE.md` Tahap 7.
+
+- **Verifikasi dua langkah (TOTP) admin dinonaktifkan atas keputusan pemilik produk**
+  (`20261210190000_mfa_admin.sql` → `20261210190400_nonaktifkan_wajib_2fa_admin.sql`):
+  - Awalnya diterapkan wajib TOTP (AAL2) sesuai Tahap 7, tetapi pemilik produk menilai alur
+    authenticator terlalu merepotkan untuk operasional harian.
+  - Migrasi `20261210190400_nonaktifkan_wajib_2fa_admin.sql` mengembalikan `private.is_admin()`,
+    `private.wajib_staf_admin()`, dan `private.wajib_admin()` agar login email + kata sandi
+    langsung berlaku sebagai admin tanpa layar kode TOTP di `/admin` maupun `/mitra`.
+  - Modul TOTP (`scripts/totp.mjs`, `src/lib/auth/mfa-klien.ts`, `VerifikasiDuaLangkah`) tetap
+    disimpan bila kelak ingin diaktifkan kembali.
+- **Peran Pemantau di panel admin**:
+  - `src/app/admin/layout.tsx` mengizinkan `peran = 'pemantau'` (tanpa wajib TOTP karena tidak
+    mengakses data pribadi atau aksi ubah).
+  - `AdminShell` hanya menampilkan menu Ringkasan dan Rekap (Pengunjung, Pemesan, Laporan
+    bulanan). Semua halaman operasional dan daftar/detail data pribadi dijaga `wajibAdminPenuh()`
+    (mengarahkan pemantau kembali ke `/admin`), dan `/admin/ekspor` menolak jenis yang memuat
+    data pribadi (`pemesan`, `booking`) atau flag `pribadi=1`.
+- **Pencairan dana (`AD-36`) dan Laporan bulanan (`AD-41`)**:
+  - Migrasi `20261210190100_pencairan.sql` menambahkan RPC `admin_pencairan`,
+    `admin_buat_pencairan`, dan `admin_ubah_pencairan`. Semua angka (diterima non-tunai, refund
+    selesai, komisi, dicairkan, serta tunai di venue sebagai informasi) dihitung di database.
+    Pencairan hanya bisa dibuat setelah periode bulan berakhir; transfer dilakukan manual di luar
+    sistem (simulasi).
+  - `/admin/pembayaran/pencairan` menampilkan rekap pencairan bulanan (ditautkan lewat
+    `TabPembayaran`), dan `/admin/laporan` menampilkan laporan satu halaman yang siap dicetak /
+    disimpan sebagai PDF (`window.print()`, sidebar/topbar disembunyikan lewat `print:hidden`).
+- **Notifikasi e-tiket email dan antarmuka `Notifier`**:
+  - `src/lib/notifikasi/{notifier,pesan,e-tiket}.ts` menyiapkan antarmuka `Notifier` untuk saluran
+    `email` dan `whatsapp` dengan implementasi `NotifierSimulasi` (sesuai CLAUDE.md aturan 5).
+  - Saat `tandaiLunasAction` berhasil menandai booking lunas, server memanggil `kirimETiket()` bila
+    pemesan mengisi email (kegagalan notifikasi tidak pernah membatalkan pelunasan).
+- **Akun pemain opsional (PRD F-12)** (`20261210190200_akun_pemain.sql`,
+  `20261210190300_perbaiki_pemain_booking.sql`):
+  - Halaman `/masuk` dibagi dua tab: **Pemain** (tautan email sekali klik / magic link lewat
+    `kirimTautanMasukAction` dengan rate limit `masukEmail`, serta tombol Google OAuth lewat
+    `src/lib/auth/oauth-klien.ts`) dan **Mitra / Admin** (email + kata sandi). Tab otomatis
+    menyesuaikan `perlu` / `callbackUrl`. Magic link memakai klien publik (aliran implicit,
+    tanpa cookie PKCE) supaya tautan email tetap bisa dibuka dari browser/profil/perangkat mana
+    pun; `/auth/callback` (`page.tsx`) memproses `#access_token`, `?token_hash`, maupun `?code`
+    (PKCE untuk Google OAuth), menyimpan cookie sesi lewat `@supabase/ssr`, lalu memvalidasi
+    `profiles.aktif` di server (`selesaikanCallbackAction`).
+  - Penautan booking tamu mewajibkan verifikasi kepemilikan nomor WhatsApp dengan kode 6 digit
+    (tabel `wa_verifikasi`, berlaku 10 menit, maks 5 percobaan, maks 5 permintaan/jam, satu nomor
+    hanya untuk satu akun). Selama `Notifier` masih simulasi, kode ditampilkan dengan label
+    "Mode demo" di `/akun`.
+  - `pemain_booking_saya()` membaca `jam_mulai` dan `durasi_jam` dari `bookings` (bukan
+    `booking_slots`) serta menghitung status efektif `hangus`, sehingga booking yang batal/ditolak/
+    hangus tetap menampilkan jadwalnya dengan benar.
+  - `/api/sesi` menyertakan `autofill` (nama, email, nomor WA tertaut) khusus untuk pemain aktif
+    agar form checkout di halaman venue terisi otomatis tanpa mengubah halaman venue menjadi
+    dinamis.
+  - **Header mengutamakan tamu tanpa login** (keputusan pemilik produk): tombol **Daftar** di
+    header dihapus; tombol utama kanan atas kini **Cek Pesanan** dan **Masuk** tampil sebagai
+    tautan teks ringan (untuk akun pemain opsional, mitra, dan admin). Form checkout tamu
+    menegaskan "Tanpa perlu akun — cukup nama dan nomor WhatsApp aktif."

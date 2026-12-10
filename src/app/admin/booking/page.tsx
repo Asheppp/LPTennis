@@ -4,7 +4,7 @@ import { Badge, GagalMuat, Konten, Paginasi, Panel, Tabel, Td, Th } from '@/comp
 import { tanggalJam } from '@/lib/jadwal';
 import { Button } from '@/components/ui/button';
 import { ambilDaftarBooking, ambilDaftarVenueRingkas } from '@/lib/admin/data';
-import { ambilTeks, bacaNomorHalaman, muat, type ParamHalaman } from '@/lib/admin/halaman';
+import { ambilTeks, bacaNomorHalaman, muat, type ParamHalaman, wajibAdminPenuh } from '@/lib/admin/halaman';
 import { formatAngka, formatWaktu } from '@/lib/admin/rentang';
 import { formatRupiah } from '@/lib/format';
 
@@ -27,6 +27,7 @@ const TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
 const LABEL_SUMBER: Record<string, string> = { online: 'Online', walk_in: 'Walk-in' };
 
 export default async function BookingAdminPage({ searchParams }: { searchParams: Promise<ParamHalaman> }) {
+  await wajibAdminPenuh();
   const sp = await searchParams;
   const cari = (ambilTeks(sp, 'cari') ?? '').slice(0, 60);
   const statusMentah = ambilTeks(sp, 'status') ?? '';

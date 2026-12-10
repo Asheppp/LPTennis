@@ -13,7 +13,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Penjaga halaman admin: sesi Supabase + peran admin aktif, lalu kerangka sidebar. */
+/**
+ * Penjaga halaman admin: sesi Supabase + peran admin/pemantau aktif, lalu kerangka sidebar.
+ * Halaman operasional menolak pemantau sendiri lewat `wajibAdminPenuh()`.
+ */
 export default async function Layout({ children }: { children: React.ReactNode }) {
   if (!getSupabasePublicEnv()) {
     return (
@@ -26,7 +29,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
 
   const profil = await ambilProfilSesi();
   if (!profil) redirect('/masuk/?callbackUrl=%2Fadmin&perlu=admin');
-  if (profil.peran !== 'admin') {
+  if (profil.peran !== 'admin' && profil.peran !== 'pemantau') {
     return (
       <Pesan
         judul="Halaman ini untuk admin"
@@ -45,6 +48,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
 
   let badge: BadgeSidebar = { antrian: 0, antrianMendesak: false, pengajuan: 0, refund: 0 };
   try {
+    if (profil.peran !== 'admin') throw new Error('badge hanya untuk admin');
     const p = await ambilPerhatian();
     badge = {
       antrian: p.menunggu_konfirmasi + p.menunggu_bayar,

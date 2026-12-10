@@ -11,7 +11,7 @@ import { Topbar } from '@/components/admin/topbar';
 import { Badge, GagalMuat, Konten, Panel } from '@/components/admin/visual';
 import { tanggalJam } from '@/lib/jadwal';
 import { ambilDetailBooking } from '@/lib/admin/data';
-import { muat } from '@/lib/admin/halaman';
+import { muat, wajibAdminPenuh } from '@/lib/admin/halaman';
 import { formatWaktu } from '@/lib/admin/rentang';
 import { formatRupiah } from '@/lib/format';
 import { getWibTodayString } from '@/lib/timezone';
@@ -35,6 +35,7 @@ function Baris({ label, children }: { label: string; children: React.ReactNode }
 }
 
 export default async function DetailBookingAdminPage({ params }: { params: Promise<{ kode: string }> }) {
+  await wajibAdminPenuh();
   const { kode: mentah } = await params;
   const kode = decodeURIComponent(mentah).toUpperCase();
   if (!/^[A-Z0-9-]{4,40}$/.test(kode)) notFound();

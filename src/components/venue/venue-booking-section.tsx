@@ -13,6 +13,7 @@ import { SlotButton, type SlotStatus } from '@/components/ui/slot-button';
 import { MobileScheduleBar } from '@/components/venue/mobile-schedule-bar';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { idAnalitik, track } from '@/lib/analytics/klien';
+import { useSesi } from '@/lib/auth/sesi-klien';
 import {
   DURASI_MAKS,
   formatRentangJam,
@@ -68,6 +69,8 @@ export function VenueBookingSection({
 }: VenueBookingSectionProps) {
   const router = useRouter();
   const reducedMotion = usePrefersReducedMotion();
+  const { user } = useSesi();
+  const autofill = user?.autofill ?? null;
   const bookingAktif = isKatalogSupabase();
   const courtIds = useMemo(() => venue.courts.map((c) => c.id), [venue.courts]);
   const segarkanJadwal = useJadwalRealtime(venue.id, courtIds);
@@ -89,9 +92,18 @@ export function VenueBookingSection({
   });
   const [durasiDipilih, setDurasi] = useState(1);
   const [addonQty, setAddonQty] = useState<Record<string, number>>({});
-  const [nama, setNama] = useState('');
-  const [noWa, setNoWa] = useState('');
-  const [email, setEmail] = useState('');
+  const [namaInput, setNama] = useState<string | null>(null);
+  const [noWaInput, setNoWa] = useState<string | null>(null);
+  const [emailInput, setEmail] = useState<string | null>(null);
+  const nama = namaInput ?? autofill?.nama ?? '';
+  const noWa =
+    noWaInput ??
+    (autofill?.noWa
+      ? autofill.noWa.startsWith('62')
+        ? `0${autofill.noWa.slice(2)}`
+        : autofill.noWa
+      : '');
+  const email = emailInput ?? autofill?.email ?? '';
   const [setuju, setSetuju] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
@@ -491,6 +503,15 @@ export function VenueBookingSection({
               <form onSubmit={onSubmit} noValidate className="mt-4 space-y-4">
                 <div className="space-y-3">
                   <h3 className="text-ink text-[14px] font-bold">Data pemesan</h3>
+                  {autofill ? (
+                    <p className="text-muted text-[12px]">
+                      Diisi otomatis dari akunmu — bisa diubah bila memesan untuk orang lain.
+                    </p>
+                  ) : (
+                    <p className="text-muted text-[12px]">
+                      Tanpa perlu akun — cukup nama dan nomor WhatsApp aktif.
+                    </p>
+                  )}
                   <Input
                     ref={namaRef}
                     name="pemesanNama"

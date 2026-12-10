@@ -224,3 +224,53 @@ export function formatWaktu(iso: string | null | undefined): string {
     timeZone: 'Asia/Jakarta',
   }).format(new Date(iso));
 }
+
+// Bulan (pencairan dan laporan bulanan, Tahap 7) ------------------------------------------------
+
+const NAMA_BULAN = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+const POLA_BULAN = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+/** Bulan "YYYY-MM" dari query; bawaan bulan lalu (WIB). Bulan setelah bulan ini ditolak. */
+export function bacaBulan(teks: string | undefined, hariIni: string = getWibTodayString()): string {
+  const bulanIni = hariIni.slice(0, 7);
+  if (teks && POLA_BULAN.test(teks) && teks <= bulanIni) return teks;
+  return geserBulan(bulanIni, -1);
+}
+
+export function geserBulan(bulan: string, n: number): string {
+  const [t, b] = bulan.split('-').map(Number) as [number, number];
+  const total = t * 12 + (b - 1) + n;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+}
+
+/** Tanggal pertama dan terakhir bulan. */
+export function rentangBulan(bulan: string): { dari: string; sampai: string } {
+  const [t, b] = bulan.split('-').map(Number) as [number, number];
+  const hariTerakhir = new Date(Date.UTC(t, b, 0)).getUTCDate();
+  return { dari: `${bulan}-01`, sampai: `${bulan}-${String(hariTerakhir).padStart(2, '0')}` };
+}
+
+/** "November 2026" */
+export function labelBulan(bulan: string): string {
+  const [t, b] = bulan.split('-').map(Number) as [number, number];
+  return `${NAMA_BULAN[b - 1]} ${t}`;
+}
+
+/** `n` bulan terakhir sampai bulan ini, terbaru dulu. */
+export function daftarBulan(hariIni: string = getWibTodayString(), n = 12): string[] {
+  const bulanIni = hariIni.slice(0, 7);
+  return Array.from({ length: n }, (_, i) => geserBulan(bulanIni, -i));
+}

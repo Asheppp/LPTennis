@@ -1,5 +1,6 @@
 import { loadEnvConfig } from '@next/env';
 import { expect, test, type Page } from '@playwright/test';
+import { createClient } from '@supabase/supabase-js';
 
 /**
  * E2E panel admin (PROMPT-SUPABASE Tahap 6): admin melihat ringkasan, mengganti rentang,
@@ -80,5 +81,53 @@ test.describe('Panel admin', () => {
 
     const ekspor = await page.request.get('/admin/ekspor?jenis=ringkasan', { maxRedirects: 0 });
     expect([302, 303, 307, 308, 403]).toContain(ekspor.status());
+  });
+
+  test.describe('akun sementara', () => {
+    test.skip(!env('SUPABASE_SECRET_KEY'), 'Butuh SUPABASE_SECRET_KEY untuk membuat akun uji.');
+    const service = () =>
+      createClient(env('NEXT_PUBLIC_SUPABASE_URL'), env('SUPABASE_SECRET_KEY'), {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+
+    async function buatAkun(peran: 'admin' | 'pemantau') {
+      const db = service();
+      const email = `${peran}-e2e-${Date.now().toString(36)}@example.com`;
+      const sandi = `E2e-${Date.now()}-${peran}!`;
+      const { data, error } = await db.auth.admin.createUser({ email, password: sandi, email_confirm: true });
+      if (error) throw error;
+      await db.from('profiles').update({ peran, nama: `Uji ${peran}` }).eq('id', data.user.id);
+      return { id: data.user.id, email, sandi };
+    }
+
+    async function hapusAkun(id: string) {
+      const db = service();
+      await db.from('admin_audit_log').delete().eq('user_id', id);
+      await db.auth.admin.deleteUser(id);
+    }
+
+    test('pemantau hanya melihat Ringkasan dan Rekap tanpa menu operasional', async ({ page }) => {
+      const akun = await buatAkun('pemantau');
+      try {
+        await masuk(page, akun.email, akun.sandi, '/admin');
+        await expect(page.getByTestId('kpi-kunjungan')).toBeVisible({ timeout: 60_000 });
+        const menu = page.getByRole('navigation').first();
+        await expect(menu.getByRole('link', { name: 'Pengunjung' })).toBeVisible();
+        for (const nama of ['Antrian konfirmasi', 'Booking', 'Log aktivitas', 'Pengaturan', 'Akun & mitra']) {
+          await expect(page.getByRole('link', { name: nama, exact: true })).toHaveCount(0);
+        }
+        await expect(page.getByRole('heading', { name: 'Perlu perhatian' })).toHaveCount(0);
+
+        // Halaman operasional dan data pribadi mengarah kembali ke Ringkasan.
+        await page.goto('/admin/pemesan/daftar');
+        await page.waitForURL((u) => u.pathname.replace(/\/$/, '') === '/admin');
+        const ekspor = await page.request.get('/admin/ekspor?jenis=pemesan');
+        expect(ekspor.status()).toBe(403);
+        const rekap = await page.request.get('/admin/ekspor?jenis=ringkasan');
+        expect(rekap.status()).toBe(200);
+      } finally {
+        await hapusAkun(akun.id);
+      }
+    });
   });
 });

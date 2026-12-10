@@ -55,7 +55,7 @@ export function Topbar(props: PropsTopbar) {
   return (
     <Suspense
       fallback={
-        <div className="border-border sticky top-0 z-30 border-b bg-white">
+        <div className="border-border sticky top-0 z-30 border-b bg-white print:hidden">
           <div className="mx-auto max-w-[1440px] px-4 py-3 sm:px-6 lg:min-h-16">
             <h1 className="font-display text-ink text-[22px] font-extrabold sm:text-[24px]">
               {props.judul}

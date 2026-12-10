@@ -4,7 +4,7 @@ import { Topbar } from '@/components/admin/topbar';
 import { GagalMuat, Konten } from '@/components/admin/visual';
 import { TabAntrian } from '@/components/mitra/tab-antrian';
 import { ambilAntrianAdmin, ambilDaftarVenueRingkas } from '@/lib/admin/data';
-import { ambilTeks, muat, type ParamHalaman } from '@/lib/admin/halaman';
+import { ambilTeks, muat, type ParamHalaman, wajibAdminPenuh } from '@/lib/admin/halaman';
 import { ambilTeksWa } from '@/lib/mitra/data';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +17,7 @@ export default async function AntrianAdminPage({
 }: {
   searchParams: Promise<ParamHalaman>;
 }) {
+  await wajibAdminPenuh();
   const sp = await searchParams;
   const venueMentah = ambilTeks(sp, 'venue') ?? '';
   const venue = UUID.test(venueMentah) ? venueMentah : '';

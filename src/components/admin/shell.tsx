@@ -22,13 +22,16 @@ interface ItemMenu {
   badge?: keyof Omit<BadgeSidebar, 'antrianMendesak'>;
 }
 
-const MENU: Array<{ grup: string; item: ItemMenu[] }> = [
-  { grup: 'Ringkasan', item: [{ href: '/admin', label: 'Ringkasan' }] },
+/** `pemantau`: grup yang juga tampil untuk peran pemantau (hanya baca, tanpa data pribadi). */
+const MENU: Array<{ grup: string; item: ItemMenu[]; pemantau?: boolean }> = [
+  { grup: 'Ringkasan', pemantau: true, item: [{ href: '/admin', label: 'Ringkasan' }] },
   {
     grup: 'Rekap',
+    pemantau: true,
     item: [
       { href: '/admin/pengunjung', label: 'Pengunjung' },
       { href: '/admin/pemesan', label: 'Pemesan' },
+      { href: '/admin/laporan', label: 'Laporan bulanan' },
     ],
   },
   {
@@ -98,7 +101,7 @@ export function AdminShell({
         </button>
       </div>
       <div className="flex-1 overflow-y-auto px-3 pb-4">
-        {MENU.map((g) => (
+        {MENU.filter((g) => peran === 'admin' || g.pemantau).map((g) => (
           <div key={g.grup} className="mt-4 first:mt-1">
             <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-[1px] text-[#7F93AE] uppercase">
               {g.grup}
@@ -160,9 +163,11 @@ export function AdminShell({
           >
             Lihat website ↗
           </Link>
-          <Link href="/mitra" className="text-muted-dark inline-flex min-h-[36px] items-center hover:text-white">
-            Dashboard Mitra
-          </Link>
+          {peran === 'admin' ? (
+            <Link href="/mitra" className="text-muted-dark inline-flex min-h-[36px] items-center hover:text-white">
+              Dashboard Mitra
+            </Link>
+          ) : null}
           <button
             type="button"
             onClick={keluar}
@@ -177,7 +182,7 @@ export function AdminShell({
 
   return (
     <div className="bg-bg min-h-dvh lg:flex">
-      <aside className="bg-navy-900 sticky top-0 hidden h-dvh w-[248px] shrink-0 lg:block">
+      <aside className="bg-navy-900 sticky top-0 hidden h-dvh w-[248px] shrink-0 lg:block print:hidden">
         {sidebar}
       </aside>
 
@@ -194,7 +199,7 @@ export function AdminShell({
       ) : null}
 
       <div className="min-w-0 flex-1">
-        <div className="bg-navy-900 flex items-center gap-2 px-3 py-2 lg:hidden">
+        <div className="bg-navy-900 flex items-center gap-2 px-3 py-2 lg:hidden print:hidden">
           <button
             type="button"
             onClick={() => setLaciTerbuka(true)}

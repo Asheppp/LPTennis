@@ -5,6 +5,8 @@ import { useEffect, useSyncExternalStore } from 'react';
 export interface SesiKlien {
   nama: string;
   peran: 'pemain' | 'mitra' | 'admin' | 'pemantau';
+  /** Diisi untuk akun pemain aktif agar form booking bisa terisi otomatis (PRD F-12). */
+  autofill?: { nama: string; email: string; noWa: string | null } | null;
 }
 
 /** `undefined` = belum dimuat, `null` = belum masuk. */

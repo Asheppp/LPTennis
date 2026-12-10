@@ -48,12 +48,32 @@ export const ambilProfilSesi = cache(async (): Promise<ProfilSesi | null> => {
 
 /** Halaman beranda tiap peran setelah masuk. */
 export function berandaUntukPeran(peran: Peran): string {
-  if (peran === 'admin') return '/admin';
+  if (peran === 'admin' || peran === 'pemantau') return '/admin';
   if (peran === 'mitra') return '/mitra';
-  return '/';
+  return '/akun';
 }
 
 /** Admin boleh membuka semua halaman mitra (untuk bantuan operasional). */
 export function bolehKelolaMitra(peran: Peran): boolean {
   return peran === 'mitra' || peran === 'admin';
+}
+
+/**
+ * Tingkat verifikasi sesi (Tahap 7): `aal2` setelah kode TOTP diverifikasi. `perluDaftar` bila
+ * akun belum punya faktor TOTP sama sekali. Admin wajib `aal2` (lihat migrasi `mfa_admin`).
+ */
+export const ambilTingkatMfa = cache(
+  async (): Promise<{ aal2: boolean; perluDaftar: boolean }> => {
+    if (!getSupabasePublicEnv()) return { aal2: false, perluDaftar: true };
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error || !data) return { aal2: false, perluDaftar: true };
+    return { aal2: data.currentLevel === 'aal2', perluDaftar: data.nextLevel !== 'aal2' };
+  },
+);
+
+/** Admin yang belum verifikasi dua langkah harus menyelesaikannya di /admin dulu. */
+export async function adminBelumVerifikasi(profil: ProfilSesi | null): Promise<boolean> {
+  if (!profil || profil.peran !== 'admin') return false;
+  return !(await ambilTingkatMfa()).aal2;
 }

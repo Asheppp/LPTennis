@@ -1,7 +1,11 @@
 'use server';
 
 import { headers } from 'next/headers';
+import { ambilProfilSesi, berandaUntukPeran } from '@/lib/auth/sesi';
+import { safeCallbackPath } from '@/lib/store/auth';
+import { cekBatasPermintaan } from '@/lib/store/booking-wa-server';
 import { getSupabasePublicEnv } from '@/lib/supabase/env';
+import { createSupabasePublicClient } from '@/lib/supabase/publik';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export type HasilMasuk = { ok: true; peran: string } | { ok: false; pesan: string };
@@ -76,4 +80,75 @@ export async function kirimAturUlangAction(email: string): Promise<{ ok: true }>
     console.error('[masuk] kirim atur ulang gagal:', error.message);
   }
   return { ok: true };
+}
+
+/**
+ * Kirim tautan masuk sekali klik (magic link) untuk akun pemain opsional (PRD F-12).
+ * Jika email belum terdaftar, Supabase Auth membuat akun pemain baru otomatis.
+ */
+export async function kirimTautanMasukAction(
+  email: string,
+  nextPath?: string | null,
+): Promise<{ ok: true } | { ok: false; pesan: string }> {
+  if (!getSupabasePublicEnv()) {
+    return {
+      ok: false,
+      pesan: 'Supabase belum dikonfigurasi. Isi .env.local lalu jalankan ulang server.',
+    };
+  }
+  const surel = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(surel)) {
+    return { ok: false, pesan: 'Alamat email tidak valid.' };
+  }
+
+  const h = await headers();
+  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || 'tanpa-ip';
+  try {
+    await cekBatasPermintaan('masukEmail', ip);
+  } catch {
+    return { ok: false, pesan: 'Terlalu banyak permintaan tautan masuk. Tunggu beberapa menit.' };
+  }
+
+  const asal = h.get('origin') ?? `https://${h.get('host') ?? 'localhost:3000'}`;
+  const nextAman = safeCallbackPath(nextPath);
+  const emailRedirectTo = `${asal}/auth/callback/${nextAman ? `?next=${encodeURIComponent(nextAman)}` : ''}`;
+
+  // Pakai klien publik (aliran implicit, tanpa cookie PKCE) agar tautan email tetap bisa
+  // dibuka dari browser, profil, atau perangkat lain tanpa error code_verifier hilang.
+  const supabase = createSupabasePublicClient();
+  const { error } = await supabase.auth.signInWithOtp({
+    email: surel,
+    options: { emailRedirectTo, shouldCreateUser: true },
+  });
+  if (error) {
+    const teks = error.message.toLowerCase();
+    if (teks.includes('rate limit') || teks.includes('too many') || teks.includes('seconds')) {
+      return {
+        ok: false,
+        pesan: 'Terlalu banyak permintaan tautan masuk. Tunggu sebentar lalu coba lagi.',
+      };
+    }
+    console.error('[masuk] kirim magic link gagal:', error.message);
+    return { ok: false, pesan: 'Gagal mengirim tautan masuk. Coba lagi sebentar lagi.' };
+  }
+  return { ok: true };
+}
+
+/**
+ * Validasi sesi setelah `/auth/callback` menyimpan cookie login: pastikan akun aktif lalu
+ * tentukan tujuan redirect yang aman.
+ */
+export async function selesaikanCallbackAction(
+  nextPath?: string | null,
+): Promise<{ ok: true; tujuan: string } | { ok: false; galat: 'tautan' | 'nonaktif' }> {
+  if (!getSupabasePublicEnv()) return { ok: false, galat: 'tautan' };
+  const profil = await ambilProfilSesi();
+  if (!profil) return { ok: false, galat: 'tautan' };
+  if (!profil.aktif) {
+    const supabase = await createSupabaseServerClient();
+    await supabase.auth.signOut();
+    return { ok: false, galat: 'nonaktif' };
+  }
+  const tujuan = safeCallbackPath(nextPath) ?? berandaUntukPeran(profil.peran);
+  return { ok: true, tujuan };
 }

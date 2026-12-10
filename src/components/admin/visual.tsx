@@ -161,8 +161,15 @@ const STATUS: Record<string, { label: string; warna: string }> = {
   hangus: { label: 'Hangus', warna: '#66768A' },
   menunggu: { label: 'Menunggu', warna: '#B7791F' },
   diproses: { label: 'Diproses', warna: '#1D4E89' },
+  dicairkan: { label: 'Dicairkan', warna: '#15803D' },
   disetujui: { label: 'Disetujui', warna: '#15803D' },
   refund: { label: 'Refund', warna: '#B91C1C' },
+};
+
+const TEKS_STATUS: Record<string, string> = {
+  '#B7791F': '#7A5110',
+  '#7F6BB8': '#5B4894',
+  '#66768A': '#4B596B',
 };
 
 export function Badge({ status }: { status: string }) {
@@ -170,7 +177,7 @@ export function Badge({ status }: { status: string }) {
   return (
     <span
       className="rounded-pill inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap"
-      style={{ backgroundColor: `${s.warna}1F`, color: s.warna === '#B7791F' ? '#7A5110' : s.warna }}
+      style={{ backgroundColor: `${s.warna}1F`, color: TEKS_STATUS[s.warna] ?? s.warna }}
     >
       <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: s.warna }} />
       {s.label}

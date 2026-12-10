@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
-import { Card } from '@/components/ui/card';
 import { buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 /**
- * Akun pemain opsional (F-12) baru dibuat di Tahap 7. Sampai itu, pemain memesan tanpa akun
- * dan memeriksa booking lewat Cek pesanan.
+ * Akun pemain opsional (PRD F-12): pendaftaran dan login pemain digabung di `/masuk` memakai
+ * tautan email (magic link) atau Google tanpa kata sandi.
  */
 export default function DaftarPage() {
   return (
@@ -16,22 +16,26 @@ export default function DaftarPage() {
         <div className="mx-auto max-w-lg">
           <Card className="p-6 text-center sm:p-8">
             <h1 className="font-display text-ink text-[28px] font-extrabold">
-              Belum perlu akun untuk booking
+              Akun pemain bersifat opsional
             </h1>
             <p className="text-muted mt-3 text-[15px]">
-              Pemain memesan langsung dari halaman venue dengan nama dan nomor WhatsApp. Status
-              booking, e-tiket, dan pembatalan bisa dibuka kapan saja lewat Cek pesanan.
+              Kamu tetap bisa booking langsung tanpa akun cukup dengan nama dan nomor WhatsApp. Jika
+              ingin melihat riwayat booking gabungan dan mengisi data otomatis, masuk saja dengan
+              tautan email atau Google — akun dibuat otomatis saat pertama kali masuk.
             </p>
             <p className="text-muted mt-3 text-[14px]">
-              Akun pemain (riwayat booking otomatis) menyusul setelah peluncuran. Untuk mitra
-              pengelola venue, akun dibuatkan admin LP Tennis.
+              Untuk mitra pengelola venue, daftarkan venue lewat{' '}
+              <Link href="/daftar-venue" className="font-semibold text-blue-600 hover:underline">
+                Daftarkan venue
+              </Link>
+              .
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Link href="/cek-pesanan" className={buttonVariants({ variant: 'primary' })}>
-                Cek pesanan
+              <Link href="/masuk" className={buttonVariants({ variant: 'primary' })}>
+                Masuk / buat akun pemain
               </Link>
-              <Link href="/masuk" className={buttonVariants({ variant: 'secondary' })}>
-                Masuk mitra / admin
+              <Link href="/cek-pesanan" className={buttonVariants({ variant: 'secondary' })}>
+                Cek pesanan tanpa akun
               </Link>
             </div>
           </Card>

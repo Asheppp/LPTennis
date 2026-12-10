@@ -4,7 +4,7 @@ import { DialogAksi } from '@/components/admin/aksi';
 import { Topbar } from '@/components/admin/topbar';
 import { Badge, GagalMuat, Konten } from '@/components/admin/visual';
 import { ambilPengajuan } from '@/lib/admin/data';
-import { ambilTeks, muat, type ParamHalaman } from '@/lib/admin/halaman';
+import { ambilTeks, muat, type ParamHalaman, wajibAdminPenuh } from '@/lib/admin/halaman';
 import { formatWaktu } from '@/lib/admin/rentang';
 import { cn } from '@/lib/format';
 
@@ -18,6 +18,7 @@ const TAB = [
 ] as const;
 
 export default async function PengajuanPage({ searchParams }: { searchParams: Promise<ParamHalaman> }) {
+  await wajibAdminPenuh();
   const sp = await searchParams;
   const mentah = ambilTeks(sp, 'status') ?? 'menunggu';
   const status = TAB.some((t) => t.nilai === mentah) ? mentah : 'menunggu';

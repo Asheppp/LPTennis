@@ -19,6 +19,10 @@ function kredensial(peran: PeranUji): { email: string; password: string } {
 /** Isi formulir /masuk (halaman harus sudah terbuka) lalu kirim. */
 export async function loginAs(page: Page, peran: PeranUji) {
   const { email, password } = kredensial(peran);
+  const tabStaf = page.getByRole('tab', { name: 'Mitra / Admin' });
+  if (await tabStaf.isVisible()) {
+    await tabStaf.click();
+  }
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Kata sandi').fill(password);
   await page.getByRole('button', { name: 'Masuk', exact: true }).click();

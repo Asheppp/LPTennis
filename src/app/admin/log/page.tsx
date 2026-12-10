@@ -3,7 +3,7 @@ import { Topbar } from '@/components/admin/topbar';
 import { GagalMuat, Konten, Paginasi, Panel } from '@/components/admin/visual';
 import { Button } from '@/components/ui/button';
 import { ambilLog, type BarisLog } from '@/lib/admin/data';
-import { ambilTeks, bacaNomorHalaman, muat, type ParamHalaman } from '@/lib/admin/halaman';
+import { ambilTeks, bacaNomorHalaman, muat, type ParamHalaman, wajibAdminPenuh } from '@/lib/admin/halaman';
 import { formatAngka, formatWaktu } from '@/lib/admin/rentang';
 
 export const dynamic = 'force-dynamic';
@@ -69,6 +69,7 @@ function Perubahan({ log }: { log: BarisLog }) {
 }
 
 export default async function LogAdminPage({ searchParams }: { searchParams: Promise<ParamHalaman> }) {
+  await wajibAdminPenuh();
   const sp = await searchParams;
   const objekMentah = ambilTeks(sp, 'objek') ?? '';
   const objek = objekMentah in OBJEK ? objekMentah : '';

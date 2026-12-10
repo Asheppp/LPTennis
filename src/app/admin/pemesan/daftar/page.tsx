@@ -5,7 +5,7 @@ import { Topbar } from '@/components/admin/topbar';
 import { GagalMuat, Konten, Paginasi, Panel, Tabel, Td, Th } from '@/components/admin/visual';
 import { Button } from '@/components/ui/button';
 import { ambilDaftarPemesan, ambilDaftarVenueRingkas } from '@/lib/admin/data';
-import { ambilTeks, bacaNomorHalaman, muat, type ParamHalaman } from '@/lib/admin/halaman';
+import { ambilTeks, bacaNomorHalaman, muat, type ParamHalaman, wajibAdminPenuh } from '@/lib/admin/halaman';
 import { formatAngka, formatTanggalPendek } from '@/lib/admin/rentang';
 import { formatRupiah } from '@/lib/format';
 
@@ -25,6 +25,7 @@ export default async function DaftarPemesanPage({
 }: {
   searchParams: Promise<ParamHalaman>;
 }) {
+  await wajibAdminPenuh();
   const sp = await searchParams;
   const cari = (ambilTeks(sp, 'cari') ?? '').slice(0, 100);
   const urutMentah = ambilTeks(sp, 'urut') ?? 'terakhir';

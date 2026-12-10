@@ -19,13 +19,13 @@ export interface SiteHeaderProps {
 const NAV_LINKS = [
   { label: 'Cari Lapangan', href: '/#daftar-venue' },
   { label: 'Cara Booking', href: '/#cara-booking' },
-  { label: 'Cek Pesanan', href: '/cek-pesanan' },
   { label: 'Untuk Pemilik Lapangan', href: '/#untuk-mitra' },
 ];
 
 /**
  * Header situs sesuai DESIGN.md bagian 6.1.
- * Mengandung logo, menu utama, tombol Masuk & Daftar (atau status akun + link dashboard), serta menu responsif.
+ * Mengutamakan alur tamu tanpa login: tombol utama "Cek Pesanan" dan tautan "Masuk" yang
+ * tidak menonjol untuk akun opsional / mitra / admin.
  */
 export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -51,18 +51,18 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
   const dashboardHref =
     user?.peran === 'mitra'
       ? '/mitra'
-      : user?.peran === 'admin'
+      : user?.peran === 'admin' || user?.peran === 'pemantau'
         ? '/admin'
         : user
-          ? '/cek-pesanan'
+          ? '/akun'
           : null;
   const dashboardLabel =
     user?.peran === 'mitra'
       ? 'Dashboard Mitra'
-      : user?.peran === 'admin'
+      : user?.peran === 'admin' || user?.peran === 'pemantau'
         ? 'Admin'
         : user
-          ? 'Cek Pesanan'
+          ? 'Akun Saya'
           : null;
 
   return (
@@ -96,6 +96,14 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
               {item.label}
             </Link>
           ))}
+          {user ? (
+            <Link
+              href="/cek-pesanan"
+              className="rounded-control text-muted-dark duration-fast hover:text-surface inline-flex min-h-[44px] items-center px-3.5 py-2 text-[14px] font-semibold transition-colors"
+            >
+              Cek Pesanan
+            </Link>
+          ) : null}
         </nav>
 
         <div className="hidden items-center gap-2.5 lg:flex">
@@ -119,15 +127,15 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
             <>
               <Link
                 href="/masuk"
-                className={buttonVariants({ variant: 'secondary', surface: 'dark' })}
+                className="rounded-control text-muted-dark duration-fast hover:text-surface inline-flex min-h-[44px] items-center px-3 py-2 text-[14px] font-semibold transition-colors"
               >
                 Masuk
               </Link>
               <Link
-                href="/daftar"
+                href="/cek-pesanan"
                 className={buttonVariants({ variant: 'primary', surface: 'dark' })}
               >
-                Daftar
+                Cek Pesanan
               </Link>
             </>
           )}
@@ -165,6 +173,17 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
           <div className="border-navy-600 mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row">
             {user ? (
               <>
+                <Link
+                  href="/cek-pesanan"
+                  onClick={() => setMobileOpen(false)}
+                  className={buttonVariants({
+                    variant: 'secondary',
+                    surface: 'dark',
+                    fullWidth: true,
+                  })}
+                >
+                  Cek Pesanan
+                </Link>
                 {dashboardHref && dashboardLabel ? (
                   <Link
                     href={dashboardHref}
@@ -194,6 +213,17 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
             ) : (
               <>
                 <Link
+                  href="/cek-pesanan"
+                  onClick={() => setMobileOpen(false)}
+                  className={buttonVariants({
+                    variant: 'primary',
+                    surface: 'dark',
+                    fullWidth: true,
+                  })}
+                >
+                  Cek Pesanan
+                </Link>
+                <Link
                   href="/masuk"
                   onClick={() => setMobileOpen(false)}
                   className={buttonVariants({
@@ -203,17 +233,6 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
                   })}
                 >
                   Masuk
-                </Link>
-                <Link
-                  href="/daftar"
-                  onClick={() => setMobileOpen(false)}
-                  className={buttonVariants({
-                    variant: 'primary',
-                    surface: 'dark',
-                    fullWidth: true,
-                  })}
-                >
-                  Daftar
                 </Link>
               </>
             )}

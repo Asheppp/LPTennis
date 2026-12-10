@@ -297,7 +297,12 @@ function ModalLunas({
       setError(hasil.pesan);
       return;
     }
-    showToast(`${item.kode} ditandai lunas.`, 'success');
+    showToast(
+      hasil.emailETiket
+        ? `${item.kode} ditandai lunas. E-tiket dikirim ke ${hasil.emailETiket} (simulasi).`
+        : `${item.kode} ditandai lunas.`,
+      'success',
+    );
     onSukses(hasil.aksesToken);
   }
 

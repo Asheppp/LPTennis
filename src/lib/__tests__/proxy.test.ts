@@ -36,8 +36,9 @@ describe('proxy: sesi Supabase dan perlindungan /mitra, /admin', () => {
       vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_uji');
     });
 
-    it('belum login: /admin dan /mitra diarahkan ke /masuk dengan callbackUrl internal', async () => {
+    it('belum login: /akun, /admin, dan /mitra diarahkan ke /masuk dengan callbackUrl internal', async () => {
       for (const [path, peran] of [
+        ['/akun/', 'pemain'],
         ['/admin/', 'admin'],
         ['/admin/pengajuan/', 'admin'],
         ['/mitra/', 'mitra'],

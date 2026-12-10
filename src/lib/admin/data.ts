@@ -580,3 +580,29 @@ export async function ambilDaftarVenueRingkas(): Promise<
   if (error) throw new AdminDataError(error.message);
   return data ?? [];
 }
+
+// Pencairan (Tahap 7, AD-36) ----------------------------------------------------------------------
+
+export interface BarisPencairan {
+  venue_id: string;
+  nama: string;
+  skema_biaya: 'komisi' | 'langganan' | 'gratis';
+  komisi_persen: number;
+  diterima: number;
+  refund: number;
+  komisi: number;
+  dicairkan: number;
+  tunai_di_venue: number;
+  jumlah_pembayaran: number;
+  pencairan: {
+    id: string;
+    jumlah: number;
+    status: 'menunggu' | 'diproses' | 'dicairkan';
+    dibuat_pada: string;
+    dicairkan_pada: string | null;
+  } | null;
+}
+
+export function ambilPencairan(dari: string, sampai: string) {
+  return rpc<BarisPencairan[]>('admin_pencairan', { p_dari: dari, p_sampai: sampai });
+}

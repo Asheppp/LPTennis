@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bacaBulan,
+  daftarBulan,
+  geserBulan,
+  labelBulan,
+  rentangBulan,
   bacaFilter,
   bacaRentang,
   formatPerubahan,
@@ -58,8 +63,9 @@ describe('rentang tanggal', () => {
       preset: '30-hari',
       banding: true,
     });
-    expect(bacaRentang({ dari: '2026-12-01', sampai: '2026-12-07', banding: '0' }, HARI_INI))
-      .toEqual({ dari: '2026-12-01', sampai: '2026-12-07', preset: 'kustom', banding: false });
+    expect(
+      bacaRentang({ dari: '2026-12-01', sampai: '2026-12-07', banding: '0' }, HARI_INI),
+    ).toEqual({ dari: '2026-12-01', sampai: '2026-12-07', preset: 'kustom', banding: false });
     expect(bacaRentang({ dari: '2026-12-09', sampai: '2026-12-01' }, HARI_INI).preset).toBe(
       '7-hari',
     );
@@ -106,5 +112,28 @@ describe('filter global di URL', () => {
     const r = bacaRentang({ rentang: '7-hari' }, HARI_INI);
     const p = paramRekap(r, { venue: [], kecamatan: ['Tembalang'], perangkat: [], sumber: [] });
     expect(p.toString()).toBe('rentang=7-hari&kecamatan=Tembalang');
+  });
+});
+
+describe('bulan untuk pencairan dan laporan', () => {
+  it('bawaan bulan lalu, menolak bulan depan dan format salah', () => {
+    expect(bacaBulan(undefined, '2026-12-10')).toBe('2026-11');
+    expect(bacaBulan('2027-01', '2026-12-10')).toBe('2026-11');
+    expect(bacaBulan('2026-13', '2026-12-10')).toBe('2026-11');
+    expect(bacaBulan('2026-12', '2026-12-10')).toBe('2026-12');
+    expect(bacaBulan('2026-01', '2026-01-05')).toBe('2026-01');
+    expect(bacaBulan(undefined, '2026-01-05')).toBe('2025-12');
+  });
+
+  it('rentang bulan termasuk tahun kabisat', () => {
+    expect(rentangBulan('2026-11')).toEqual({ dari: '2026-11-01', sampai: '2026-11-30' });
+    expect(rentangBulan('2028-02')).toEqual({ dari: '2028-02-01', sampai: '2028-02-29' });
+    expect(rentangBulan('2026-12')).toEqual({ dari: '2026-12-01', sampai: '2026-12-31' });
+  });
+
+  it('label dan daftar bulan', () => {
+    expect(labelBulan('2026-11')).toBe('November 2026');
+    expect(geserBulan('2026-01', -1)).toBe('2025-12');
+    expect(daftarBulan('2026-02-03', 3)).toEqual(['2026-02', '2026-01', '2025-12']);
   });
 });

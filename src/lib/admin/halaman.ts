@@ -1,8 +1,10 @@
 import 'server-only';
+import { redirect } from 'next/navigation';
 import { KECAMATAN_SEMARANG } from '@/data/kecamatan';
 import { ambilDaftarVenueRingkas } from '@/lib/admin/data';
 import { bacaFilter, bacaRentang, type FilterAdmin, type Rentang } from '@/lib/admin/rentang';
 import { SUMBER_KUNJUNGAN } from '@/lib/analytics/sumber';
+import { ambilProfilSesi, type Peran } from '@/lib/auth/sesi';
 
 export type ParamHalaman = Record<string, string | string[] | undefined>;
 
@@ -50,4 +52,17 @@ export async function muat<T>(
   } catch (err) {
     return { ok: false, pesan: err instanceof Error ? err.message : 'Terjadi gangguan.' };
   }
+}
+
+/** Peran pengguna panel admin yang sedang masuk ('admin' atau 'pemantau'; layout sudah menjaga). */
+export async function peranPanel(): Promise<Peran> {
+  return (await ambilProfilSesi())?.peran ?? 'pemain';
+}
+
+/**
+ * Halaman operasional, data pribadi, log, dan pengaturan hanya untuk admin (PRD-ADMIN §2).
+ * Pemantau diarahkan kembali ke Ringkasan.
+ */
+export async function wajibAdminPenuh(): Promise<void> {
+  if ((await peranPanel()) !== 'admin') redirect('/admin');
 }

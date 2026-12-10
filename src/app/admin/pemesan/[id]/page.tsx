@@ -6,7 +6,7 @@ import { Topbar } from '@/components/admin/topbar';
 import { Badge, GagalMuat, Konten, Panel, Tabel, Td, Th } from '@/components/admin/visual';
 import { tanggalJam } from '@/lib/jadwal';
 import { ambilDetailPemesan } from '@/lib/admin/data';
-import { muat } from '@/lib/admin/halaman';
+import { muat, wajibAdminPenuh } from '@/lib/admin/halaman';
 import { formatAngka, formatTanggalPendek, formatWaktu } from '@/lib/admin/rentang';
 import { formatRupiah } from '@/lib/format';
 
@@ -29,6 +29,7 @@ const LABEL_EVENT: Record<string, string> = {
 };
 
 export default async function DetailPemesanPage({ params }: { params: Promise<{ id: string }> }) {
+  await wajibAdminPenuh();
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const hasil = await muat(ambilDetailPemesan(id));

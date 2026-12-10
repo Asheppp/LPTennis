@@ -403,3 +403,37 @@ export async function simpanPengaturanAction(
     return gagal(err);
   }
 }
+
+// Pencairan dana (Tahap 7) ----------------------------------------------------------------------
+
+const POLA_TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
+
+export async function buatPencairanAction(
+  venueId: string,
+  dari: string,
+  sampai: string,
+): Promise<HasilAdmin> {
+  try {
+    if (!POLA_TANGGAL.test(dari) || !POLA_TANGGAL.test(sampai)) {
+      return { ok: false, pesan: 'Periode tidak valid.' };
+    }
+    await panggil('admin_buat_pencairan', { p_venue: wajibUuid(venueId), p_dari: dari, p_sampai: sampai });
+    revalidatePath('/admin/pembayaran', 'layout');
+    return { ok: true };
+  } catch (err) {
+    return gagal(err);
+  }
+}
+
+export async function ubahPencairanAction(
+  id: string,
+  status: 'diproses' | 'dicairkan',
+): Promise<HasilAdmin> {
+  try {
+    await panggil('admin_ubah_pencairan', { p_id: wajibUuid(id), p_status: status });
+    revalidatePath('/admin/pembayaran', 'layout');
+    return { ok: true };
+  } catch (err) {
+    return gagal(err);
+  }
+}

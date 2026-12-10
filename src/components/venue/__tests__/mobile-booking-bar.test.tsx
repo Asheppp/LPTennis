@@ -25,6 +25,17 @@ vi.mock('@/app/booking/actions', () => ({
 
 // Realtime dan Turnstile butuh jaringan: diganti versi lokal.
 const segarkan = vi.fn(async () => {});
+const sesiMock = vi.fn<
+  () => {
+    user: {
+      nama: string;
+      peran: 'pemain' | 'mitra' | 'admin' | 'pemantau';
+      autofill?: { nama: string; email: string; noWa: string | null } | null;
+    } | null;
+    memuat: boolean;
+  }
+>(() => ({ user: null, memuat: false }));
+vi.mock('@/lib/auth/sesi-klien', () => ({ useSesi: () => sesiMock() }));
 vi.mock('@/lib/store/jadwal-realtime', () => ({ useJadwalRealtime: () => segarkan }));
 vi.mock('@/components/booking/turnstile', () => ({
   Turnstile: ({ onToken }: { onToken: (t: string) => void }) => {
@@ -77,6 +88,7 @@ describe('booking lewat WhatsApp di halaman venue', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
+    sesiMock.mockReturnValue({ user: null, memuat: false });
     resetDemoState();
     pakaiKatalogSupabase();
     push.mockClear();
@@ -214,5 +226,23 @@ describe('booking lewat WhatsApp di halaman venue', () => {
     renderSection();
     expect(screen.queryByRole('button', { name: 'Booking Sekarang' })).not.toBeInTheDocument();
     expect(screen.getByText(/Booking online belum aktif/)).toBeInTheDocument();
+  });
+
+  it('pemain masuk: form data pemesan terisi otomatis dan tetap bisa diubah', () => {
+    sesiMock.mockReturnValue({
+      user: {
+        nama: 'Sinta Dewi',
+        peran: 'pemain',
+        autofill: { nama: 'Sinta Dewi', email: 'sinta@contoh.com', noWa: '6281234567890' },
+      },
+      memuat: false,
+    });
+    renderSection();
+    expect(screen.getByLabelText('Nama lengkap')).toHaveValue('Sinta Dewi');
+    expect(screen.getByLabelText('Nomor WhatsApp')).toHaveValue('081234567890');
+    expect(screen.getByLabelText('Email (opsional)')).toHaveValue('sinta@contoh.com');
+
+    fireEvent.change(screen.getByLabelText('Nama lengkap'), { target: { value: 'Teman Sinta' } });
+    expect(screen.getByLabelText('Nama lengkap')).toHaveValue('Teman Sinta');
   });
 });
