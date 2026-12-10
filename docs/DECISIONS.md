@@ -458,3 +458,54 @@ menerapkannya dua kali.
 - **Data uji yang tertinggal:** saat verifikasi, satu blokir uji dibuat di database
   (OnoSant lapangan 1, 11 Des 2026 pukul 19.00, alasan "Uji Tahap 2 (akan dihapus)").
   Penghapusannya ditolak saat konfirmasi, jadi masih ada sampai dihapus pemilik project.
+
+## 2026-12-10 — Perubahan dari klien: pembayaran lewat WhatsApp
+
+- **Keputusan klien:** pembayaran tidak lagi di website, tetapi lewat WhatsApp dengan admin
+  (PRD v0.5 §1.3). Website hanya untuk memilih jadwal dan mengajukan booking; admin/mitra
+  mengonfirmasi ketersediaan, mengirim instruksi bayar, dan menandai lunas secara manual.
+- **Tahap 3 PROMPT-SUPABASE diganti `docs/PROMPT-BOOKING-WA.md`.** Tidak dikerjakan: kunci slot
+  15 menit, `PaymentProvider`/`SimulatedProvider`, halaman pembayaran simulasi, dan `hold_slots`.
+  Penggantinya: status `menunggu_konfirmasi` → `menunggu_bayar` → `lunas` dengan batas waktu
+  (`ditahan_sampai`), RPC `create_booking` dkk., halaman konfirmasi WhatsApp, cek pesanan, e-tiket.
+- **Urutan kerja (arahan pemilik project):** bagian 1 (migrasi), 2 (RPC), 3 (halaman pemain), dan
+  test terkait dikerjakan sekarang. Bagian 4 (antrian konfirmasi dan pengaturan di dashboard)
+  menyusul bersama Tahap 4 (login mitra/admin) dan Tahap 6 (website admin). Sampai saat itu nomor
+  WA admin diisi langsung di tabel `settings` lewat migrasi/seed.
+- Rencana teknis rinci menunggu persetujuan sebelum kode ditulis.
+
+## 2026-12-10 — Booking WhatsApp: migrasi dan RPC (PROMPT-BOOKING-WA bagian 1–2)
+
+- **Rencana disetujui** pemilik project, termasuk: nomor WA admin dari `SEED_WA_ADMIN` lewat
+  `npm run db:seed:pengaturan` (tidak masuk git/migrasi); batas waktu global di `settings`
+  (PRD 1.3 menyebut per venue, PROMPT memakai global; per venue menyusul bila perlu); Cloudflare
+  Turnstile opsional lewat env (kunci uji resmi di lokal, kunci asli saat deploy); booking butuh
+  Supabase (mode prototipe menampilkan "booking online belum aktif"); data uji dibersihkan tes.
+- **Cara menerapkan migrasi:** dialog konfirmasi MCP menolak otomatis semua migrasi berisi
+  `drop`, jadi 5 migrasi diterapkan pemilik project lewat `npm run db:migrate` (CLI sudah login +
+  link). Migrasi tanpa `drop` masih bisa lewat MCP; versinya diselaraskan dengan nama berkas.
+- **Migrasi:** `booking_wa_skema` (status baru, `ditahan_sampai`, kolom jam/durasi/konfirmasi/
+  lunas, `payments` versi manual, `venue_contacts.wa_booking`, event baru, `slot_availability`
+  dengan status `ditahan`/`terisi`/`diblokir`), `settings` (hanya admin, isi awal + 6 template),
+  `booking_wa_rpc`, `batas_permintaan`, `jadwal_realtime_cron`, `rpc_pemain_lewat_server`.
+- **RPC pemain hanya lewat server** (temuan advisor keamanan): `create_booking`,
+  `cancel_booking`, `get_booking_public`, `mark_wa_opened` hanya bisa dipanggil `service_role`,
+  supaya Turnstile dan rate limit di server action tidak bisa dilewati lewat REST langsung.
+  RPC admin/mitra (`confirm_booking`, `mark_paid`, `reject_booking`, `extend_hold`) tetap untuk
+  `authenticated` karena memakai `auth.uid()` dan mengecek peran (sisa peringatan advisor ini
+  disengaja). `bookings` tidak lagi bisa di-UPDATE langsung oleh pengguna login.
+- **Detail perilaku:** `create_booking` melepas dulu penahanan yang kedaluwarsa di lapangan/
+  tanggal itu; bentrok → `JAM_SUDAH_DIAMBIL` (jam bentrok di `hint`); batas 2 booking belum lunas
+  per WA dan per `visitor_id`; tanggal hari ini s.d. H+6 WIB, jam yang sudah lewat ditolak;
+  `ditahan_sampai` awal = min(sekarang + batas konfirmasi, jam mulai main). `confirm_booking`:
+  batas bayar = min(sekarang + 3 jam, mulai − 2 jam); bila sudah lewat (main terlalu dekat),
+  dipakai min(sekarang + 3 jam, mulai). `mark_paid` boleh dari `menunggu_konfirmasi` langsung.
+  `get_booking_public` mengembalikan status efektif (`hangus` bila batas lewat walau cron belum
+  jalan), nomor WA pemesan disamarkan, nomor tujuan = `wa_booking` terverifikasi atau `wa_admin`.
+  Kode booking 5 karakter tanpa 0/O/1/I.
+- **Realtime:** trigger di `booking_slots`/`slot_blocks` mengirim Broadcast ke channel publik
+  `jadwal:{venue_id}` (hanya court_id + tanggal). Gagal kirim tidak menggagalkan booking.
+- **pg_cron:** `lptennis-expire-bookings` tiap menit, `lptennis-bersihkan-batas-permintaan`
+  harian.
+- **Tes database** (`supabase/tests/booking.test.ts`, ikut `npm run test:rls`): 8 tes, semua
+  lolos; data uji (WA 62899000…) dihapus setelah tes.

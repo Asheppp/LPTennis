@@ -4,11 +4,11 @@ Website booking lapangan tenis se-Kota Semarang
 
 | | |
 |---|---|
-| Versi | 0.4 (draft) |
-| Tanggal | 9 Desember 2026 |
+| Versi | 0.5 (draft) |
+| Tanggal | 10 Desember 2026 |
 | Pemilik produk | Ihsan, komunitas Lautan Pasir (LP) |
 | Desain | Kanvas "Website Booking Lapangan Tenis": https://claude.ai/artifact/HP945VXBno1ZzAs3eKiXRE |
-| Dokumen terkait | DESIGN.md · PRD-ADMIN.md · DESIGN-ADMIN.md · PROMPT-SUPABASE.md · referensi animasi: "PRD Website Timed Cards Opening" (v1.0, 4 Des 2026) |
+| Dokumen terkait | DESIGN.md · PRD-ADMIN.md · DESIGN-ADMIN.md · PROMPT-SUPABASE.md · PROMPT-BOOKING-WA.md · referensi animasi: "PRD Website Timed Cards Opening" (v1.0, 4 Des 2026) |
 
 ---
 
@@ -30,6 +30,8 @@ LP Tennis mengumpulkan venue tenis di Kota Semarang dalam satu website. Pemain b
 | Versi tugas dibuat sebagai prototipe tanpa database, memakai data dummy (lihat 1.1) | Klien ingin sederhana. Yang dinilai adalah tampilan dan alur penggunaan, bukan backend |
 | Website dibuat dinamis dengan database Supabase (lihat 1.1). Prototipe data dummy diarsipkan | Data harus tersimpan bersama untuk semua pengguna, dan admin perlu rekap pengunjung dan pemesan |
 | Pemain booking tanpa wajib login (checkout tamu dengan data diri). Akun pemain opsional | Langkah booking lebih pendek. Rekap pengunjung tidak membutuhkan login, dan pemesan dikenali dari nomor WhatsApp |
+| Pembayaran tidak lewat website, tetapi lewat WhatsApp dengan admin (lihat 1.3) | Permintaan klien. Website hanya untuk memilih jadwal dan mengajukan booking. Ketersediaan dan pembayaran divalidasi manual oleh admin |
+| Pemain memilih jam mulai + durasi, bukan memilih jam satu per satu | Mengikuti alur yang diminta klien |
 | Website admin dengan rekap pengunjung dan pemesan (lihat PRD-ADMIN.md) | Pemilik produk ingin mengetahui data pengunjung untuk rekap |
 | Hero beranda memakai pola Timed Cards Opening, ditambah animasi masuk dan animasi scroll | Memberi kesan pertama yang kuat dan memamerkan venue unggulan. Diadaptasi dari PRD referensi, hanya bagian pengalaman pengguna |
 
@@ -47,8 +49,8 @@ Mulai versi 0.4, LP Tennis menjadi **website dinamis** dengan **Supabase** sebag
 | Jadwal real-time | Tidak ada | Supabase Realtime untuk perubahan slot |
 | Foto venue | `public/venues/` | Supabase Storage, diunggah mitra |
 | Rekap pengunjung | Tidak ada | Pencatatan kunjungan anonim + dashboard admin (PRD-ADMIN.md) |
-| Pembayaran | Simulasi | Tetap simulasi di tahap awal, lewat antarmuka `PaymentProvider` supaya payment gateway bisa dipasang kemudian |
-| Hosting | Situs statis | Next.js dengan server di Vercel (bukan static export lagi), karena ada route handler, middleware login, dan webhook |
+| Pembayaran | Simulasi | **Lewat WhatsApp dengan admin**, dicatat manual oleh admin/mitra di dashboard. Tidak ada payment gateway (lihat 1.3) |
+| Hosting | Situs statis | Next.js dengan server di Vercel (bukan static export lagi), karena ada route handler dan middleware login |
 
 ### 1.2 Pemain: login atau tidak?
 
@@ -56,15 +58,82 @@ Mulai versi 0.4, LP Tennis menjadi **website dinamis** dengan **Supabase** sebag
 
 | Aturan | Rincian |
 |---|---|
-| Data wajib saat checkout | Nama, nomor WhatsApp. Email opsional (untuk salinan e-tiket) |
+| Data wajib saat booking | Nama, nomor WhatsApp. Email opsional. Diisi langsung di form booking, tanpa membuat akun atau kata sandi. Langkah "Login / Daftar" di alur klien diganti form ini |
 | Identitas pemesan | Nomor WhatsApp yang dinormalkan (format `62…`) menjadi kunci di tabel `customers`. Pemesan yang sama otomatis dikenali saat booking lagi |
 | Akses e-tiket | Link e-tiket berisi token acak yang sulit ditebak, dikirim di halaman sukses dan WhatsApp/email |
 | Cek pesanan tanpa akun | Halaman "Cek pesanan": masukkan kode booking + nomor WhatsApp untuk melihat, mengganti jadwal, atau membatalkan |
 | Akun opsional (P1) | Daftar/masuk dengan email (magic link) atau Google. Memberi riwayat booking gabungan dan isi data otomatis. Booking tamu dengan nomor WA yang sama bisa ditautkan ke akun |
 | Persetujuan data | Checkbox wajib: setuju data dipakai untuk memproses booking, dengan tautan ke halaman Kebijakan Privasi (mengikuti UU No. 27/2022 tentang Pelindungan Data Pribadi) |
-| Pencegahan iseng | Maksimal 2 booking berstatus "dikunci" per nomor WA dan per perangkat dalam satu waktu. CAPTCHA ringan (Cloudflare Turnstile) di checkout. Verifikasi OTP WhatsApp disiapkan sebagai opsi kalau penyalahgunaan muncul |
+| Pencegahan iseng | Maksimal 2 booking yang belum lunas per nomor WA dan per perangkat dalam satu waktu. CAPTCHA ringan (Cloudflare Turnstile) di form booking. Booking yang tidak dikonfirmasi lewat WhatsApp otomatis hangus (lihat 1.3) |
 
 Mitra dan admin **wajib login** (email + kata sandi di Supabase Auth), dengan peran dicatat di tabel `profiles`.
+
+### 1.3 Booking di website, pembayaran lewat WhatsApp
+
+Website hanya dipakai untuk **memilih jadwal dan mengajukan booking**. Konfirmasi ketersediaan dan pembayaran dilakukan **lewat WhatsApp** dengan admin. Tidak ada payment gateway.
+
+**Alur pemain**
+
+1. **Pilih jadwal:** venue → tanggal → lapangan → **jam mulai** (hanya jam kosong yang bisa dipilih).
+2. **Tentukan durasi:** 1 sampai 4 jam (maksimal sampai jam tutup). Website mengecek semua jam dalam durasi itu masih kosong.
+3. **Isi data:** nama dan nomor WhatsApp (email opsional), tambahan (sewa raket, bola), centang persetujuan data. Tanpa login.
+4. **Klik "Booking Sekarang":** sistem menyimpan booking berstatus **Menunggu konfirmasi** dan **menahan jamnya** supaya tidak diambil orang lain. Pemain mendapat kode booking.
+5. **Konfirmasi WA (wajib):** halaman berikutnya menampilkan ringkasan booking dan tombol **"Kirim konfirmasi via WhatsApp"**. Tombol ini membuka WhatsApp ke nomor admin, dengan pesan yang sudah terisi otomatis (template di bawah). Pemain tinggal menekan kirim.
+6. **Tunggu verifikasi:** admin membalas di WhatsApp dengan konfirmasi ketersediaan dan instruksi pembayaran. Setelah pemain membayar dan admin menandai lunas, pemain menerima link e-tiket lewat WhatsApp.
+
+**Status booking**
+
+| Status | Arti | Jam ditahan? | Batas waktu (bisa diatur) | Lanjut ke |
+|---|---|---|---|---|
+| `menunggu_konfirmasi` | Booking diajukan, admin belum memeriksa | Ya | 60 menit sejak dibuat | `menunggu_bayar`, `ditolak`, `batal`, atau `hangus` |
+| `menunggu_bayar` | Admin sudah konfirmasi jam tersedia dan mengirim instruksi bayar | Ya | 3 jam sejak dikonfirmasi, dan paling lambat 2 jam sebelum jam main | `lunas`, `batal`, atau `hangus` |
+| `lunas` | Admin sudah menerima pembayaran | Ya | – | `selesai` atau `batal` |
+| `selesai` | Pemain sudah check-in / jadwal sudah lewat | – | – | – |
+| `ditolak` | Admin menolak (jam ternyata tidak tersedia, data tidak valid) | Dilepas | – | – |
+| `batal` | Dibatalkan pemain atau admin | Dilepas | – | – |
+| `hangus` | Lewat batas waktu tanpa tindakan | Dilepas | – | – |
+
+- Jam yang berstatus `menunggu_konfirmasi`, `menunggu_bayar`, dan `lunas` tidak bisa dipilih orang lain.
+- Batas waktu diatur per venue (default di atas). Booking yang lewat batas otomatis menjadi `hangus` dan jamnya kembali kosong (`pg_cron` tiap menit).
+- Website **tidak bisa memastikan** pemain benar-benar mengirim pesan WhatsApp. Karena itu booking tetap muncul di dashboard admin walau pesan belum masuk, dan admin bisa menghubungi pemain lebih dulu lewat nomor WA yang diisi.
+
+**Nomor WhatsApp tujuan**
+
+- Default: **satu nomor admin LP Tennis** untuk semua venue (diatur di pengaturan admin).
+- Opsional per venue: kalau venue punya nomor WA booking sendiri yang sudah diverifikasi, pesan dikirim ke nomor venue itu.
+- Nomor tujuan hanya ditampilkan di halaman setelah booking dibuat, bukan di halaman publik venue.
+
+**Template pesan pemain → admin** (dibuat otomatis, dikirim lewat link `https://wa.me/<nomor>?text=<pesan>`)
+
+```
+Halo Admin LP Tennis, saya mau konfirmasi booking:
+
+Kode booking : LPT-7K3Q9
+Nama         : Raka Pratama
+Venue        : OnoSant Tennis Court
+Lapangan     : Lapangan 1 (Hard court, indoor)
+Tanggal      : Sabtu, 12 Desember 2026
+Jam          : 19.00 – 21.00 (2 jam)
+Tambahan     : Sewa raket x2
+Perkiraan total : Rp 330.000
+
+Cek pesanan: https://<domain>/cek-pesanan?kode=LPT-7K3Q9
+
+Mohon info ketersediaan dan cara pembayarannya. Terima kasih.
+```
+
+**Template pesan admin → pemain** (tombol di dashboard, membuka WhatsApp ke nomor pemain dengan pesan terisi)
+
+| Template | Kapan | Isi utama |
+|---|---|---|
+| Konfirmasi + instruksi bayar | Admin menekan "Konfirmasi tersedia" | Jam tersedia, total, cara bayar (rekening/QRIS dari pengaturan), batas bayar, kode booking |
+| Pengingat bayar | 30 menit sebelum batas bayar | Batas bayar dan cara bayar |
+| Lunas + e-tiket | Admin menekan "Tandai lunas" | Terima kasih, link e-tiket berisi QR, aturan venue |
+| Ditolak | Admin menolak | Alasan, saran jam lain, link venue |
+| Dibatalkan / hangus | Booking batal atau hangus | Pemberitahuan singkat dan link untuk booking ulang |
+
+Teks template bisa diubah admin di pengaturan.
+
 
 ## 2. Tujuan
 
@@ -103,18 +172,19 @@ Prioritas: **P0** wajib untuk peluncuran, **P1** segera setelahnya, **P2** nanti
 | F-03 | Kartu venue | P0 | Foto + jumlah foto, kecamatan, jarak dari pengguna, jumlah & jenis lapangan, info parkir, jam buka, 2 sampai 3 fasilitas utama, slot kosong hari ini, harga mulai per jam |
 | F-04 | "Masih kosong malam ini" | P1 | Panel di beranda: venue terdekat dengan jam kosong berikutnya, bisa langsung diklik |
 | F-05 | Halaman detail venue | P0 | Lihat bagian 4.4 |
-| F-06 | Pilih jadwal | P0 | Pilih tanggal (7 hari ke depan), lapangan, satu atau beberapa jam. Status slot: kosong, dipilih, terisi, prime time |
-| F-07 | Harga otomatis | P0 | Harga per jam per lapangan, beda off-peak dan prime time. Total dihitung langsung saat slot dan tambahan dipilih |
+| F-06 | Pilih jadwal | P0 | Pilih tanggal (7 hari ke depan), lapangan, jam mulai, lalu durasi 1–4 jam. Status jam: kosong, terisi, prime time. Durasi yang melewati jam terisi atau jam tutup tidak bisa dipilih |
+| F-07 | Perkiraan harga otomatis | P0 | Harga per jam per lapangan, beda off-peak dan prime time. Total dihitung di server dan ditampilkan sebagai "perkiraan total". Harga final dikonfirmasi admin lewat WhatsApp |
 | F-08 | Tambahan (add-on) | P1 | Sewa raket, bola tenis, air mineral, sesuai yang disediakan venue |
-| F-09 | Checkout tamu | P0 | Nama, nomor WhatsApp, email opsional, metode bayar (QRIS, e-wallet, transfer VA), persetujuan data. Tanpa login (lihat 1.2) |
-| F-10 | Kunci slot sementara | P0 | Slot ditahan 15 menit selama pembayaran, lalu dilepas jika tidak dibayar |
-| F-11 | E-tiket | P0 | Kode booking + QR dikirim ke WhatsApp dan email, discan di venue |
+| F-09 | Form booking | P0 | Nama, nomor WhatsApp, email opsional, persetujuan data. Tanpa login dan tanpa pilihan metode bayar (lihat 1.2 dan 1.3) |
+| F-10 | Penahanan jam | P0 | Jam ditahan selama status `menunggu_konfirmasi` dan `menunggu_bayar`, dengan batas waktu per status (lihat 1.3). Lewat batas → `hangus` dan jam dilepas |
+| F-11 | E-tiket | P0 | Tersedia setelah status `lunas`. Link e-tiket (kode + QR) dikirim admin lewat WhatsApp, dan bisa dibuka juga dari "Cek pesanan" |
+| F-20 | Konfirmasi via WhatsApp | P0 | Halaman setelah booking: ringkasan, status, hitung mundur batas konfirmasi, tombol "Kirim konfirmasi via WhatsApp" yang membuka pesan template ke nomor admin. Klik tombol dicatat (`wa_dibuka_pada`) |
 | F-12 | Akun pemain (opsional) | P1 | Magic link email atau Google. Riwayat booking gabungan, data terisi otomatis, tautkan booking tamu dengan nomor WA yang sama |
 | F-13 | Reschedule & pembatalan | P1 | Reschedule paling lambat 24 jam sebelum jadwal. Refund mengikuti kebijakan tiap venue |
 | F-14 | Booking rutin mingguan | P1 | Pesan jam yang sama setiap minggu |
 | F-15 | Pengingat | P1 | H-1 dan 1 jam sebelum main |
 | F-16 | Ulasan & rating | P2 | Hanya dari pemain yang sudah booking dan check-in |
-| F-17 | Cek pesanan | P0 | Kode booking + nomor WhatsApp untuk melihat e-tiket, mengganti jadwal, atau membatalkan, tanpa akun |
+| F-17 | Cek pesanan | P0 | Kode booking + nomor WhatsApp untuk melihat status booking, tombol kirim ulang konfirmasi WA, e-tiket (bila lunas), atau membatalkan, tanpa akun. Ganti jadwal diajukan lewat WhatsApp ke admin |
 | F-18 | Pemberitahuan pencatatan kunjungan | P0 | Banner singkat saat kunjungan pertama: website mencatat kunjungan secara anonim untuk statistik, dengan pilihan "Tolak". Kalau ditolak, tidak ada pencatatan |
 | F-19 | Kebijakan Privasi | P0 | Halaman yang menjelaskan data apa yang dicatat, untuk apa, berapa lama disimpan, dan cara meminta penghapusan |
 
@@ -129,7 +199,8 @@ Prioritas: **P0** wajib untuk peluncuran, **P1** segera setelahnya, **P2** nanti
 | M-05 | Check-in | P0 | Daftar check-in berikutnya, scan QR atau tombol check-in |
 | M-06 | Lapangan & harga | P0 | Atur lapangan, permukaan, indoor/outdoor, jam buka, harga off-peak dan prime time |
 | M-07 | Profil venue & foto | P0 | Alamat, titik peta, parkir, fasilitas, aturan venue, unggah foto |
-| M-08 | Pembayaran & pencairan | P0 | Riwayat transaksi, status pencairan dana ke rekening venue |
+| M-08 | Pembayaran | P0 | Catat pembayaran yang diterima lewat WhatsApp (metode, jumlah, catatan). Riwayat transaksi |
+| M-11 | Antrian konfirmasi | P0 | Daftar booking `menunggu_konfirmasi` dan `menunggu_bayar` untuk venue miliknya, dengan sisa waktu, tombol chat WhatsApp ke pemain (template), Konfirmasi tersedia, Tandai lunas, Tolak |
 | M-09 | Promo & voucher | P2 | Diskon jam sepi |
 | M-10 | Laporan | P1 | Pendapatan, okupansi per jam, jam paling ramai |
 
@@ -167,16 +238,19 @@ Rincian lengkap website admin ada di **PRD-ADMIN.md**, dan tampilannya di **DESI
 1. Beranda → isi area, tanggal, jam → Cari Lapangan
 2. Daftar venue → filter → Lihat jadwal
 3. Halaman venue → baca info → pilih tanggal, lapangan, jam
-4. Pilih tambahan → isi nama & WhatsApp (tanpa login) → centang persetujuan → pilih metode bayar → Bayar
-5. Slot dikunci 15 menit → pembayaran berhasil → e-tiket QR terkirim
-6. Datang ke venue → scan QR → main
-7. Mau ganti jadwal atau batal → "Cek pesanan" dengan kode booking + nomor WhatsApp
+4. Pilih jam mulai + durasi → tambahan → isi nama & WhatsApp (tanpa login) → centang persetujuan → Booking Sekarang
+5. Jam ditahan (`menunggu_konfirmasi`) → tombol "Kirim konfirmasi via WhatsApp" → kirim pesan template ke admin
+6. Admin membalas: jam tersedia + cara bayar (`menunggu_bayar`) → pemain membayar dan mengirim bukti lewat WhatsApp
+7. Admin menandai lunas → link e-tiket dikirim lewat WhatsApp
+8. Datang ke venue → scan QR → main
+9. Mau cek status atau batal → "Cek pesanan" dengan kode booking + nomor WhatsApp. Ganti jadwal diajukan lewat WhatsApp
 
 **Mitra mengelola hari**
 1. Buka Dashboard Mitra → lihat papan jadwal
 2. Masukkan walk-in atau blokir slot bila perlu
 3. Check-in pemain yang datang
-4. Cek pembayaran dan pencairan
+4. Proses antrian konfirmasi: cek pesan WhatsApp → Konfirmasi tersedia (kirim instruksi bayar) → setelah bukti bayar masuk, Tandai lunas (kirim e-tiket)
+5. Cek pembayaran
 
 ## 6. Kebutuhan non-fungsional
 
@@ -337,9 +411,8 @@ Skema lengkap dibuat sebagai migrasi di `supabase/migrations/`. Nama kolom memak
 
 | Tabel | Kolom utama |
 |---|---|
-| `venues` | id, nama, slug, kecamatan, alamat, lat, lng, jam_buka, jam_tutup, jam_lampu, parkir_mobil, parkir_motor, parkir_catatan, aturan, status (mitra / info_saja / instansi / draf), terverifikasi, bisa_booking, unggulan, urutan_unggulan, data_contoh, dibuat_pada |
-| `venue_contacts` | venue_id, kontak_resmi, kontak_terverifikasi, diverifikasi_oleh, diverifikasi_pada. Dipisah dari `venues` supaya publik hanya bisa membaca kontak yang sudah diverifikasi admin |
-| `venue_photos` | id, venue_id, storage_path, alt, kategori (lapangan / parkir / ruang_ganti / lainnya), urutan, kredit_nama, kredit_url |
+| `venues` | id, nama, slug, kecamatan, alamat, lat, lng, jam_buka, jam_tutup, jam_lampu, parkir_mobil, parkir_motor, parkir_catatan, aturan, kontak_resmi, status (mitra / info_saja / instansi / draf), terverifikasi, bisa_booking, unggulan, urutan_unggulan, data_contoh, dibuat_pada |
+| `venue_photos` | id, venue_id, storage_path, kategori (lapangan / parkir / ruang_ganti / lainnya), urutan, kredit |
 | `facilities`, `venue_facilities` | daftar fasilitas dan relasinya ke venue |
 | `courts` | id, venue_id, nama, permukaan, indoor, lampu, aktif |
 | `price_rules` | id, court_id, hari (weekday / weekend), jam_mulai, jam_selesai, harga_per_jam |
@@ -350,52 +423,49 @@ Skema lengkap dibuat sebagai migrasi di `supabase/migrations/`. Nama kolom memak
 
 | Tabel | Kolom utama |
 |---|---|
-| `profiles` | id (= `auth.users.id`), nama, peran (pemain / mitra / admin / pemantau), aktif, dibuat_pada |
+| `profiles` | id (= `auth.users.id`), nama, peran (pemain / mitra / admin), dibuat_pada |
 | `venue_members` | venue_id, user_id, peran (pemilik / staf) |
-| `customers` | id, no_wa (nullable, unik parsial saat tidak null, format 62…), nama (nullable saat dihapus), email, user_id (nullable, terisi bila pemesan punya akun), persetujuan_pada, booking_pertama_pada, dihapus_pada, dibuat_pada |
-| `venue_applications` | id, nama_pemilik, no_wa, email, nama_venue, kecamatan, alamat, jumlah_lapangan, status (menunggu / disetujui / ditolak), venue_id (nullable, terisi saat disetujui), ditinjau_oleh, ditinjau_pada, catatan, dibuat_pada |
+| `customers` | id, no_wa (unik, format 62…), nama, email, user_id (nullable, terisi bila pemesan punya akun), persetujuan_pada, booking_pertama_pada, dibuat_pada |
+| `venue_applications` | id, nama_pemilik, no_wa, email, nama_venue, kecamatan, alamat, jumlah_lapangan, status (diajukan / disetujui / ditolak), ditinjau_oleh, catatan |
 
 **Booking dan pembayaran**
 
 | Tabel | Kolom utama |
 |---|---|
-| `bookings` | id, kode (unik, contoh `LPT-7K3Q9`), akses_token (acak, untuk link e-tiket), customer_id, venue_id, court_id, tanggal, status (dikunci / menunggu_bayar / lunas / batal / selesai / hangus), total, dikunci_sampai, sumber (online / walk_in), visitor_id (nullable), session_id (nullable), check_in_pada, rutin_id, dibuat_pada |
+| `bookings` | id, kode (unik, contoh `LPT-7K3Q9`), akses_token, customer_id, venue_id, court_id, tanggal, jam_mulai, durasi_jam, status (menunggu_konfirmasi / menunggu_bayar / lunas / selesai / ditolak / batal / hangus), total, ditahan_sampai, wa_dibuka_pada, dikonfirmasi_pada, dikonfirmasi_oleh, dilunasi_pada, dilunasi_oleh, alasan_batal, catatan_admin, sumber (online / walk_in), check_in_pada, dibuat_pada |
 | `booking_slots` | booking_id, court_id, tanggal, jam. **Unique (court_id, tanggal, jam)** |
 | `booking_addons` | booking_id, addon_id, qty, harga_satuan |
-| `payments` | id, booking_id, metode, status, gateway_ref, jumlah, dibayar_pada |
-| `refunds` | id, booking_id, jumlah, alasan, status (menunggu / diproses / selesai / ditolak), diproses_oleh, dibuat_pada, selesai_pada |
-| `payouts` | id, venue_id, periode, jumlah, status (menunggu / diproses / dicairkan) |
-
-Status booking:
-- `dikunci`: slot ditahan oleh `hold_slots`, pembayaran belum dibuat.
-- `menunggu_bayar`: pemesan sudah memilih metode bayar dan pembayaran dibuat lewat `PaymentProvider`.
-- Keduanya berakhir di `dikunci_sampai` (15 menit sejak `hold_slots`, tidak diperpanjang). Bila lewat, `release_expired_holds()` mengubahnya menjadi `hangus`.
-- `lunas` → `selesai` setelah jam main lewat. Booking yang direfund penuh menjadi `batal` (refund sebagian tetap `lunas`), sehingga tidak dihitung sebagai booking lunas.
+| `payments` | id, booking_id, metode (transfer / qris / tunai / lainnya), jumlah, referensi (catatan bukti dari WhatsApp), dicatat_oleh, dibayar_pada. Diisi manual oleh admin/mitra |
+| `venue_contacts` | venue_id, kontak_resmi, wa_booking (nomor WA untuk konfirmasi booking, opsional), kontak_terverifikasi |
+| `settings` | kunci–nilai pengaturan admin: nomor WA admin pusat, instruksi pembayaran (rekening/QRIS), teks template WhatsApp, batas waktu default |
+| `refunds` | id, booking_id, jumlah, alasan, status, diproses_oleh |
+| `payouts` | id, venue_id, periode, jumlah, status |
 
 **Rekap pengunjung** (rincian di PRD-ADMIN.md)
 
 | Tabel / view | Kolom utama |
 |---|---|
-| `analytics_events` | id, terjadi_pada, visitor_id (acak, anonim), session_id, nama_event, path, venue_id, referrer_domain, utm_source, utm_medium, utm_campaign, sumber (hasil normalisasi), properti (jsonb), perangkat (hp / tablet / desktop), browser, kota, customer_id (hanya setelah booking dibuat) |
-| `daily_stats` | ringkasan harian hasil agregasi (hari WIB): tanggal, kunjungan (jumlah sesi), pengunjung_unik (hanya untuk hari itu, tidak boleh dijumlah antarhari), tampilan_halaman, tampilan_venue, booking_dibuat, booking_lunas, pendapatan, per dimensi (venue_id, sumber, perangkat) beserta baris agregat harian total |
-| `admin_audit_log` | id, user_id, aksi, objek, objek_id, data_sebelum, data_sesudah, terjadi_pada. Nilai nama, WA, dan email pemesan tidak disimpan di log (lihat PRD-ADMIN bagian 9) |
+| `analytics_events` | id, terjadi_pada, visitor_id (acak, anonim), session_id, nama_event, path, venue_id, referrer_domain, utm_source, utm_medium, utm_campaign, perangkat (hp / tablet / desktop), browser, kota, customer_id (hanya setelah booking dibuat) |
+| `daily_stats` | ringkasan harian hasil agregasi: tanggal, kunjungan, pengunjung_unik, sesi, tampilan_halaman, tampilan_venue, booking_dibuat, booking_lunas, pendapatan, per dimensi (venue, sumber, perangkat) |
+| `admin_audit_log` | id, user_id, aksi, objek, objek_id, data_sebelum, data_sesudah, terjadi_pada |
 
 **Fungsi database (RPC) utama**
-- `hold_slots(venue, court, tanggal, jam[], data_pemesan, addons[], visitor_id?, session_id?)`: mengunci slot dalam satu transaksi, membuat/menemukan `customers`, menghitung total di server, mengembalikan kode dan token.
-- `confirm_payment(kode)`: dipanggil dari server (simulasi atau webhook gateway), mengubah status jadi lunas.
-- `cancel_booking(kode, no_wa)` dan `reschedule_booking(...)`: menerapkan aturan 24 jam.
-- `release_expired_holds()`: dijalankan tiap menit lewat `pg_cron`, mengubah booking yang kuncinya lewat menjadi `hangus` dan melepas slotnya.
+- `create_booking(venue, court, tanggal, jam_mulai, durasi_jam, data_pemesan, addons[])`: dalam satu transaksi mengecek jam buka, jam tutup, dan bentrok; membuat/menemukan `customers`; menghitung perkiraan total; membuat booking `menunggu_konfirmasi` + `booking_slots`; mengembalikan kode, token, dan link WhatsApp.
+- `confirm_booking(kode)`, `mark_paid(kode, metode, jumlah, referensi)`, `reject_booking(kode, alasan)`: dipakai admin/mitra, dengan pengecekan peran.
+- `cancel_booking(kode, no_wa)`: pembatalan oleh pemain dari "Cek pesanan".
+- `expire_bookings()`: dijalankan tiap menit lewat `pg_cron`, mengubah booking yang lewat batas menjadi `hangus` dan melepas jamnya.
 - `refresh_daily_stats()`: dijalankan tiap jam lewat `pg_cron`.
 
 ## 9. Integrasi dan pembayaran
 
 - **Supabase:** Postgres (data), Auth (login mitra, admin, dan akun pemain opsional), Storage (foto venue), Realtime (perubahan slot), `pg_cron` (lepas kunci slot, agregasi rekap).
-- **Vercel:** hosting Next.js, termasuk route handler untuk pencatatan kunjungan dan webhook pembayaran. Kota pengunjung diambil dari header lokasi Vercel, tanpa menyimpan alamat IP.
+- **WhatsApp:** lewat link `wa.me` (Click to Chat) dengan pesan terisi otomatis. Tidak memakai WhatsApp Business API, jadi tidak ada biaya atau persetujuan Meta. Pesan tetap dikirim manual oleh pemain dan admin.
+- **Vercel:** hosting Next.js, termasuk route handler untuk pencatatan kunjungan. Kota pengunjung diambil dari header lokasi Vercel, tanpa menyimpan alamat IP.
 
 - **Venue tanpa sistem booking:** memakai Dashboard Mitra LP Tennis.
 - **Venue yang sudah memakai aplikasi lain** (contoh: Metro Sports memakai Laparaga): perlu integrasi jadwal (API atau sinkronisasi kalender), atau ditampilkan sebagai "info saja" dulu.
 - **Venue yang belum bergabung:** ditampilkan sebagai "info saja" dengan tombol WhatsApp ke kontak resmi.
-- **Pembayaran:** payment gateway yang mendukung sub-akun / split payment, supaya dana masuk ke rekening venue dan komisi LP Tennis dipotong otomatis. Metode: QRIS, e-wallet, virtual account.
+- **Pembayaran:** lewat WhatsApp dengan admin (transfer bank / QRIS), dicatat manual di dashboard. Payment gateway otomatis bisa dipertimbangkan nanti kalau volume booking sudah besar.
 - **Model bisnis** (belum diputuskan): komisi per booking, langganan bulanan untuk venue, atau gratis di awal untuk menarik mitra.
 
 ## 10. Data awal venue
@@ -449,7 +519,9 @@ Hasil pencarian Google Maps, 4 Desember 2026. **Belum terverifikasi.** Jumlah la
 | Kontak palsu / penipuan (ulasan Google UNDIP dan Lapangan Gajahmungkur menyebut kasus ini) | Hanya tampilkan kontak terverifikasi, pembayaran selalu lewat LP Tennis |
 | Venue enggan bergabung | Mulai gratis, tampilkan sebagai "info saja", dekati lewat jaringan komunitas LP |
 | Data venue cepat usang | Pemilik venue mengelola profil sendiri, admin cek berkala |
-| Booking iseng dari tamu tanpa akun (nomor palsu, slot dikunci lalu tidak dibayar) | Batas 2 booking dikunci per nomor WA dan per perangkat, CAPTCHA di checkout, kunci hanya 15 menit, opsi OTP WhatsApp |
+| Booking iseng dari tamu tanpa akun (nomor palsu, jam ditahan lalu tidak dikonfirmasi) | Batas 2 booking belum lunas per nomor WA dan per perangkat, CAPTCHA, booking otomatis hangus 60 menit kalau tidak dikonfirmasi |
+| Admin lambat membalas WhatsApp, jam tertahan lama | Antrian konfirmasi dengan sisa waktu di dashboard, batas waktu otomatis, notifikasi booking baru di dashboard |
+| Bukti transfer palsu | Admin mengecek mutasi rekening sebelum menandai lunas. Tombol "Tandai lunas" meminta jumlah dan referensi |
 | Kebocoran data pribadi pemesan | RLS di semua tabel, kunci service role hanya di server, data pemesan hanya untuk admin dan mitra terkait, log aktivitas admin |
 | Angka kunjungan tidak akurat (bot, pengunjung menolak pencatatan) | Saring bot dari user agent, tandai angka sebagai perkiraan, gunakan angka booking sebagai acuan utama |
 
@@ -465,10 +537,10 @@ Hasil pencarian Google Maps, 4 Desember 2026. **Belum terverifikasi.** Jumlah la
 
 1. **Survei data venue.** Kunjungi dan verifikasi venue prioritas 1.
 2. **Fondasi Supabase.** Proyek Supabase, skema + RLS, seed dari data prototipe, lapisan `src/lib/store/` diganti ke Supabase.
-3. **Booking dinamis.** Checkout tamu, kunci slot di database, cek pesanan, e-tiket dengan token, Realtime, pembayaran simulasi lewat server.
+3. **Booking dinamis + konfirmasi WhatsApp.** Form booking tanpa login, penahanan jam di database, halaman konfirmasi WA, cek pesanan, e-tiket setelah lunas, Realtime. Lihat PROMPT-BOOKING-WA.md.
 4. **Mitra & admin.** Login Supabase Auth, Dashboard Mitra, foto di Storage, website admin dasar (venue, pengajuan, booking).
 5. **Rekap.** Pencatatan kunjungan, pemberitahuan & kebijakan privasi, dashboard rekap pengunjung dan pemesan, ekspor.
-6. **P1.** Akun pemain opsional, pengingat, booking rutin, payment gateway sungguhan, notifikasi WhatsApp/email.
+6. **P1.** Akun pemain opsional, pengingat, booking rutin, notifikasi email.
 7. **P2.** Ulasan, promo, integrasi aplikasi booking lain.
 
 Langkah teknis per tahap ada di **PROMPT-SUPABASE.md**.
@@ -476,7 +548,9 @@ Langkah teknis per tahap ada di **PROMPT-SUPABASE.md**.
 ## 14. Pertanyaan terbuka
 
 - Model bisnis: komisi, langganan, atau gratis di awal?
-- Payment gateway mana yang dipakai?
+- Nomor WhatsApp konfirmasi: satu nomor admin LP Tennis untuk semua venue, atau nomor masing-masing venue?
+- Batas waktu konfirmasi (default 60 menit) dan batas bayar (default 3 jam) sudah sesuai?
+- Siapa yang memvalidasi booking: admin LP Tennis saja, atau juga pengelola venue (mitra)?
 - Kebijakan refund: seragam untuk semua venue atau diatur tiap venue?
 - Apakah verifikasi OTP WhatsApp perlu diaktifkan sejak awal, atau menunggu ada penyalahgunaan?
 - Berapa lama data pemesan disimpan setelah booking selesai?

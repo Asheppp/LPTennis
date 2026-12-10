@@ -1,6 +1,3 @@
-// Dibuat dari skema proyek Supabase (Tahap 1). Jangan diedit manual: buat ulang dengan
-// `npm run db:types` setelah migrasi baru diterapkan.
-
 export type Json =
   | string
   | number
@@ -239,12 +236,20 @@ export type Database = {
       bookings: {
         Row: {
           akses_token: string
+          alasan_batal: string | null
+          catatan_admin: string | null
           check_in_pada: string | null
           court_id: string
           customer_id: string | null
           dibuat_pada: string
-          dikunci_sampai: string | null
+          dikonfirmasi_oleh: string | null
+          dikonfirmasi_pada: string | null
+          dilunasi_oleh: string | null
+          dilunasi_pada: string | null
+          ditahan_sampai: string | null
+          durasi_jam: number
           id: string
+          jam_mulai: number
           kode: string
           rutin_id: string | null
           session_id: string | null
@@ -254,16 +259,25 @@ export type Database = {
           total: number
           venue_id: string
           visitor_id: string | null
+          wa_dibuka_pada: string | null
         }
         ComputedFields: never
         Insert: {
           akses_token?: string
+          alasan_batal?: string | null
+          catatan_admin?: string | null
           check_in_pada?: string | null
           court_id: string
           customer_id?: string | null
           dibuat_pada?: string
-          dikunci_sampai?: string | null
+          dikonfirmasi_oleh?: string | null
+          dikonfirmasi_pada?: string | null
+          dilunasi_oleh?: string | null
+          dilunasi_pada?: string | null
+          ditahan_sampai?: string | null
+          durasi_jam: number
           id?: string
+          jam_mulai: number
           kode: string
           rutin_id?: string | null
           session_id?: string | null
@@ -273,15 +287,24 @@ export type Database = {
           total: number
           venue_id: string
           visitor_id?: string | null
+          wa_dibuka_pada?: string | null
         }
         Update: {
           akses_token?: string
+          alasan_batal?: string | null
+          catatan_admin?: string | null
           check_in_pada?: string | null
           court_id?: string
           customer_id?: string | null
           dibuat_pada?: string
-          dikunci_sampai?: string | null
+          dikonfirmasi_oleh?: string | null
+          dikonfirmasi_pada?: string | null
+          dilunasi_oleh?: string | null
+          dilunasi_pada?: string | null
+          ditahan_sampai?: string | null
+          durasi_jam?: number
           id?: string
+          jam_mulai?: number
           kode?: string
           rutin_id?: string | null
           session_id?: string | null
@@ -291,6 +314,7 @@ export type Database = {
           total?: number
           venue_id?: string
           visitor_id?: string | null
+          wa_dibuka_pada?: string | null
         }
         Relationships: [
           {
@@ -471,34 +495,34 @@ export type Database = {
       payments: {
         Row: {
           booking_id: string
-          dibayar_pada: string | null
+          dibayar_pada: string
           dibuat_pada: string
-          gateway_ref: string | null
+          dicatat_oleh: string | null
           id: string
           jumlah: number
           metode: string
-          status: string
+          referensi: string | null
         }
         ComputedFields: never
         Insert: {
           booking_id: string
-          dibayar_pada?: string | null
+          dibayar_pada?: string
           dibuat_pada?: string
-          gateway_ref?: string | null
+          dicatat_oleh?: string | null
           id?: string
           jumlah: number
           metode: string
-          status?: string
+          referensi?: string | null
         }
         Update: {
           booking_id?: string
-          dibayar_pada?: string | null
+          dibayar_pada?: string
           dibuat_pada?: string
-          gateway_ref?: string | null
+          dicatat_oleh?: string | null
           id?: string
           jumlah?: number
           metode?: string
-          status?: string
+          referensi?: string | null
         }
         Relationships: [
           {
@@ -658,6 +682,28 @@ export type Database = {
           },
         ]
       }
+      settings: {
+        Row: {
+          diubah_oleh: string | null
+          diubah_pada: string
+          kunci: string
+          nilai: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          diubah_oleh?: string | null
+          diubah_pada?: string
+          kunci: string
+          nilai: NonNullable<Json>
+        }
+        Update: {
+          diubah_oleh?: string | null
+          diubah_pada?: string
+          kunci?: string
+          nilai?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       slot_blocks: {
         Row: {
           alasan: string | null
@@ -767,6 +813,7 @@ export type Database = {
           kontak_resmi: string
           kontak_terverifikasi: boolean
           venue_id: string
+          wa_booking: string | null
         }
         ComputedFields: never
         Insert: {
@@ -775,6 +822,7 @@ export type Database = {
           kontak_resmi: string
           kontak_terverifikasi?: boolean
           venue_id: string
+          wa_booking?: string | null
         }
         Update: {
           diverifikasi_oleh?: string | null
@@ -782,6 +830,7 @@ export type Database = {
           kontak_resmi?: string
           kontak_terverifikasi?: boolean
           venue_id?: string
+          wa_booking?: string | null
         }
         Relationships: [
           {
@@ -1013,7 +1062,65 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      cancel_booking: {
+        Args: { p_kode: string; p_no_wa: string }
+        Returns: undefined
+      }
+      cek_batas_permintaan: {
+        Args: { p_batas: number; p_jendela_detik: number; p_kunci: string }
+        Returns: boolean
+      }
+      confirm_booking: { Args: { p_kode: string }; Returns: string }
+      create_booking: {
+        Args: {
+          p_addons?: Json
+          p_court: string
+          p_durasi: number
+          p_email?: string
+          p_jam_mulai: number
+          p_nama: string
+          p_no_wa: string
+          p_session_id?: string
+          p_tanggal: string
+          p_venue: string
+          p_visitor_id?: string
+        }
+        Returns: {
+          akses_token: string
+          ditahan_sampai: string
+          kode: string
+          total: number
+        }[]
+      }
+      expire_bookings: { Args: Record<PropertyKey, never>; Returns: number }
+      extend_hold: {
+        Args: { p_kode: string; p_menit?: number }
+        Returns: string
+      }
+      get_booking_public: {
+        Args: { p_kode: string; p_token_or_wa: string }
+        Returns: Json
+      }
+      mark_paid: {
+        Args: {
+          p_jumlah: number
+          p_kode: string
+          p_metode: string
+          p_referensi?: string
+        }
+        Returns: {
+          akses_token: string
+          kode: string
+        }[]
+      }
+      mark_wa_opened: {
+        Args: { p_kode: string; p_token: string }
+        Returns: undefined
+      }
+      reject_booking: {
+        Args: { p_alasan: string; p_kode: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
