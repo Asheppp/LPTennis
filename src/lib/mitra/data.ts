@@ -57,6 +57,9 @@ export interface AntrianItem {
   dibuatPada: string;
   /** Pemain bayar tunai ke pengelola saat datang; jam ditahan sampai jam main. */
   bayarDiTempat: boolean;
+  /** Diisi di antrian admin (semua venue). */
+  venueNama?: string;
+  venueSlug?: string;
 }
 
 export interface BookingItem {

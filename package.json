@@ -25,6 +25,7 @@
     "db:types": "supabase gen types typescript --remote --schema public > src/lib/supabase/database.types.ts",
     "db:seed:akun": "node scripts/seed-akun.mjs",
     "db:seed:pengaturan": "node scripts/seed-pengaturan.mjs",
+    "db:uji-beban": "node scripts/uji-beban-admin.mjs",
     "db:foto": "vite-node --config vitest.config.ts scripts/upload-foto.ts"
   },
   "dependencies": {
@@ -35,6 +36,7 @@
     "qrcode": "^1.5.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "recharts": "^3.11.3",
     "server-only": "^0.0.1",
     "zod": "^3.25.76"
   },

@@ -19,7 +19,8 @@ import {
 import { HitungMundur, isiTemplate, labelJam, samarkanWa, tautanWa } from './bersama';
 
 export interface PropsTabAntrian {
-  venue: VenueMitra;
+  /** Venue yang sedang dikelola; `null` di antrian admin (venue dibaca dari tiap item). */
+  venue: Pick<VenueMitra, 'nama' | 'slug'> | null;
   antrian: AntrianItem[];
   teksWa: TeksWa;
   /** URL absolut situs (dari header request) untuk tautan di dalam pesan WhatsApp. */
@@ -51,14 +52,14 @@ export function TabAntrian({ venue, antrian, teksWa, origin }: PropsTabAntrian) 
     return {
       nama: a.pemesanNama,
       kode: a.kode,
-      venue: venue.nama,
+      venue: a.venueNama ?? venue?.nama ?? '',
       lapangan: a.courtNama,
       tanggal: formatWibDateLabel(a.tanggal).fullLabel,
       jam: `${labelJam(a.jamMulai)}–${formatJam(a.jamMulai + a.durasiJam)}`,
       durasi: String(a.durasiJam),
       total: formatRupiah(a.total),
       instruksi_bayar: teksWa.instruksiBayar,
-      link_venue: `${origin}/venue/${venue.slug}`,
+      link_venue: `${origin}/venue/${a.venueSlug ?? venue?.slug ?? ''}`,
     };
   }
 
@@ -148,6 +149,9 @@ export function TabAntrian({ venue, antrian, teksWa, origin }: PropsTabAntrian) 
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="font-display text-ink text-[18px] font-extrabold">{a.kode}</p>
+              {a.venueNama ? (
+                <p className="text-navy-700 text-[13px] font-semibold">{a.venueNama}</p>
+              ) : null}
               <p className="text-ink text-[14px] font-semibold">{a.pemesanNama}</p>
               <p className="text-muted text-[13px]">
                 {samarkanWa(a.noWa)} · {a.courtNama}

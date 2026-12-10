@@ -148,6 +148,13 @@ export type Database = {
             foreignKeyName: "analytics_events_customer_id_fkey"
             columns: ["customer_id"]
             isOneToOne: false
+            referencedRelation: "customer_stats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "analytics_events_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
           },
@@ -326,6 +333,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "courts"
             referencedColumns: ["id", "venue_id"]
+          },
+          {
+            foreignKeyName: "bookings_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customer_stats"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "bookings_customer_id_fkey"
@@ -1053,6 +1067,25 @@ export type Database = {
       }
     }
     Views: {
+      customer_stats: {
+        Row: {
+          booking_lunas: number | null
+          booking_pertama: string | null
+          booking_terakhir: string | null
+          booking_total: number | null
+          dibuat_pada: string | null
+          dihapus_pada: string | null
+          email: string | null
+          id: string | null
+          nama: string | null
+          no_wa: string | null
+          punya_akun: boolean | null
+          total_belanja: number | null
+          venue_ids: string[] | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       slot_availability: {
         Row: {
           court_id: string | null
@@ -1065,6 +1098,170 @@ export type Database = {
       }
     }
     Functions: {
+      admin_akun: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_antrian: {
+        Args: { p_venue?: string }
+        Returns: {
+          bayar_di_tempat: boolean
+          court_nama: string
+          dibuat_pada: string
+          ditahan_sampai: string
+          durasi_jam: number
+          jam_mulai: number
+          kode: string
+          no_wa: string
+          pemesan_nama: string
+          status: string
+          tanggal: string
+          total: number
+          venue_id: string
+          venue_nama: string
+          venue_slug: string
+          wa_dibuka_pada: string
+        }[]
+      }
+      admin_atur_venue_akun: {
+        Args: { p_tambah: boolean; p_user: string; p_venue: string }
+        Returns: undefined
+      }
+      admin_booking_detail: { Args: { p_kode: string }; Returns: Json }
+      admin_bookings: {
+        Args: {
+          p_batas?: number
+          p_cari?: string
+          p_dari?: string
+          p_offset?: number
+          p_sampai?: string
+          p_status?: string[]
+          p_tanggal_dibuat?: boolean
+          p_venue?: string
+        }
+        Returns: Json
+      }
+      admin_buat_refund: {
+        Args: { p_alasan: string; p_jumlah: number; p_kode: string }
+        Returns: string
+      }
+      admin_cancel_booking: {
+        Args: { p_alasan: string; p_kode: string }
+        Returns: undefined
+      }
+      admin_catat_log: {
+        Args: {
+          p_aksi: string
+          p_data: Json
+          p_objek: string
+          p_objek_id: string
+        }
+        Returns: undefined
+      }
+      admin_customer_detail: { Args: { p_id: string }; Returns: Json }
+      admin_customer_summary: {
+        Args: {
+          p_dari: string
+          p_filter?: Json
+          p_sampai: string
+          p_satuan?: string
+        }
+        Returns: Json
+      }
+      admin_customers: {
+        Args: {
+          p_batas?: number
+          p_cari?: string
+          p_offset?: number
+          p_urut?: string
+          p_venue?: string
+        }
+        Returns: Json
+      }
+      admin_funnel: {
+        Args: { p_dari: string; p_filter?: Json; p_sampai: string }
+        Returns: Json
+      }
+      admin_hapus_data_pemesan: {
+        Args: { p_alasan: string; p_id: string }
+        Returns: undefined
+      }
+      admin_heatmap: {
+        Args: {
+          p_dari: string
+          p_filter?: Json
+          p_jenis: string
+          p_sampai: string
+        }
+        Returns: Json
+      }
+      admin_lihat_kontak: { Args: { p_id: string }; Returns: Json }
+      admin_log: {
+        Args: {
+          p_aksi?: string
+          p_batas?: number
+          p_dari?: string
+          p_objek?: string
+          p_offset?: number
+          p_sampai?: string
+        }
+        Returns: Json
+      }
+      admin_payments: {
+        Args: {
+          p_batas?: number
+          p_dari: string
+          p_offset?: number
+          p_sampai: string
+          p_venue?: string
+        }
+        Returns: Json
+      }
+      admin_pengajuan: { Args: { p_status?: string }; Returns: Json }
+      admin_perhatian: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_refunds: { Args: { p_status?: string[] }; Returns: Json }
+      admin_set_unggulan: { Args: { p_ids: string[] }; Returns: undefined }
+      admin_setujui_pengajuan: { Args: { p_id: string }; Returns: Json }
+      admin_summary: {
+        Args: { p_dari: string; p_filter?: Json; p_sampai: string }
+        Returns: Json
+      }
+      admin_tolak_pengajuan: {
+        Args: { p_alasan: string; p_id: string }
+        Returns: undefined
+      }
+      admin_trend: {
+        Args: {
+          p_dari: string
+          p_filter?: Json
+          p_sampai: string
+          p_satuan?: string
+        }
+        Returns: Json
+      }
+      admin_ubah_akun: {
+        Args: { p_aktif: boolean; p_id: string; p_peran: string }
+        Returns: undefined
+      }
+      admin_ubah_refund: {
+        Args: { p_id: string; p_status: string }
+        Returns: undefined
+      }
+      admin_venue_performance: {
+        Args: { p_dari: string; p_filter?: Json; p_sampai: string }
+        Returns: Json
+      }
+      admin_venues: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_visitor_breakdown: {
+        Args: {
+          p_dari: string
+          p_dimensi: string
+          p_filter?: Json
+          p_sampai: string
+        }
+        Returns: Json
+      }
+      analisis_tabel_kunjungan: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       cancel_booking: {
         Args: { p_kode: string; p_no_wa: string }
         Returns: undefined

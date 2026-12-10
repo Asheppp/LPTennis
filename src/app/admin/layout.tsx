@@ -1,17 +1,19 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ambilProfilSesi } from '@/lib/auth/sesi';
-import { getSupabasePublicEnv } from '@/lib/supabase/env';
+import { AdminShell, type BadgeSidebar } from '@/components/admin/shell';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ambilPerhatian } from '@/lib/admin/data';
+import { ambilProfilSesi } from '@/lib/auth/sesi';
+import { getSupabasePublicEnv } from '@/lib/supabase/env';
 
 export const metadata: Metadata = {
-  title: 'Dashboard Admin — LP Tennis',
+  title: 'Admin — LP Tennis',
   robots: { index: false, follow: false },
 };
 
-/** Penjaga halaman admin: sesi Supabase + peran admin. */
+/** Penjaga halaman admin: sesi Supabase + peran admin aktif, lalu kerangka sidebar. */
 export default async function Layout({ children }: { children: React.ReactNode }) {
   if (!getSupabasePublicEnv()) {
     return (
@@ -41,7 +43,24 @@ export default async function Layout({ children }: { children: React.ReactNode }
     );
   }
 
-  return children;
+  let badge: BadgeSidebar = { antrian: 0, antrianMendesak: false, pengajuan: 0, refund: 0 };
+  try {
+    const p = await ambilPerhatian();
+    badge = {
+      antrian: p.menunggu_konfirmasi + p.menunggu_bayar,
+      antrianMendesak: p.hampir_hangus > 0,
+      pengajuan: p.pengajuan_menunggu,
+      refund: p.refund_menunggu,
+    };
+  } catch {
+    // Badge bersifat pelengkap; halaman tetap tampil.
+  }
+
+  return (
+    <AdminShell nama={profil.nama} peran={profil.peran} badge={badge}>
+      <main id="main-content">{children}</main>
+    </AdminShell>
+  );
 }
 
 function Pesan({ judul, isi }: { judul: string; isi: string }) {

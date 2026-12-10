@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { formatJam, formatRupiah } from '@/lib/format';
-import { formatWibDateLabel } from '@/lib/timezone';
+import { formatRupiah } from '@/lib/format';
 import type { StatusSlot } from '@/lib/mitra/data';
 
 export const STATUS_SLOT: Record<StatusSlot, { label: string; className: string }> = {
@@ -34,18 +33,8 @@ export const STATUS_BOOKING: Record<string, { label: string; className: string }
   hangus: { label: 'Hangus', className: 'bg-bg text-muted' },
 };
 
-export function labelJam(jam: number): string {
-  return `${String(jam).padStart(2, '0')}.00`;
-}
-
-export function jamSelesai(jamMulai: number, durasi: number): string {
-  const akhir = jamMulai + durasi;
-  return akhir === 24 ? '24.00' : formatJam(akhir);
-}
-
-export function tanggalJam(tanggal: string, jamMulai: number, durasi: number): string {
-  return `${formatWibDateLabel(tanggal).fullLabel} · ${labelJam(jamMulai)}–${jamSelesai(jamMulai, durasi)}`;
-}
+// Format jam dipindah ke lib/jadwal supaya bisa dipakai server component (panel admin).
+export { jamSelesai, labelJam, tanggalJam } from '@/lib/jadwal';
 
 /** Nomor WA untuk ditampilkan di layar (lengkap hanya dipakai di tautan chat). */
 export function samarkanWa(wa: string): string {

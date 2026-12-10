@@ -77,7 +77,7 @@ Mengisi database dari nol (proyek baru):
 2. Isi data venue: `npm run db:seed:data` (atau `npm run db:seed` bila CLI sudah di-link).
 3. Unggah foto ke Storage: `npm run db:foto`.
 4. Isi `SEED_*` di `.env.local` (email dan kata sandi ≥ 12 karakter) serta `SEED_WA_ADMIN` (nomor WA admin format `62…`), lalu jalankan `npm run db:seed:akun` dan `npm run db:seed:pengaturan`.
-5. Isi nomor WA admin (`wa_admin`) dan instruksi bayar (`instruksi_bayar`) di tabel `settings` (nantinya lewat menu **Pengaturan** di `/admin/pengaturan` pada Tahap 6) sebelum menerima booking sungguhan.
+5. Masuk sebagai admin, lalu isi nomor WA admin dan instruksi bayar di **Pengaturan** (`/admin/pengaturan`) sebelum menerima booking sungguhan.
 6. Cek kebijakan akses dan RPC booking: `npm run test:rls`.
 
 | Skrip                        | Fungsi                                                                                |
@@ -88,7 +88,8 @@ Mengisi database dari nol (proyek baru):
 | `npm run db:seed:data`       | Isi data venue lewat API dengan secret key (tanpa CLI); isinya sama dengan `seed.sql` |
 | `npm run db:seed:akun`       | Buat/perbarui akun admin dan 2 mitra dari variabel `SEED_*` di `.env.local`           |
 | `npm run db:seed:pengaturan` | Isi `settings.wa_admin` dari `SEED_WA_ADMIN` di `.env.local`                          |
-| `npm run test:rls`           | Uji kebijakan RLS dan RPC booking WA terhadap proyek Supabase sungguhan               |
+| `npm run test:rls`           | Uji kebijakan RLS, RPC booking WA, analitik, dan RPC admin terhadap Supabase          |
+| `npm run db:uji-beban`       | Isi 100.000 event uji, ukur RPC rekap admin (target < 3 detik), lalu hapus lagi       |
 | `npm run db:types`           | Buat ulang `src/lib/supabase/database.types.ts` dari skema proyek                     |
 
 Perintah yang mengubah database hosted meminta konfirmasi; untuk otomatisasi set
@@ -110,8 +111,8 @@ variabel `SEED_*` di `.env.local`:
 | Admin         | `SEED_ADMIN_EMAIL`         | `SEED_ADMIN_PASSWORD`         | Semua venue + ringkasan admin  |
 
 Pemain tidak perlu akun: booking dan Cek pesanan memakai kode booking + nomor WhatsApp. Akun
-pemain opsional (F-12) menyusul di Tahap 7. Akun mitra baru akan dibuatkan admin saat alur
-verifikasi venue dibangun di Tahap 6.
+pemain opsional (F-12) menyusul di Tahap 7. Akun mitra baru dibuat admin dengan menyetujui
+pengajuan venue atau lewat **Akun & mitra** (undangan email Supabase ke `/atur-sandi/`).
 
 Lupa kata sandi: tautan di `/lupa-sandi` mengirim email atur ulang dari Supabase Auth. Atur
 **Site URL** dan **Redirect URLs** di dashboard Supabase (Authentication → URL Configuration) ke
@@ -136,12 +137,25 @@ domain aplikasi + `/atur-sandi/` sebelum dipakai di produksi.
    antrian konfirmasi dengan tautan WhatsApp (template dari `settings`; pemain bayar lewat QRIS
    atau tunai di tempat, yang menahan jam sampai 30 menit setelah jam main), semua booking, riwayat
    pembayaran, lapangan & tarif, profil venue, fasilitas, dan unggah foto.
-7. **Dashboard Admin** (`/admin`): saat ini ringkasan platform (venue terverifikasi, booking hari
-   ini, antrian) dan peringatan bila instruksi bayar masih placeholder. Pengelolaan penuh
-   (verifikasi venue, antrian semua venue, pengaturan) menyusul di Tahap 6.
+7. **Panel admin** (`/admin`, khusus peran admin). Rentang tanggal, pembanding, dan filter
+   (venue, kecamatan, perangkat, sumber) tersimpan di URL; setiap grafik punya "Lihat tabel".
+   - **Ringkasan**: 6 KPI dengan perubahan vs periode sebelumnya, tren, panel "Perlu perhatian",
+     sumber kunjungan, venue teratas, dan aktivitas terbaru.
+   - **Rekap pengunjung** dan **Rekap pemesan**: tren, baru vs kembali, corong booking 8 langkah,
+     perangkat, venue paling dilihat, halaman, pencarian, kota, heatmap jam ramai, dan booking
+     per venue. Angka kunjungan ditandai "perkiraan".
+   - **Daftar & detail pemesan**: WhatsApp/email disamarkan. Tombol mata membuka data lengkap dan
+     tercatat di log. "Hapus data pribadi" ada di detail pemesan; booking tetap disimpan.
+   - **Operasional**: antrian konfirmasi semua venue (segar otomatis tiap 30 detik), venue (status,
+     verifikasi, booking online, unggulan seret-lepas), pengajuan venue (setujui → venue draf +
+     undangan mitra), booking (filter, detail, check-in, batal, refund), pembayaran & refund,
+     akun & mitra.
+   - **Log aktivitas** dan **Pengaturan** (WA admin, instruksi bayar, template WA dengan
+     pratinjau, batas waktu).
+   - **Ekspor CSV** dibuat di server sesuai filter; setiap ekspor tercatat di log.
 8. **Daftarkan venue** (`/daftar-venue`): pengajuan disimpan ke `venue_applications` lewat server
-   action (Turnstile + rate limit 3 per jam per IP). Peninjauan dan persetujuan oleh admin menyusul
-   di Tahap 6. Tanpa `.env.local`, formulir tetap memakai alur prototipe di browser.
+   action (Turnstile + rate limit 3 per jam per IP), lalu ditinjau di `/admin/pengajuan`. Tanpa
+   `.env.local`, formulir tetap memakai alur prototipe di browser.
 9. **Pencatatan kunjungan**: banner di kunjungan pertama (Setuju/Tolak). Setelah "Setuju", browser
    mengirim `page_view`, `search`, `filter_apply`, `venue_view`, `slot_select`, dan `checkout_start`
    ke `/api/track` (validasi Zod, buang bot, rate limit, tanpa IP), yang menulis `analytics_events`.
@@ -192,10 +206,11 @@ untuk prototipe; ganti dengan foto dari pengelola sebelum dipublikasikan.
 ```bash
 npm run typecheck
 npm run lint
-npm test          # Vitest: harga, normalisasi WA, template, durasi, proxy, store
-npm run test:rls  # Vitest: RLS, RPC booking WhatsApp, dan analitik terhadap Supabase
+npm test          # Vitest: harga, normalisasi WA, template, durasi, proxy, store, rentang & CSV admin
+npm run test:rls  # Vitest: RLS, RPC booking WhatsApp, analitik, dan RPC admin terhadap Supabase
 npm run test:e2e  # Playwright: hero, styleguide, audit axe, login & dashboard (butuh Chrome)
-npm run test:e2e:booking # Playwright: booking WhatsApp (HP), daftar venue, dan pencatatan kunjungan
+npm run test:e2e:booking # Playwright: booking WhatsApp (HP), daftar venue, pencatatan kunjungan, panel admin
+npm run db:uji-beban     # 100.000 event uji → waktu RPC rekap admin (< 3 detik), lalu dibersihkan
 ```
 
 `test:e2e` memakai `.env.local` dan akun `SEED_*` (login Supabase, penjagaan peran, semua tab

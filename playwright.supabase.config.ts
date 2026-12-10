@@ -6,7 +6,7 @@ loadEnvConfig(process.cwd(), true, { info: () => {}, error: console.error });
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: ['**/booking-wa.spec.ts', '**/daftar-venue.spec.ts', '**/analitik.spec.ts'],
+  testMatch: ['**/booking-wa.spec.ts', '**/daftar-venue.spec.ts', '**/analitik.spec.ts', '**/admin.spec.ts'],
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,

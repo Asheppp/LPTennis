@@ -634,3 +634,61 @@ menerapkannya dua kali.
   `20261210170000_perbaiki_refresh_daily_stats` dan sekarang dijaga oleh
   `supabase/tests/analitik.test.ts`.
 - Tes E2E memakai `storageState` berisi pilihan "Tolak" supaya banner tidak menutupi bar booking HP.
+
+## 2026-12-10 — Website admin (Tahap 6)
+
+- **`recharts` ditambahkan** untuk grafik panel admin (PROMPT-SUPABASE Tahap 6). Tiap grafik
+  punya tombol "Lihat tabel" dan animasinya mati bila `prefers-reduced-motion`. Corong, heatmap,
+  dan batang di tabel memakai HTML/CSS biasa (tanpa Recharts).
+- **Definisi angka rekap** (juga ditulis di kepala migrasi `20261210180100_admin_rekap`):
+  - Kunjungan total dari baris `daily_stats` dengan `venue_id is null`, supaya sesi yang
+    membuka beberapa venue tidak terhitung ganda. Pengunjung unik dan baru dihitung langsung
+    dari `analytics_events`. Angka kunjungan selalu bertanda "perkiraan" (yang menolak
+    pencatatan tidak terhitung). Hari ini dihitung langsung lewat `private.statistik_harian`.
+  - Booking lunas, pendapatan, konversi, dan rekap pemesan hanya dari **booking online**
+    (`sumber = 'online'`), dibaca langsung dari `bookings`/`payments`/`refunds`, dan diberi
+    tanggal menurut `dilunasi_pada` (WIB). Walk-in tampil terpisah di tabel booking per venue.
+  - Pendapatan = pembayaran booking online − refund berstatus `selesai`.
+  - Okupansi hanya untuk venue `bisa_booking`, dan menghitung semua jam terisi (online, walk-in,
+    slot diblokir) dibagi jam buka.
+  - Filter perangkat dan sumber hanya berlaku untuk angka kunjungan; filter venue dan kecamatan
+    berlaku untuk semuanya.
+  - Periode pembanding = rentang dengan panjang sama tepat sebelum rentang terpilih.
+    Perubahan < ±1% ditulis "tetap", dari 0 ke angka positif ditulis "baru".
+- **Peran.** RPC baca memakai `is_staf_admin` (admin dan pemantau) dengan data pribadi yang
+  selalu disamarkan. Aksi tulis dan "lihat lengkap" memakai `is_admin`. Layout `/admin` tetap
+  khusus admin; tampilan untuk pemantau (P1) menyusul.
+- **Audit.** Trigger `audit_*` pada tabel operasional mencatat INSERT/UPDATE/DELETE hanya bila
+  ada pengguna login (`auth.uid()` tidak null), jadi cron dan skrip seed tidak memenuhi log.
+  UPDATE hanya menyimpan kolom yang berubah. Nilai nama/WA/email/token tidak pernah disimpan di
+  log. Membuka kontak lengkap (`admin_lihat_kontak`), menghapus data pemesan, dan setiap ekspor
+  CSV dicatat lewat `private.tulis_log`/`admin_catat_log`. Ekspor yang memuat nama pemesan
+  (`pemesan`, `booking`) dicatat sebagai `ekspor_data_pribadi` dan dibatalkan bila log gagal ditulis.
+- **Ekspor CSV** (`/admin/ekspor?jenis=…`) dibuat di server dengan filter dari URL, maks. 20.000
+  baris. File diawali BOM UTF-8 untuk Excel. Sel yang diawali `= + - @` diberi awalan `'`
+  (CSV injection). Kontak lengkap pemesan hanya ada di `jenis=pemesan&pribadi=1`.
+- **Pemilih tanggal** memakai preset dan `<input type="date">` bawaan browser, bukan kalender
+  dua bulan seperti di DESIGN-ADMIN, supaya tidak perlu library tambahan. Rentang maks. ±800 hari.
+- **Venue.** "Ubah" di halaman Venue membuka `/mitra?venue=<id>&tab=profil` (admin boleh memakai
+  Dashboard Mitra) daripada membuat editor venue kedua. Venue unggulan disimpan lewat
+  `admin_set_unggulan` (4–6 venue terverifikasi, bukan draf, punya foto) dengan seret-lepas
+  ditambah tombol ↑/↓ untuk keyboard.
+- **Pengajuan venue.** "Setujui" menjalankan `admin_setujui_pengajuan` (venue draf + lapangan,
+  koordinat pusat Semarang, jam 06–22). Setelah itu server mencari akun dengan email yang sama:
+  bila belum ada, kirim undangan Supabase (`inviteUserByEmail`, redirect `/atur-sandi/`, satu-
+  satunya pemakaian secret key di panel admin). Akun lalu ditautkan ke venue lewat
+  `admin_atur_venue_akun`, yang juga menaikkan peran `pemain` menjadi `mitra`. Bila undangan
+  gagal, venue draf tetap ada dan admin bisa mengundang ulang dari Akun & mitra.
+- **Antrian admin** memakai ulang `TabAntrian` Dashboard Mitra (aksi dan template WA sama).
+  `venue` boleh `null` dan nama/slug venue dibaca dari tiap item. Halaman menyegarkan diri tiap
+  30 detik, hanya saat tab terlihat.
+- **Format jam** (`labelJam`, `jamSelesai`, `tanggalJam`) dipindah ke `src/lib/jadwal.ts` supaya
+  bisa dipanggil server component. `components/mitra/bersama.tsx` meneruskan ekspornya.
+- **Perbaikan pencarian** (`20261210180300_admin_perbaikan_cari`): potongan digit berawalan 0
+  (mis. 4 digit akhir "0002") tidak lagi diubah ke 62…; hanya nomor berawalan 08.
+- **Uji beban** (`npm run db:uji-beban`): 100.000 event bertanda `sumber = 'uji-beban'`
+  selama 30 hari. Hasil: semua RPC rekap 0,1–0,7 detik via jaringan, halaman `/admin` 1–2,2
+  detik. Tanpa `analyze` setelah insert massal, planner sempat memakai statistik lama dan
+  `admin_summary` melewati batas waktu. Karena itu skrip memanggil
+  `public.analisis_tabel_kunjungan()` (khusus service_role, migrasi `20261210180400`).
+- Laporan dan Pencairan ditunda ke Tahap 7 sesuai PROMPT-SUPABASE.
