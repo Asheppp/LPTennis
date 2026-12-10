@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:booking": "playwright test --config playwright.supabase.config.ts",
     "test:rls": "vitest run --config vitest.rls.config.ts",
     "db:link": "supabase link",
     "db:migrate": "supabase db push --remote",

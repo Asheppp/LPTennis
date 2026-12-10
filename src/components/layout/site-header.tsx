@@ -19,6 +19,7 @@ export interface SiteHeaderProps {
 const NAV_LINKS = [
   { label: 'Cari Lapangan', href: '/#daftar-venue' },
   { label: 'Cara Booking', href: '/#cara-booking' },
+  { label: 'Cek Pesanan', href: '/cek-pesanan' },
   { label: 'Untuk Pemilik Lapangan', href: '/#untuk-mitra' },
 ];
 
@@ -51,7 +52,7 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
       : user?.peran === 'admin'
         ? '/admin'
         : user
-          ? '/akun/booking'
+          ? '/cek-pesanan'
           : null;
   const dashboardLabel =
     user?.peran === 'mitra'
@@ -59,7 +60,7 @@ export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
       : user?.peran === 'admin'
         ? 'Admin'
         : user
-          ? 'Booking Saya'
+          ? 'Cek Pesanan'
           : null;
 
   return (

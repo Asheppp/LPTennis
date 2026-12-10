@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** Revisi uji HP: filter ringkas, kembali dari halaman venue, dan bar bawah booking. */
+/** Revisi uji HP: filter ringkas dan kembali dari halaman venue. Bar booking: booking-wa.spec.ts. */
 
 async function scrollToDirectory(page: Page) {
   await page.locator('#daftar-venue').waitFor();
@@ -9,22 +9,6 @@ async function scrollToDirectory(page: Page) {
     window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 80);
   });
 }
-
-/** Pilih tanggal besok supaya selalu ada jam kosong, berapa pun jam tes dijalankan. */
-async function pickTomorrow(page: Page) {
-  await page.getByRole('group', { name: 'Pilih tanggal' }).getByRole('button').nth(1).click();
-}
-
-/** Bar benar-benar menempel di bawah layar (bukan ikut leluhur yang punya transform). */
-async function expectBarAtViewportBottom(page: Page) {
-  const box = await page.getByTestId('mobile-booking-bar').boundingBox();
-  const viewport = page.viewportSize()!;
-  expect(box).not.toBeNull();
-  expect(Math.abs(box!.y + box!.height - viewport.height)).toBeLessThanOrEqual(1);
-}
-
-const freeSlots = (page: Page) =>
-  page.locator('#pilih-jadwal button[aria-label^="Jam "][aria-pressed="false"]');
 
 test.describe('HP 390 × 844', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -115,78 +99,6 @@ test.describe('HP 390 × 844', () => {
     await expect
       .poll(() => page.evaluate((y) => Math.abs(window.scrollY - y), savedY))
       .toBeLessThan(100);
-  });
-
-  test('bar bawah: total sama dengan ringkasan, validasi nama, lalu ke pembayaran', async ({
-    page,
-  }) => {
-    // Dev server mengompilasi /pembayaran saat pertama dibuka.
-    test.setTimeout(90_000);
-    await page.goto('/venue/onosant-tennis-court/');
-    await pickTomorrow(page);
-    await freeSlots(page).first().click();
-    await freeSlots(page).first().click();
-    await page
-      .getByRole('button', { name: /^Tambah / })
-      .first()
-      .click();
-
-    // Tombol atas sudah lewat dan tombol bayar belum terlihat → bar muncul
-    await page.getByRole('heading', { name: '3. Pilih jam main' }).scrollIntoViewIfNeeded();
-    const bar = page.getByTestId('mobile-booking-bar');
-    await expect(bar).toHaveAttribute('aria-hidden', 'false');
-    await expect(bar).toHaveAttribute('data-state', 'dipilih');
-    await expectBarAtViewportBottom(page);
-    await expect(bar).toContainText(/^2 jam · Lapangan/);
-    const summary = (await page.getByTestId('summary-total').textContent())!;
-    await expect(page.getByTestId('mobile-bar-total')).toHaveText(`Total ${summary}`);
-
-    // Nama kosong → fokus ke field nama dengan pesan error
-    await bar.getByRole('button', { name: 'Lanjut bayar' }).click();
-    const nama = page.getByLabel('Nama lengkap');
-    await expect(nama).toBeFocused();
-    await expect(page.getByText('Isi nama lengkap pemesan.')).toBeVisible();
-    await expect(page).toHaveURL(/\/venue\//);
-
-    await nama.fill('Raka Pratama');
-    await page.getByLabel('Nomor WhatsApp').fill('081234567890');
-    await page.getByRole('heading', { name: '3. Pilih jam main' }).scrollIntoViewIfNeeded();
-    await expect(bar).toHaveAttribute('aria-hidden', 'false');
-    await bar.getByRole('button', { name: 'Lanjut bayar' }).click();
-    await page.waitForURL(/\/pembayaran\/?\?kode=LPT-/);
-
-    // Kembali ke venue: slot masih dikunci → hitung mundur + lanjut ke pembayaran
-    await page.goBack();
-    await page.getByRole('heading', { name: '3. Pilih jam main' }).scrollIntoViewIfNeeded();
-    await expect(bar).toHaveAttribute('data-state', 'dikunci');
-    await expect(bar).toContainText(/Slot dikunci\s*(selama\s*)?1[45]:\d\d/);
-    await expectBarAtViewportBottom(page);
-    await expect(bar.getByRole('link', { name: 'Lanjut ke pembayaran' })).toBeVisible();
-  });
-
-  test('bar tersembunyi saat tombol "Bayar Sekarang" terlihat', async ({ page }) => {
-    await page.goto('/venue/onosant-tennis-court/');
-    await pickTomorrow(page);
-    await freeSlots(page).first().click();
-    const bar = page.getByTestId('mobile-booking-bar');
-
-    await page.getByRole('heading', { name: '3. Pilih jam main' }).scrollIntoViewIfNeeded();
-    await expect(bar).toHaveAttribute('aria-hidden', 'false');
-    await expectBarAtViewportBottom(page);
-    // Bar tidak menutupi isi terakhir halaman (padding bawah footer)
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const footerText = page.getByText(/Zona waktu WIB/);
-    const textBox = await footerText.boundingBox();
-    const barBox = await bar.boundingBox();
-    if (textBox && barBox && (await bar.getAttribute('aria-hidden')) === 'false') {
-      expect(textBox.y + textBox.height).toBeLessThanOrEqual(barBox.y);
-    }
-
-    await page.getByRole('button', { name: 'Bayar Sekarang' }).scrollIntoViewIfNeeded();
-    await expect(bar).toHaveAttribute('aria-hidden', 'true');
-
-    await page.getByRole('heading', { name: '3. Pilih jam main' }).scrollIntoViewIfNeeded();
-    await expect(bar).toHaveAttribute('aria-hidden', 'false');
   });
 });
 

@@ -4,10 +4,11 @@ Website pencarian, perbandingan jadwal kosong, dan booking lapangan tenis se-Kot
 
 Branch `supabase` sedang mengubah prototipe data dummy (branch `prototype-dummy`, diarsipkan)
 menjadi **website dinamis dengan Supabase** (PRD v0.4 §1.1), bertahap sesuai
-[docs/PROMPT-SUPABASE.md](docs/PROMPT-SUPABASE.md). **Status: Tahap 2 (data venue dari Supabase) selesai.**
-Beranda, daftar venue, hero, dan halaman venue membaca venue, harga, fasilitas, foto (Storage),
-dan jam terisi dari Supabase; diperbarui paling lambat 60 detik. Booking masih tersimpan di
-browser sampai Tahap 3, login mitra/admin di Tahap 4.
+[docs/PROMPT-SUPABASE.md](docs/PROMPT-SUPABASE.md) dan
+[docs/PROMPT-BOOKING-WA.md](docs/PROMPT-BOOKING-WA.md). **Status: Tahap 3 bagian 1–3 (booking lewat WhatsApp: migrasi, RPC, dan halaman pemain) selesai.**
+Beranda, daftar venue, hero, dan halaman venue membaca data dan ketersediaan real-time dari Supabase,
+serta pengajuan booking disimpan lewat server ke Supabase dengan konfirmasi WhatsApp, Cek pesanan,
+dan e-tiket QR. Login mitra/admin dan antrian konfirmasi dashboard menyusul di Tahap 4 dan Tahap 6.
 
 - Spesifikasi produk (v0.4): [docs/PRD.md](docs/PRD.md)
 - Website admin: [docs/PRD-ADMIN.md](docs/PRD-ADMIN.md) · [docs/DESIGN-ADMIN.md](docs/DESIGN-ADMIN.md)
@@ -77,8 +78,9 @@ Mengisi database dari nol (proyek baru):
 1. Terapkan migrasi: `npm run db:migrate` (atau lewat MCP Supabase).
 2. Isi data venue: `npm run db:seed:data` (atau `npm run db:seed` bila CLI sudah di-link).
 3. Unggah foto ke Storage: `npm run db:foto`.
-4. Isi `SEED_*` di `.env.local` (email dan kata sandi ≥ 12 karakter), lalu `npm run db:seed:akun`.
-5. Cek kebijakan akses: `npm run test:rls`.
+4. Isi `SEED_*` di `.env.local` (email dan kata sandi ≥ 12 karakter) serta `SEED_WA_ADMIN` (nomor WA admin format `62…`), lalu jalankan `npm run db:seed:akun` dan `npm run db:seed:pengaturan`.
+5. Isi nomor WA admin (`wa_admin`) dan instruksi bayar (`instruksi_bayar`) di tabel `settings` (nantinya lewat menu **Pengaturan** di `/admin/pengaturan` pada Tahap 6) sebelum menerima booking sungguhan.
+6. Cek kebijakan akses dan RPC booking: `npm run test:rls`.
 
 | Skrip                      | Fungsi                                                                                |
 | -------------------------- | ------------------------------------------------------------------------------------- |
@@ -87,7 +89,8 @@ Mengisi database dari nol (proyek baru):
 | `npm run db:seed:generate` | Buat ulang `supabase/seed.sql` dari data di `src/data/`                               |
 | `npm run db:seed:data`     | Isi data venue lewat API dengan secret key (tanpa CLI); isinya sama dengan `seed.sql` |
 | `npm run db:seed:akun`     | Buat/perbarui akun admin dan 2 mitra dari variabel `SEED_*` di `.env.local`           |
-| `npm run test:rls`         | Uji kebijakan RLS terhadap proyek Supabase sungguhan                                  |
+| `npm run db:seed:pengaturan` | Isi `settings.wa_admin` dari `SEED_WA_ADMIN` di `.env.local`                        |
+| `npm run test:rls`         | Uji kebijakan RLS dan RPC booking WA terhadap proyek Supabase sungguhan               |
 | `npm run db:types`         | Buat ulang `src/lib/supabase/database.types.ts` dari skema proyek                     |
 
 Perintah yang mengubah database hosted meminta konfirmasi; untuk otomatisasi set
@@ -115,22 +118,23 @@ pengaju (diberi akhiran angka bila sudah dipakai, tampil di notifikasi admin), k
 ## Alur yang bisa dicoba
 
 1. **Cari → venue → jadwal.** Filter kecamatan, permukaan, fasilitas, dan jam di beranda. Slot
-   terisi berasal dari booking contoh, booking kamu, blokir mitra, dan sekitar 30% slot yang
-   ditandai terisi secara deterministik.
-2. **Booking.** Pilih jam, isi data (terisi otomatis kalau sudah masuk), tekan "Bayar Sekarang".
-   Slot dikunci 15 menit.
-3. **Pembayaran (simulasi)** di `/pembayaran?kode=…`: pilih QRIS, e-wallet, atau VA contoh, lalu
-   "Saya sudah bayar (simulasi)". Kalau 15 menit habis, slot dilepas lagi.
-4. **E-tiket** di `/tiket?kode=…`: kode `LPT-XXXXX`, QR dibuat di browser, bisa diunduh atau
-   dicetak.
-5. **Booking Saya** (`/akun/booking`): reschedule atau batal. Reschedule dan refund penuh hanya
-   sampai 24 jam sebelum main.
+   terisi di Supabase diambil dari `slot_availability` dan disegarkan secara real-time.
+2. **Booking lewat WhatsApp (tanpa login).** Di halaman venue, pilih tanggal, lapangan, jam mulai,
+   dan durasi 1–4 jam, isi nama + nomor WhatsApp, centang persetujuan data
+   ([`/kebijakan-privasi`](/kebijakan-privasi)), lalu tekan **"Booking Sekarang"**. Jam ditahan
+   sementara (`menunggu_konfirmasi`).
+3. **Halaman konfirmasi** di `/booking/[kode]?t=[token]`: menampilkan ringkasan, hitung mundur
+   batas konfirmasi, dan tombol **"Kirim konfirmasi via WhatsApp"** (`wa.me` dengan pesan terisi
+   otomatis). Setelah admin mengonfirmasi ketersediaan dan menandai lunas, status berubah otomatis.
+4. **Cek pesanan** (`/cek-pesanan`): masukkan kode booking + nomor WhatsApp untuk melihat status,
+   kirim ulang WhatsApp, membuka e-tiket, atau membatalkan booking yang belum lunas.
+5. **E-tiket** di `/tiket/[kode]?t=[token]`: tersedia setelah booking berstatus `lunas` atau
+   `selesai`, berisi kode `LPT-XXXXX` dan QR untuk check-in di venue.
 6. **Dashboard Mitra** (`/mitra`): papan jadwal, walk-in, blokir slot, check-in dengan kode atau
-   isi QR, lapangan & tarif, profil & foto, pembayaran & pencairan. Perubahan langsung terlihat di
-   halaman pemain, termasuk di tab lain.
+   isi QR, lapangan & tarif, profil & foto, pembayaran & pencairan. *(Mode prototipe lokal sampai Tahap 4).*
 7. **Dashboard Admin** (`/admin`): toggle Terverifikasi / Bisa booking / Unggulan, urutan venue
    unggulan hero, pengajuan venue (setujui → venue draf + akun mitra), transaksi & refund,
-   pencairan.
+   pencairan. *(Mode prototipe lokal sampai Tahap 4/6).*
 8. **Daftarkan venue** (`/daftar-venue`) → setujui di admin → masuk dengan username dari
    notifikasi admin dan `mitra123` → terbitkan dan nyalakan booking di admin → venue tampil di `/venue/baru?slug=…`.
 
@@ -156,10 +160,10 @@ URL gambar memakai `http://localhost:3000`. Gambar dibuat ulang dengan
 
 Catatan halaman (sampai data pindah ke Supabase):
 
-- Halaman venue bawaan dibuat saat build (`/venue/{slug}/`). Venue baru hasil pengajuan dibuat di
-  browser, jadi memakai `/venue/baru?slug=…`.
-- Pembayaran dan e-tiket memakai query string (`/pembayaran?kode=…`, `/tiket?kode=…`) karena kode
-  booking baru ada setelah build.
+- Halaman venue memakai rute dinamis `/venue/[slug]` (`dynamicParams = true`) dan venue baru
+  mode prototipe memakai `/venue/baru?slug=…`.
+- Konfirmasi booking (`/booking/[kode]?t=…`) dan e-tiket (`/tiket/[kode]?t=…`) dirender dinamis di
+  server (`force-dynamic`) dan memvalidasi token akses.
 
 ## Foto venue
 
@@ -182,12 +186,15 @@ untuk prototipe; ganti dengan foto dari pengelola sebelum dipublikasikan.
 ```bash
 npm run typecheck
 npm run lint
-npm test          # Vitest: harga, slot deterministik, kunci 15 menit, aturan 24 jam, reset, dll.
+npm test          # Vitest: harga, normalisasi WA, template, durasi, proxy, store
+npm run test:rls  # Vitest: RLS dan RPC booking WhatsApp terhadap Supabase
 npm run test:e2e  # Playwright: hero, styleguide, audit axe, alur demo (butuh Chrome)
+npm run test:e2e:booking # Playwright (HP): alur booking WhatsApp lengkap dengan Supabase
 ```
 
-E2E saat ini menguji alur data dummy, jadi dev server untuk tes dijalankan dengan env Supabase
-dikosongkan (`playwright.config.ts`).
+`test:e2e` menjalankan dev server dengan env Supabase dikosongkan (`playwright.config.ts`) untuk
+menguji halaman publik dan alur dummy, sedangkan `test:e2e:booking` memakai `.env.local` lewat
+`playwright.supabase.config.ts`.
 
 ## Stack
 

@@ -2,71 +2,55 @@
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import Link from 'next/link';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { cn, formatRupiah } from '@/lib/format';
-import { useTickingNow } from '@/lib/store/hooks';
 
 /** Ringkasan pilihan yang sama persis dengan kartu "Ringkasan booking". */
 export interface MobileBarSelection {
-  hoursCount: number;
+  durasi: number;
   courtName: string;
-  /** Total bayar dari ringkasan (sewa + tambahan). Tidak dihitung ulang di bar. */
-  total: number;
-}
-
-export interface MobileBarLock {
-  kode: string;
-  /** ISO timestamp batas kunci slot. */
-  expiresAt: string;
+  /** Perkiraan total dari ringkasan (sewa + tambahan). Total final dihitung server. */
+  perkiraan: number;
 }
 
 export interface MobileScheduleBarProps {
   startingPrice: number;
   selection: MobileBarSelection | null;
-  lock: MobileBarLock | null;
   submitting: boolean;
-  /** Aksi yang sama dengan tombol "Bayar Sekarang" di ringkasan. */
-  onPay: () => void;
+  /** Aksi yang sama dengan tombol "Booking Sekarang" di ringkasan. */
+  onBook: () => void;
   onPickSchedule: () => void;
   /** Bar baru muncul setelah tombol atas ini lewat dari layar (DESIGN.md §9.4). */
   topCtaId?: string;
-  /** Bar disembunyikan selama tombol bayar di ringkasan terlihat. */
-  payButtonId: string;
-}
-
-function formatCountdown(ms: number): string {
-  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
-  const m = Math.floor(totalSeconds / 60);
-  const s = totalSeconds % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  /** Bar disembunyikan selama tombol booking di ringkasan terlihat. */
+  submitButtonId: string;
+  /** Booking online belum aktif (mode prototipe): hanya tombol lihat jadwal. */
+  bookingNonaktif?: boolean;
 }
 
 /** Tinggi bar (tanpa safe area), dipakai untuk padding bawah halaman. */
 export const MOBILE_BAR_HEIGHT_PX = 76;
 
 /**
- * Bar bawah HP yang mengikuti status booking:
- * belum pilih jam → "Mulai dari" + Pilih jadwal; sudah pilih → total + Lanjut bayar;
- * slot dikunci → hitung mundur + Lanjut ke pembayaran. Disembunyikan saat tombol bayar di
- * ringkasan terlihat, supaya tidak ada dua tombol bayar sekaligus.
+ * Bar bawah HP (PROMPT-BOOKING-WA bagian 3): belum memilih → "Mulai dari Rp X / jam" + Pilih
+ * jadwal; sudah memilih → "{durasi} jam · Perkiraan Rp Y" + Booking Sekarang. Disembunyikan saat
+ * tombol booking di ringkasan terlihat, supaya tidak ada dua tombol yang sama sekaligus.
  */
 export function MobileScheduleBar({
   startingPrice,
   selection,
-  lock,
   submitting,
-  onPay,
+  onBook,
   onPickSchedule,
   topCtaId = 'top-schedule-cta',
-  payButtonId,
+  submitButtonId,
+  bookingNonaktif = false,
 }: MobileScheduleBarProps) {
   const reducedMotion = usePrefersReducedMotion();
   const noObserver = typeof IntersectionObserver === 'undefined';
   const [pastTopCta, setPastTopCta] = useState(false);
-  const [payVisible, setPayVisible] = useState(false);
-  const now = useTickingNow(lock !== null);
+  const [submitVisible, setSubmitVisible] = useState(false);
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return;
@@ -81,22 +65,20 @@ export function MobileScheduleBar({
       observers.push(observer);
     }
 
-    const pay = document.getElementById(payButtonId);
-    if (pay) {
+    const submit = document.getElementById(submitButtonId);
+    if (submit) {
       const observer = new IntersectionObserver(([entry]) => {
-        if (entry) setPayVisible(entry.isIntersecting);
+        if (entry) setSubmitVisible(entry.isIntersecting);
       });
-      observer.observe(pay);
+      observer.observe(submit);
       observers.push(observer);
     }
 
     return () => observers.forEach((o) => o.disconnect());
-  }, [topCtaId, payButtonId]);
+  }, [topCtaId, submitButtonId]);
 
-  const showBar = noObserver || (pastTopCta && !payVisible);
-  const lockRemaining = lock && now ? new Date(lock.expiresAt).getTime() - now.getTime() : null;
-  const activeLock = lock && lockRemaining !== null && lockRemaining > 0 ? lock : null;
-  const hasSelection = selection !== null && selection.hoursCount > 0;
+  const showBar = noObserver || (pastTopCta && !submitVisible);
+  const hasSelection = selection !== null && !bookingNonaktif;
 
   // Dirender ke <body>: leluhur yang sedang/pernah beranimasi (transform) akan menjadi
   // containing block bagi position: fixed, sehingga bar tidak menempel ke bawah layar.
@@ -104,7 +86,7 @@ export function MobileScheduleBar({
   return createPortal(
     <div
       data-testid="mobile-booking-bar"
-      data-state={activeLock ? 'dikunci' : hasSelection ? 'dipilih' : 'kosong'}
+      data-state={hasSelection ? 'dipilih' : 'kosong'}
       aria-hidden={!showBar}
       inert={!showBar}
       className={cn(
@@ -114,40 +96,22 @@ export function MobileScheduleBar({
       )}
     >
       <div className="flex min-h-[52px] items-center justify-between gap-3">
-        {activeLock ? (
-          <>
-            <div className="min-w-0">
-              {/* Tanpa aria-live: hitung mundur per detik terlalu ramai untuk pembaca layar */}
-              <p className="text-muted text-[12px] font-medium">
-                Slot dikunci <span className="sr-only">selama </span>
-              </p>
-              <p className="font-display text-ink text-[20px] font-extrabold tabular-nums">
-                {formatCountdown(lockRemaining ?? 0)}
-              </p>
-            </div>
-            <Link
-              href={`/pembayaran?kode=${encodeURIComponent(activeLock.kode)}`}
-              className={buttonVariants({ variant: 'primary', className: 'shrink-0' })}
-            >
-              Lanjut ke pembayaran
-            </Link>
-          </>
-        ) : hasSelection ? (
+        {hasSelection ? (
           <>
             <div className="min-w-0">
               <p className="text-muted truncate text-[12px] font-medium">
-                {selection.hoursCount} jam · {selection.courtName}
+                {selection.durasi} jam · {selection.courtName}
               </p>
               <p
-                className="font-display text-ink text-[20px] font-extrabold"
+                className="font-display text-ink text-[19px] font-extrabold"
                 aria-live="polite"
                 data-testid="mobile-bar-total"
               >
-                Total {formatRupiah(selection.total)}
+                Perkiraan {formatRupiah(selection.perkiraan)}
               </p>
             </div>
-            <Button variant="primary" onClick={onPay} disabled={submitting} className="shrink-0">
-              {submitting ? 'Mengunci slot...' : 'Lanjut bayar'}
+            <Button variant="primary" onClick={onBook} disabled={submitting} className="shrink-0">
+              {submitting ? 'Mengirim...' : 'Booking Sekarang'}
             </Button>
           </>
         ) : (

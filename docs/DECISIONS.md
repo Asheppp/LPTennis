@@ -509,3 +509,23 @@ menerapkannya dua kali.
   harian.
 - **Tes database** (`supabase/tests/booking.test.ts`, ikut `npm run test:rls`): 8 tes, semua
   lolos; data uji (WA 62899000…) dihapus setelah tes.
+
+## 2026-12-10 — Booking WhatsApp: halaman pemain, E2E, dan pembersihan (PROMPT-BOOKING-WA bagian 3, 5, 6)
+
+- **Halaman pemain** (`src/app/booking/[kode]`, `src/app/cek-pesanan`, `src/app/tiket/[kode]`,
+  `src/app/kebijakan-privasi`) memakai server action (`src/app/booking/actions.ts`) + modul server
+  `src/lib/store/booking-wa-server.ts`, dengan rate limit per hash IP dan Cloudflare Turnstile
+  (default memakai kunci uji resmi Cloudflare bila env Turnstile belum diisi).
+- **Pembersihan prototipe bayar:** `/pembayaran`, `/tiket` lama, komponen pembayaran simulasi, dan
+  `PaymentProvider` dihapus; `/akun/booking` sementara mengarah ke `/cek-pesanan` sampai akun
+  pemain opsional dibuat di Tahap 7.
+- **Realtime:** `useJadwalRealtime` berlangganan Broadcast `jadwal:{venueId}` dan punya cadangan
+  polling 30 detik. Halaman konfirmasi `/booking/[kode]` melakukan polling status tiap 30 detik
+  selama status masih `menunggu_konfirmasi` / `menunggu_bayar`.
+- **Footer & aksesibilitas:** tautan `Cek Pesanan` dan `Kebijakan Privasi` ditambahkan ke
+  `SiteFooter`, dan keduanya masuk audit axe WCAG 2.1 AA (`e2e/audit.spec.ts`).
+- **E2E terpisah untuk Supabase:** `playwright.supabase.config.ts` (`npm run test:e2e:booking`)
+  menjalankan `e2e/booking-wa.spec.ts` di viewport HP 390×844 dengan `.env.local` aktif (memverifikasi
+  alur booking → link `wa.me` → konfirmasi & lunas admin → e-tiket QR, pembatalan di Cek pesanan,
+  dan bar bawah HP). `playwright.config.ts` mengabaikan `booking-wa.spec.ts` agar `npm run test:e2e`
+  tetap menguji alur dummy tanpa Supabase sampai Tahap 4.

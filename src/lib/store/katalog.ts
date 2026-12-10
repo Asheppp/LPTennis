@@ -17,7 +17,8 @@ export interface SlotTerisiRecord {
   courtId: string;
   tanggal: string;
   jam: number;
-  status: 'terisi' | 'dikunci' | 'diblokir';
+  /** terisi = lunas/selesai; ditahan = menunggu konfirmasi/bayar; diblokir = blokir mitra. */
+  status: 'terisi' | 'ditahan' | 'diblokir';
 }
 
 export interface KatalogVenue {
@@ -51,6 +52,29 @@ export function setKatalog(katalog: KatalogVenue): boolean {
   if (katalog === aktif) return false;
   aktif = katalog;
   return true;
+}
+
+let terakhirDariServer: KatalogVenue | null = null;
+
+/**
+ * Dipanggil `KatalogProvider` saat render. Hanya memasang katalog bila server mengirim katalog
+ * baru, supaya pembaruan jadwal dari Realtime di browser tidak tertimpa render ulang biasa.
+ * Mengembalikan true bila katalog aktif berubah.
+ */
+export function pasangKatalogServer(katalog: KatalogVenue): boolean {
+  if (katalog === terakhirDariServer) return false;
+  terakhirDariServer = katalog;
+  return setKatalog(katalog);
+}
+
+/** Ganti jam terisi untuk lapangan tertentu (hasil ambil ulang dari database). */
+export function gantiSlotTerisi(courtIds: string[], slotBaru: SlotTerisiRecord[]): void {
+  const lapangan = new Set(courtIds);
+  aktif = {
+    ...aktif,
+    slotTerisi: [...aktif.slotTerisi.filter((s) => !lapangan.has(s.courtId)), ...slotBaru],
+    dimuatPada: new Date().toISOString(),
+  };
 }
 
 export function isKatalogSupabase(): boolean {

@@ -1,77 +1,95 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { useEffect } from 'react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ajukanBookingAction } from '@/app/booking/actions';
 import { VenueBookingSection } from '@/components/venue/venue-booking-section';
 import { formatJam, formatRupiah } from '@/lib/format';
 import { getDemoState, getVenueDetailBySlug, resetDemoState } from '@/lib/store';
-import { createBooking } from '@/lib/store/booking';
+import { KATALOG_PROTOTIPE, setKatalog } from '@/lib/store/katalog';
 import { getWibTodayString } from '@/lib/timezone';
 import type { VenueDetailData } from '@/lib/venues';
 
 const push = vi.fn();
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn(), prefetch: vi.fn(), refresh: vi.fn() }),
 }));
 
-// Aksi bayar dipalsukan supaya bisa dibandingkan argumennya; validasi asli tetap dipakai.
-vi.mock('@/lib/store/booking', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/store/booking')>();
-  return { ...actual, createBooking: vi.fn(() => ({ kode: 'LPT-UJI01' })) };
-});
+// Server action dipalsukan supaya argumennya bisa dibandingkan.
+vi.mock('@/app/booking/actions', () => ({
+  ajukanBookingAction: vi.fn(async () => ({
+    ok: true,
+    kode: 'LPT-UJI01',
+    aksesToken: 'token-uji',
+  })),
+}));
+
+// Realtime dan Turnstile butuh jaringan: diganti versi lokal.
+const segarkan = vi.fn(async () => {});
+vi.mock('@/lib/store/jadwal-realtime', () => ({ useJadwalRealtime: () => segarkan }));
+vi.mock('@/components/booking/turnstile', () => ({
+  Turnstile: ({ onToken }: { onToken: (t: string) => void }) => {
+    useEffect(() => onToken('token-turnstile'), [onToken]);
+    return null;
+  },
+}));
 
 /** Senin 7 Des 2026 pukul 08.00 WIB: ada jam off-peak (pagi) dan prime time (mulai 16.00). */
 const NOW = new Date('2026-12-07T01:00:00.000Z');
 const SLUG = 'onosant-tennis-court';
 
-function loadVenue(): { venue: VenueDetailData; todayStr: string } {
-  const venue = getVenueDetailBySlug(getDemoState(), SLUG, NOW)!;
-  return { venue, todayStr: getWibTodayString(NOW) };
+/** Katalog bersumber "supabase" (booking aktif), tanpa jam terisi. */
+function pakaiKatalogSupabase() {
+  setKatalog({ ...KATALOG_PROTOTIPE, sumber: 'supabase', slotTerisi: [] });
 }
 
-function renderSection() {
-  const { venue, todayStr } = loadVenue();
-  render(<VenueBookingSection venue={venue} todayStr={todayStr} />);
+function renderSection(): VenueDetailData {
+  const venue = getVenueDetailBySlug(getDemoState(), SLUG, NOW)!;
+  render(<VenueBookingSection venue={venue} todayStr={getWibTodayString(NOW)} />);
   return venue;
 }
 
-/** Jam kosong pertama berstatus `status` di lapangan ke-`courtIndex` hari pertama. */
-function pickHour(venue: VenueDetailData, courtIndex: number, status: 'empty' | 'prime', skip = 0) {
-  const court = venue.scheduleDays[0]!.courts[courtIndex]!;
-  const slot = court.slots.filter((s) => s.status === status)[skip];
-  if (!slot) throw new Error(`Tidak ada slot ${status} di lapangan ${courtIndex}`);
-  return slot;
-}
-
-function clickHour(hour: number) {
+function klikJam(hour: number) {
   fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Jam ${formatJam(hour)},`) }));
 }
 
-function barTotal() {
-  return screen.getByTestId('mobile-bar-total').textContent;
+function klikDurasi(jam: number) {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${jam} jam`) }));
 }
 
-function summaryTotal() {
-  return screen.getByTestId('summary-total').textContent;
-}
-
-function fillPemesan(nama = 'Raka Pratama', noWa = '081234567890') {
+function isiPemesan(nama = 'Raka Pratama', noWa = '081234567890', setuju = true) {
   fireEvent.change(screen.getByLabelText('Nama lengkap'), { target: { value: nama } });
   fireEvent.change(screen.getByLabelText('Nomor WhatsApp'), { target: { value: noWa } });
+  if (setuju) fireEvent.click(screen.getByRole('checkbox'));
 }
 
-describe('bar bawah HP mengikuti ringkasan booking', () => {
+/** Tombol "Booking Sekarang" di kartu ringkasan (bukan yang di bar bawah HP). */
+function tombolRingkasan(): HTMLElement {
+  return document.getElementById('booking-submit-button')!;
+}
+
+async function tekan(tombol: HTMLElement) {
+  await act(async () => {
+    fireEvent.click(tombol);
+  });
+}
+
+describe('booking lewat WhatsApp di halaman venue', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
     resetDemoState();
+    pakaiKatalogSupabase();
     push.mockClear();
-    vi.mocked(createBooking).mockClear();
+    segarkan.mockClear();
+    vi.mocked(ajukanBookingAction).mockClear();
   });
   afterEach(() => {
     cleanup();
+    setKatalog(KATALOG_PROTOTIPE);
     vi.useRealTimers();
   });
 
-  it('belum pilih jam: menampilkan harga mulai dan tombol Pilih jadwal', () => {
+  it('belum memilih: bar menampilkan harga mulai dan tombol Pilih jadwal', () => {
     const venue = renderSection();
     const bar = screen.getByTestId('mobile-booking-bar');
     expect(bar).toHaveAttribute('data-state', 'kosong');
@@ -79,97 +97,122 @@ describe('bar bawah HP mengikuti ringkasan booking', () => {
     expect(within(bar).getByRole('button', { name: 'Pilih jadwal' })).toBeInTheDocument();
   });
 
-  it('total bar = total ringkasan: off-peak + prime + add-on', () => {
+  it('jam mulai + durasi + tambahan: perkiraan di bar sama dengan ringkasan', () => {
     const venue = renderSection();
-    const offPeak = pickHour(venue, 0, 'empty');
-    const prime = pickHour(venue, 0, 'prime');
-    expect(prime.price).toBeGreaterThan(offPeak.price);
-    clickHour(offPeak.hour);
-    clickHour(prime.hour);
-    const addon = venue.addons[0]!;
-    fireEvent.click(screen.getByRole('button', { name: `Tambah ${addon.nama}` }));
+    klikJam(9);
+    klikDurasi(2);
+    fireEvent.click(screen.getByRole('button', { name: `Tambah ${venue.addons[0]!.nama}` }));
 
-    const expected = offPeak.price + prime.price + addon.harga;
-    expect(summaryTotal()).toBe(formatRupiah(expected));
-    expect(barTotal()).toBe(`Total ${summaryTotal()}`);
-    expect(screen.getByTestId('mobile-booking-bar')).toHaveTextContent(
-      `2 jam · ${venue.courts[0]!.nama}`,
+    const slots = venue.scheduleDays[0]!.courts[0]!.slots;
+    const sewa = slots
+      .filter((s) => s.hour === 9 || s.hour === 10)
+      .reduce((n, s) => n + s.price, 0);
+    const harapan = formatRupiah(sewa + venue.addons[0]!.harga);
+
+    expect(screen.getByTestId('summary-total')).toHaveTextContent(harapan);
+    expect(screen.getByTestId('mobile-bar-total')).toHaveTextContent(`Perkiraan ${harapan}`);
+    expect(screen.getByTestId('mobile-booking-bar')).toHaveTextContent(/^2 jam · Lapangan 1/);
+    expect(screen.getByTestId('summary-jam')).toHaveTextContent('09.00 – 11.00 (2 jam)');
+  });
+
+  it('durasi yang melewati jam tutup dinonaktifkan dengan keterangan', () => {
+    const venue = renderSection();
+    const jamTerakhir = venue.jamTutup! - 1;
+    klikJam(jamTerakhir);
+    const dua = screen.getByRole('button', { name: /^2 jam/ });
+    expect(dua).toBeDisabled();
+    expect(dua).toHaveAccessibleName(
+      `2 jam, tidak bisa: Lewat jam tutup ${formatJam(venue.jamTutup!)}`,
     );
+    expect(screen.getByRole('button', { name: /^1 jam/ })).toBeEnabled();
   });
 
-  it('total bar = total ringkasan: lapangan lain, dua jam prime, beberapa add-on', () => {
+  it('"Booking Sekarang" di bar dan di ringkasan memanggil aksi yang sama lalu ke halaman konfirmasi', async () => {
     const venue = renderSection();
-    const courtIndex = venue.courts.length - 1;
-    fireEvent.click(
-      screen.getByRole('button', { name: new RegExp(`^${venue.courts[courtIndex]!.nama}`) }),
+    klikJam(9);
+    klikDurasi(2);
+    isiPemesan();
+
+    await tekan(
+      within(screen.getByTestId('mobile-booking-bar')).getByRole('button', {
+        name: 'Booking Sekarang',
+      }),
     );
-    const a = pickHour(venue, courtIndex, 'prime', 0);
-    const b = pickHour(venue, courtIndex, 'prime', 1);
-    clickHour(a.hour);
-    clickHour(b.hour);
-    let addonsTotal = 0;
-    for (const addon of venue.addons) {
-      fireEvent.click(screen.getByRole('button', { name: `Tambah ${addon.nama}` }));
-      fireEvent.click(screen.getByRole('button', { name: `Tambah ${addon.nama}` }));
-      addonsTotal += addon.harga * 2;
-    }
+    expect(ajukanBookingAction).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith('/booking/LPT-UJI01?t=token-uji');
+    const dariBar = vi.mocked(ajukanBookingAction).mock.calls[0]![0];
+    expect(dariBar).toMatchObject({
+      venueId: venue.id,
+      venueSlug: SLUG,
+      courtId: venue.courts[0]!.id,
+      jamMulai: 9,
+      durasi: 2,
+      nama: 'Raka Pratama',
+      noWa: '081234567890',
+      setuju: true,
+      turnstileToken: 'token-turnstile',
+    });
 
-    expect(summaryTotal()).toBe(formatRupiah(a.price + b.price + addonsTotal));
-    expect(barTotal()).toBe(`Total ${summaryTotal()}`);
-  });
-
-  it('total bar ikut berubah saat jam dilepas (satu jam off-peak, tanpa add-on)', () => {
-    const venue = renderSection();
-    const first = pickHour(venue, 0, 'empty', 0);
-    const second = pickHour(venue, 0, 'empty', 1);
-    clickHour(first.hour);
-    clickHour(second.hour);
-    clickHour(second.hour);
-    expect(summaryTotal()).toBe(formatRupiah(first.price));
-    expect(barTotal()).toBe(`Total ${summaryTotal()}`);
-  });
-
-  it('"Lanjut bayar" di bar menjalankan aksi yang sama dengan "Bayar Sekarang"', () => {
-    const venue = renderSection();
-    const hour = pickHour(venue, 0, 'empty').hour;
-
-    clickHour(hour);
-    fillPemesan();
-    fireEvent.click(screen.getByRole('button', { name: 'Lanjut bayar' }));
-    expect(createBooking).toHaveBeenCalledTimes(1);
-    const fromBar = vi.mocked(createBooking).mock.calls[0]![0];
-    expect(push).toHaveBeenLastCalledWith('/pembayaran?kode=LPT-UJI01');
     cleanup();
-
+    push.mockClear();
     renderSection();
-    clickHour(hour);
-    fillPemesan();
-    fireEvent.click(screen.getByRole('button', { name: 'Bayar Sekarang' }));
-    expect(createBooking).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(createBooking).mock.calls[1]![0]).toEqual(fromBar);
-    expect(push).toHaveBeenLastCalledWith('/pembayaran?kode=LPT-UJI01');
+    klikJam(9);
+    klikDurasi(2);
+    isiPemesan();
+    await tekan(tombolRingkasan());
+    expect(vi.mocked(ajukanBookingAction).mock.calls[1]![0]).toEqual(dariBar);
   });
 
-  it('data pemesan kosong: tidak lanjut, fokus ke nama dan error tampil di field', () => {
-    const venue = renderSection();
-    clickHour(pickHour(venue, 0, 'empty').hour);
-    fireEvent.click(screen.getByRole('button', { name: 'Lanjut bayar' }));
-
-    expect(createBooking).not.toHaveBeenCalled();
-    const nama = screen.getByLabelText('Nama lengkap');
-    expect(nama).toHaveFocus();
-    expect(nama).toHaveAttribute('aria-invalid', 'true');
+  it('nama kosong: fokus ke field nama dengan pesan, aksi tidak dipanggil', async () => {
+    renderSection();
+    klikJam(9);
+    fireEvent.change(screen.getByLabelText('Nomor WhatsApp'), {
+      target: { value: '081234567890' },
+    });
+    fireEvent.click(screen.getByRole('checkbox'));
+    await tekan(
+      within(screen.getByTestId('mobile-booking-bar')).getByRole('button', {
+        name: 'Booking Sekarang',
+      }),
+    );
+    expect(screen.getByLabelText('Nama lengkap')).toHaveFocus();
     expect(screen.getByText('Isi nama lengkap pemesan.')).toBeInTheDocument();
+    expect(ajukanBookingAction).not.toHaveBeenCalled();
   });
 
-  it('nomor WhatsApp salah: fokus ke field WhatsApp', () => {
-    const venue = renderSection();
-    clickHour(pickHour(venue, 0, 'empty').hour);
-    fillPemesan('Raka Pratama', '12345');
-    fireEvent.click(screen.getByRole('button', { name: 'Lanjut bayar' }));
+  it('tanpa persetujuan data: pesan di checkbox, aksi tidak dipanggil', async () => {
+    renderSection();
+    klikJam(9);
+    isiPemesan('Raka Pratama', '081234567890', false);
+    await tekan(tombolRingkasan());
+    expect(screen.getByRole('checkbox')).toHaveFocus();
+    expect(
+      screen.getByText('Centang persetujuan supaya booking bisa diproses.'),
+    ).toBeInTheDocument();
+    expect(ajukanBookingAction).not.toHaveBeenCalled();
+  });
 
-    expect(createBooking).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('Nomor WhatsApp')).toHaveFocus();
-    expect(screen.getByText(/Nomor WhatsApp tidak valid/)).toBeInTheDocument();
+  it('JAM_SUDAH_DIAMBIL: pesan tampil, jadwal disegarkan, pilihan dikosongkan', async () => {
+    vi.mocked(ajukanBookingAction).mockResolvedValueOnce({
+      ok: false,
+      kode: 'JAM_SUDAH_DIAMBIL',
+      pesan: 'Jam 09.00 baru saja diambil orang lain.',
+      jamBentrok: '09.00',
+    });
+    renderSection();
+    klikJam(9);
+    isiPemesan();
+    await tekan(tombolRingkasan());
+    expect(screen.getByRole('status')).toHaveTextContent('Jam 09.00 baru saja diambil orang lain.');
+    expect(segarkan).toHaveBeenCalled();
+    expect(screen.getByTestId('summary-jam')).toHaveTextContent('Belum dipilih');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('mode prototipe (tanpa Supabase): form booking diganti keterangan', () => {
+    setKatalog(KATALOG_PROTOTIPE);
+    renderSection();
+    expect(screen.queryByRole('button', { name: 'Booking Sekarang' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Booking online belum aktif/)).toBeInTheDocument();
   });
 });

@@ -14,13 +14,13 @@ const STEPS = [
   },
   {
     number: '03',
-    title: 'Kunci slot & bayar',
-    desc: 'Pilih satu atau beberapa jam, isi nama dan nomor WhatsApp. Slot otomatis dikunci 15 menit saat pembayaran.',
+    title: 'Booking & konfirmasi WA',
+    desc: 'Pilih jam mulai dan durasi (1–4 jam), isi nama dan nomor WhatsApp, lalu tekan Booking Sekarang. Jamnya ditahan, lalu kirim konfirmasi ke admin lewat WhatsApp.',
   },
   {
     number: '04',
     title: 'Scan QR & main',
-    desc: 'E-tiket berisi kode booking dan QR langsung dikirim. Tunjukkan saat datang ke venue tanpa perlu konfirmasi ulang.',
+    desc: 'Bayar sesuai instruksi admin di WhatsApp. Setelah lunas, link e-tiket berisi QR dikirim. Tunjukkan saat datang ke venue.',
   },
 ];
 

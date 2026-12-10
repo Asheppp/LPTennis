@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  // Tes booking WhatsApp memakai Supabase sungguhan: dijalankan lewat `npm run test:e2e:booking`.
+  testIgnore: ['**/booking-wa.spec.ts'],
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,

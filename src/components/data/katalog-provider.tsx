@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
-import { setKatalog, type KatalogVenue } from '@/lib/store/katalog';
+import { pasangKatalogServer, type KatalogVenue } from '@/lib/store/katalog';
 import { segarkanDemoState } from '@/lib/store/state';
 
 /**
@@ -15,7 +15,7 @@ export function KatalogProvider({
   katalog: KatalogVenue;
   children: ReactNode;
 }) {
-  setKatalog(katalog);
+  pasangKatalogServer(katalog);
   const sebelumnya = useRef<KatalogVenue | null>(null);
 
   useEffect(() => {

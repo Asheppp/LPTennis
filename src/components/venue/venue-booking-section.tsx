@@ -1,22 +1,30 @@
 'use client';
 
 import { useMemo, useRef, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ajukanBookingAction } from '@/app/booking/actions';
+import { Turnstile } from '@/components/booking/turnstile';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { Input } from '@/components/ui/input';
 import { SlotButton, type SlotStatus } from '@/components/ui/slot-button';
-import { cn, formatJam, formatRupiah } from '@/lib/format';
-import { formatSurfaceLabel } from '@/lib/pricing';
-import { getCurrentUser } from '@/lib/store/auth';
 import { MobileScheduleBar } from '@/components/venue/mobile-schedule-bar';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
-import { createBooking, isValidWaNumber } from '@/lib/store/booking';
-import { useClientNow, useDemoState } from '@/lib/store/hooks';
+import {
+  DURASI_MAKS,
+  formatRentangJam,
+  normalisasiWa,
+  pilihanDurasi,
+  sesuaikanDurasi,
+} from '@/lib/booking-wa';
+import { cn, formatRupiah } from '@/lib/format';
+import { formatSurfaceLabel } from '@/lib/pricing';
+import { useJadwalRealtime } from '@/lib/store/jadwal-realtime';
+import { isKatalogSupabase } from '@/lib/store/katalog';
 import { formatWibDateLabel } from '@/lib/timezone';
-import type { VenueDetailData, VenueSlotMatrixDay } from '@/lib/venues';
-import { errorMessage as toErrorMessage } from '@/lib/store/errors';
+import type { VenueDetailData } from '@/lib/venues';
 
 export interface VenueBookingSectionProps {
   venue: VenueDetailData;
@@ -25,35 +33,31 @@ export interface VenueBookingSectionProps {
   todayStr: string;
 }
 
-/** id tombol "Bayar Sekarang"; bar bawah HP disembunyikan selama tombol ini terlihat. */
-const PAY_BUTTON_ID = 'checkout-pay-button';
+/** id tombol "Booking Sekarang"; bar bawah HP disembunyikan selama tombol ini terlihat. */
+const BOOKING_BUTTON_ID = 'booking-submit-button';
 
 interface FieldErrors {
   nama?: string;
   noWa?: string;
+  setuju?: string;
 }
 
-/** Validasi data pemesan, dengan aturan yang sama seperti `createBooking`. */
-function validatePemesan(nama: string, noWa: string): FieldErrors {
+function validasi(nama: string, noWa: string, setuju: boolean): FieldErrors {
   const errors: FieldErrors = {};
-  const trimmed = nama.trim();
-  if (trimmed.length === 0) errors.nama = 'Isi nama lengkap pemesan.';
-  else if (trimmed.length < 2) errors.nama = 'Nama pemesan minimal 2 karakter.';
-  if (noWa.trim().length === 0) errors.noWa = 'Isi nomor WhatsApp untuk menerima e-tiket.';
-  else if (!isValidWaNumber(noWa)) {
+  const n = nama.trim();
+  if (n.length === 0) errors.nama = 'Isi nama lengkap pemesan.';
+  else if (n.length < 2) errors.nama = 'Nama pemesan minimal 2 karakter.';
+  if (noWa.trim().length === 0) errors.noWa = 'Isi nomor WhatsApp untuk konfirmasi booking.';
+  else if (!normalisasiWa(noWa))
     errors.noWa = 'Nomor WhatsApp tidak valid. Contoh: 0812-3456-7890.';
-  }
+  if (!setuju) errors.setuju = 'Centang persetujuan supaya booking bisa diproses.';
   return errors;
 }
 
-const PAYMENT_METHODS = [
-  { id: 'qris', label: 'QRIS', desc: 'Scan QR dari semua aplikasi bank & e-wallet' },
-  { id: 'ewallet', label: 'E-Wallet', desc: 'GoPay, OVO, DANA, ShopeePay' },
-  { id: 'va', label: 'Transfer Virtual Account', desc: 'BCA, BNI, BRI, Mandiri' },
-] as const;
-
 /**
- * Komponen pilih jadwal + add-on + checkout + polling real-time 10 detik (PRD F-06..F-10).
+ * Pilih jadwal → jam mulai + durasi → tambahan → data pemesan → Booking Sekarang
+ * (PRD v0.5 §1.3, F-06–F-10, PROMPT-BOOKING-WA bagian 3). Pembayaran tidak di website: setelah
+ * booking diajukan, pemain diarahkan ke halaman konfirmasi WhatsApp.
  */
 export function VenueBookingSection({
   venue,
@@ -62,186 +66,180 @@ export function VenueBookingSection({
   todayStr,
 }: VenueBookingSectionProps) {
   const router = useRouter();
-  // Jadwal selalu terbaru dari store: booking, walk-in, dan blokir dari tab lain langsung masuk.
-  const scheduleDays: VenueSlotMatrixDay[] = venue.scheduleDays;
-
-  const validInitialDate = venue.scheduleDays.some((d) => d.dateStr === initialDate)
-    ? initialDate!
-    : (venue.scheduleDays[0]?.dateStr ?? todayStr);
-
-  const [selectedDate, setSelectedDate] = useState<string>(validInitialDate);
-  const [selectedCourtId, setSelectedCourtId] = useState<string>(venue.courts[0]?.id ?? '');
-  const [rawSelectedHours, setSelectedHours] = useState<number[]>(() => {
-    if (initialHour === null) return [];
-    const day = venue.scheduleDays.find((d) => d.dateStr === validInitialDate);
-    const court = day?.courts.find((c) => c.courtId === (venue.courts[0]?.id ?? ''));
-    const slot = court?.slots.find((s) => s.hour === initialHour);
-    return slot && slot.status !== 'booked' ? [initialHour] : [];
-  });
-
-  const demoState = useDemoState();
-  const currentUser = getCurrentUser(demoState);
-  const now = useClientNow();
   const reducedMotion = usePrefersReducedMotion();
-  const namaRef = useRef<HTMLInputElement | null>(null);
-  const noWaRef = useRef<HTMLInputElement | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const bookingAktif = isKatalogSupabase();
+  const courtIds = useMemo(() => venue.courts.map((c) => c.id), [venue.courts]);
+  const segarkanJadwal = useJadwalRealtime(venue.id, courtIds);
+
+  const scheduleDays = venue.scheduleDays;
+  const validInitialDate = scheduleDays.some((d) => d.dateStr === initialDate)
+    ? initialDate!
+    : (scheduleDays[0]?.dateStr ?? todayStr);
+
+  const [selectedDate, setSelectedDate] = useState(validInitialDate);
+  const [selectedCourtId, setSelectedCourtId] = useState(venue.courts[0]?.id ?? '');
+  const [jamMulaiDipilih, setJamMulai] = useState<number | null>(() => {
+    if (initialHour === null) return null;
+    const court = scheduleDays
+      .find((d) => d.dateStr === validInitialDate)
+      ?.courts.find((c) => c.courtId === (venue.courts[0]?.id ?? ''));
+    const slot = court?.slots.find((s) => s.hour === initialHour);
+    return slot && slot.status !== 'booked' ? initialHour : null;
+  });
+  const [durasiDipilih, setDurasi] = useState(1);
   const [addonQty, setAddonQty] = useState<Record<string, number>>({});
-  // Isi otomatis data pemesan dari akun yang sedang masuk.
-  const [pemesanNama, setPemesanNama] = useState(() => currentUser?.nama ?? '');
-  const [pemesanNoWa, setPemesanNoWa] = useState(() => currentUser?.noWa ?? '');
-  const [pemesanEmail, setPemesanEmail] = useState(() => currentUser?.email ?? '');
-  const [metode, setMetode] = useState<'qris' | 'ewallet' | 'va'>('qris');
+  const [nama, setNama] = useState('');
+  const [noWa, setNoWa] = useState('');
+  const [email, setEmail] = useState('');
+  const [setuju, setSetuju] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const [turnstileGagal, setTurnstileGagal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const namaRef = useRef<HTMLInputElement | null>(null);
+  const noWaRef = useRef<HTMLInputElement | null>(null);
+  const setujuRef = useRef<HTMLInputElement | null>(null);
 
-  // Jam terpilih yang baru saja terisi (misal walk-in dari mitra di tab lain) otomatis dilepas.
-  const takenSelectedHours = useMemo(() => {
-    const day = scheduleDays.find((d) => d.dateStr === selectedDate);
-    const court = day?.courts.find((c) => c.courtId === selectedCourtId);
-    if (!court) return [];
-    return rawSelectedHours.filter((hour) => {
-      const slot = court.slots.find((s) => s.hour === hour);
-      return !slot || slot.status === 'booked';
-    });
-  }, [scheduleDays, selectedDate, selectedCourtId, rawSelectedHours]);
-  const selectedHours = rawSelectedHours.filter((hour) => !takenSelectedHours.includes(hour));
-  const pollingNotice =
-    takenSelectedHours.length > 0
-      ? 'Sebagian jam yang kamu pilih baru saja dipesan orang lain dan otomatis dilepas.'
-      : null;
-
-  const activeDay = useMemo(
-    () => scheduleDays.find((d) => d.dateStr === selectedDate) ?? scheduleDays[0],
-    [scheduleDays, selectedDate],
+  const activeDay = scheduleDays.find((d) => d.dateStr === selectedDate) ?? scheduleDays[0];
+  const activeCourt = venue.courts.find((c) => c.id === selectedCourtId) ?? venue.courts[0];
+  const courtSlots = useMemo(
+    () => activeDay?.courts.find((c) => c.courtId === activeCourt?.id)?.slots ?? [],
+    [activeDay, activeCourt],
   );
 
-  const activeCourt = useMemo(
-    () => venue.courts.find((c) => c.id === selectedCourtId) ?? venue.courts[0],
-    [venue.courts, selectedCourtId],
+  // Jam mulai yang baru saja terisi (Realtime) otomatis dilepas.
+  const jamMulaiTerisi =
+    jamMulaiDipilih !== null &&
+    courtSlots.find((s) => s.hour === jamMulaiDipilih)?.status !== 'empty' &&
+    courtSlots.find((s) => s.hour === jamMulaiDipilih)?.status !== 'prime';
+  const jamMulai = jamMulaiTerisi ? null : jamMulaiDipilih;
+
+  const durasiList = useMemo(
+    () => pilihanDurasi(courtSlots, jamMulai, venue.jamTutup),
+    [courtSlots, jamMulai, venue.jamTutup],
   );
+  const durasi = jamMulai === null ? durasiDipilih : sesuaikanDurasi(durasiList, durasiDipilih);
+  const jamTerpilih =
+    jamMulai === null ? [] : Array.from({ length: durasi }, (_, i) => jamMulai + i);
 
-  const courtSlots = useMemo(() => {
-    if (!activeDay || !activeCourt) return [];
-    return activeDay.courts.find((c) => c.courtId === activeCourt.id)?.slots ?? [];
-  }, [activeDay, activeCourt]);
+  const sewa = courtSlots
+    .filter((s) => jamTerpilih.includes(s.hour))
+    .reduce((sum, s) => sum + s.price, 0);
+  const tambahanDipilih = venue.addons
+    .map((a) => ({ ...a, qty: addonQty[a.id] ?? 0 }))
+    .filter((a) => a.qty > 0);
+  const totalTambahan = tambahanDipilih.reduce((sum, a) => sum + a.harga * a.qty, 0);
+  const perkiraan = sewa + totalTambahan;
+  const tanggalLabel = formatWibDateLabel(selectedDate, todayStr);
+  const pemberitahuan =
+    notice ??
+    (jamMulaiTerisi
+      ? 'Jam yang kamu pilih baru saja diambil orang lain dan otomatis dilepas.'
+      : null);
 
-  // Ganti tanggal atau lapangan mengosongkan jam yang dipilih (DESIGN.md §6.2)
-  function handleChangeDate(nextDate: string) {
-    setSelectedDate(nextDate);
-    setSelectedHours([]);
+  function gantiTanggal(next: string) {
+    setSelectedDate(next);
+    setJamMulai(null);
     setErrorMessage(null);
+    setNotice(null);
   }
 
-  function handleChangeCourt(nextCourtId: string) {
-    setSelectedCourtId(nextCourtId);
-    setSelectedHours([]);
+  function gantiLapangan(next: string) {
+    setSelectedCourtId(next);
+    setJamMulai(null);
     setErrorMessage(null);
+    setNotice(null);
   }
 
-  function toggleHour(hour: number) {
+  function pilihJamMulai(hour: number) {
     setErrorMessage(null);
-    setSelectedHours(
-      selectedHours.includes(hour)
-        ? selectedHours.filter((h) => h !== hour)
-        : [...selectedHours, hour].sort((a, b) => a - b),
-    );
+    setNotice(null);
+    setJamMulai(jamMulai === hour ? null : hour);
   }
 
-  function updateAddonQty(addonId: string, delta: number) {
-    setAddonQty((prev) => {
-      const nextVal = Math.max(0, Math.min(20, (prev[addonId] ?? 0) + delta));
-      return { ...prev, [addonId]: nextVal };
-    });
+  function ubahAddon(addonId: string, delta: number) {
+    setAddonQty((prev) => ({
+      ...prev,
+      [addonId]: Math.max(0, Math.min(10, (prev[addonId] ?? 0) + delta)),
+    }));
   }
 
-  const courtSubtotal = courtSlots
-    .filter((slot) => selectedHours.includes(slot.hour))
-    .reduce((sum, slot) => sum + slot.price, 0);
-
-  const selectedAddons = venue.addons
-    .map((addon) => ({
-      ...addon,
-      qty: addonQty[addon.id] ?? 0,
-    }))
-    .filter((addon) => addon.qty > 0);
-
-  const addonsSubtotal = selectedAddons.reduce((sum, item) => sum + item.harga * item.qty, 0);
-  const grandTotal = courtSubtotal + addonsSubtotal;
-  const selectedDateLabel = formatWibDateLabel(selectedDate, todayStr);
-
-  // Booking milik pengguna ini yang slotnya masih dikunci (mis. kembali dari halaman bayar).
-  const activeLock = useMemo(() => {
-    if (!now) return null;
-    const booking = demoState.bookings.find(
-      (b) =>
-        !b.seed &&
-        b.venueId === venue.id &&
-        b.status === 'menunggu_bayar' &&
-        b.dikunciSampai !== null &&
-        new Date(b.dikunciSampai).getTime() > now.getTime() &&
-        (currentUser ? b.userId === currentUser.id : b.userId === null),
-    );
-    return booking?.dikunciSampai ? { kode: booking.kode, expiresAt: booking.dikunciSampai } : null;
-  }, [demoState.bookings, venue.id, currentUser, now]);
-
-  function focusField(input: HTMLInputElement | null) {
+  function fokus(input: HTMLInputElement | null) {
     if (!input) return;
     input.scrollIntoView?.({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
     input.focus({ preventScroll: true });
   }
 
-  function scrollToSchedule() {
+  function keJadwal() {
     const target = document.getElementById('pilih-jadwal-heading');
     target?.scrollIntoView?.({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' });
     target?.focus({ preventScroll: true });
   }
 
-  /**
-   * Satu-satunya aksi bayar: dipakai tombol "Bayar Sekarang" di ringkasan dan "Lanjut bayar"
-   * di bar bawah HP. Data pemesan dicek dulu; field pertama yang salah difokuskan.
-   */
-  function submitCheckout() {
-    if (submitting) return;
-    if (selectedHours.length === 0 || !activeCourt) {
-      setErrorMessage('Pilih minimal satu jam main sebelum melanjutkan.');
+  /** Satu-satunya aksi booking: tombol di ringkasan dan tombol di bar bawah HP. */
+  async function ajukan() {
+    if (submitting || !bookingAktif) return;
+    if (jamMulai === null || !activeCourt) {
+      setErrorMessage('Pilih jam mulai dulu.');
+      keJadwal();
       return;
     }
-
-    const errors = validatePemesan(pemesanNama, pemesanNoWa);
+    const errors = validasi(nama, noWa, setuju);
     setFieldErrors(errors);
-    if (errors.nama || errors.noWa) {
+    if (errors.nama || errors.noWa || errors.setuju) {
       setErrorMessage(null);
-      focusField(errors.nama ? namaRef.current : noWaRef.current);
+      fokus(errors.nama ? namaRef.current : errors.noWa ? noWaRef.current : setujuRef.current);
+      return;
+    }
+    if (!turnstileToken) {
+      setErrorMessage(
+        turnstileGagal
+          ? 'Pemeriksaan keamanan tidak bisa dimuat. Periksa koneksi lalu muat ulang halaman.'
+          : 'Tunggu pemeriksaan keamanan selesai (beberapa detik), lalu tekan lagi.',
+      );
       return;
     }
 
     setSubmitting(true);
     setErrorMessage(null);
+    const hasil = await ajukanBookingAction({
+      venueId: venue.id,
+      venueSlug: venue.slug,
+      courtId: activeCourt.id,
+      tanggal: selectedDate,
+      jamMulai,
+      durasi,
+      nama,
+      noWa,
+      email,
+      setuju,
+      tambahan: tambahanDipilih.map((a) => ({ addonId: a.id, qty: a.qty })),
+      turnstileToken,
+    });
+    // Token Turnstile hanya berlaku sekali.
+    setTurnstileReset((n) => n + 1);
 
-    try {
-      const booking = createBooking({
-        venueSlug: venue.slug,
-        courtId: activeCourt.id,
-        tanggal: selectedDate,
-        hours: selectedHours,
-        addons: selectedAddons.map((a) => ({ addonId: a.id, qty: a.qty })),
-        pemesanNama,
-        pemesanNoWa,
-        pemesanEmail,
-        metode,
-        userId: currentUser?.id ?? null,
-      });
-      router.push(`/pembayaran?kode=${encodeURIComponent(booking.kode)}`);
-    } catch (err) {
-      setErrorMessage(toErrorMessage(err, 'Gagal mengunci slot. Silakan coba lagi.'));
-      setSubmitting(false);
+    if (hasil.ok) {
+      router.push(`/booking/${hasil.kode}?t=${encodeURIComponent(hasil.aksesToken)}`);
+      return;
     }
+    setSubmitting(false);
+    if (hasil.kode === 'JAM_SUDAH_DIAMBIL') {
+      setJamMulai(null);
+      setNotice(hasil.pesan);
+      await segarkanJadwal();
+      keJadwal();
+      return;
+    }
+    setErrorMessage(hasil.pesan);
   }
 
-  function handleCheckoutSubmit(e: FormEvent<HTMLFormElement>) {
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    submitCheckout();
+    void ajukan();
   }
 
   return (
@@ -267,7 +265,7 @@ export function VenueBookingSection({
                   <Chip
                     key={day.dateStr}
                     active={selectedDate === day.dateStr}
-                    onClick={() => handleChangeDate(day.dateStr)}
+                    onClick={() => gantiTanggal(day.dateStr)}
                   >
                     {label.shortDay}, {label.shortDate}
                   </Chip>
@@ -281,7 +279,7 @@ export function VenueBookingSection({
                 <Chip
                   key={court.id}
                   active={selectedCourtId === court.id}
-                  onClick={() => handleChangeCourt(court.id)}
+                  onClick={() => gantiLapangan(court.id)}
                 >
                   {court.nama} · {formatSurfaceLabel(court.permukaan)} ·{' '}
                   {court.indoor ? 'Indoor' : 'Outdoor'}
@@ -290,7 +288,7 @@ export function VenueBookingSection({
             </div>
 
             <div className="mt-7 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-ink text-[20px] font-bold">3. Pilih jam main</h3>
+              <h3 className="font-display text-ink text-[20px] font-bold">3. Pilih jam mulai</h3>
               <div className="text-muted flex flex-wrap items-center gap-3 text-[12px]">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="border-slot-empty-border bg-surface h-3.5 w-3.5 rounded-xs border" />
@@ -311,12 +309,12 @@ export function VenueBookingSection({
               </div>
             </div>
 
-            {pollingNotice ? (
+            {pemberitahuan ? (
               <div
                 role="status"
                 className="rounded-control border-danger-border bg-danger-bg text-danger mt-3 border px-3.5 py-2.5 text-[13px] font-medium"
               >
-                {pollingNotice}
+                {pemberitahuan}
               </div>
             ) : null}
 
@@ -325,18 +323,56 @@ export function VenueBookingSection({
                 const status: SlotStatus =
                   slot.status === 'booked'
                     ? 'booked'
-                    : selectedHours.includes(slot.hour)
+                    : jamTerpilih.includes(slot.hour)
                       ? 'selected'
                       : slot.status;
-
                 return (
                   <SlotButton
                     key={slot.hour}
                     hour={slot.hour}
                     price={slot.price}
                     status={status}
-                    onClick={() => toggleHour(slot.hour)}
+                    onClick={() => pilihJamMulai(slot.hour)}
                   />
+                );
+              })}
+            </div>
+
+            <h3 className="font-display text-ink mt-7 text-[20px] font-bold">4. Durasi main</h3>
+            <p className="text-muted mt-1 text-[14px]">
+              {jamMulai === null
+                ? `Pilih jam mulai dulu. Maksimal ${DURASI_MAKS} jam.`
+                : `Mulai ${formatRentangJam(jamMulai, durasi)}.`}
+            </p>
+            <div
+              className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+              role="group"
+              aria-label="Durasi main"
+            >
+              {durasiList.map((p) => {
+                const aktif = jamMulai !== null && p.durasi === durasi;
+                return (
+                  <button
+                    key={p.durasi}
+                    type="button"
+                    disabled={!p.boleh}
+                    aria-pressed={p.boleh ? aktif : undefined}
+                    aria-label={`${p.durasi} jam${p.alasan ? `, tidak bisa: ${p.alasan}` : ''}`}
+                    onClick={() => setDurasi(p.durasi)}
+                    className={cn(
+                      'rounded-control duration-fast flex min-h-[56px] flex-col items-start justify-center border px-3 py-2 text-left transition-colors',
+                      aktif
+                        ? 'border-navy-900 bg-navy-900 text-surface'
+                        : p.boleh
+                          ? 'border-slot-empty-border bg-surface text-ink hover:border-navy-600 hover:bg-bg cursor-pointer'
+                          : 'border-border bg-bg text-muted cursor-not-allowed',
+                    )}
+                  >
+                    <span className="text-[15px] font-bold">{p.durasi} jam</span>
+                    {p.alasan && jamMulai !== null ? (
+                      <span className="text-[11px] font-medium">{p.alasan}</span>
+                    ) : null}
+                  </button>
                 );
               })}
             </div>
@@ -344,12 +380,11 @@ export function VenueBookingSection({
             {venue.addons.length > 0 ? (
               <div className="border-border mt-8 border-t pt-6">
                 <h3 className="font-display text-ink text-[20px] font-bold">
-                  4. Tambahan (opsional)
+                  5. Tambahan (opsional)
                 </h3>
                 <p className="text-muted mt-1 text-[14px]">
                   Sewa raket, bola, atau minuman yang tersedia di {venue.nama}.
                 </p>
-
                 <div className="mt-4 space-y-2.5">
                   {venue.addons.map((addon) => {
                     const qty = addonQty[addon.id] ?? 0;
@@ -367,11 +402,10 @@ export function VenueBookingSection({
                             {addon.satuan ? ` ${addon.satuan}` : ''}
                           </p>
                         </div>
-
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => updateAddonQty(addon.id, -1)}
+                            onClick={() => ubahAddon(addon.id, -1)}
                             disabled={qty === 0}
                             aria-label={`Kurangi ${addon.nama}`}
                             className="rounded-control border-border-strong bg-surface text-ink inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center border text-[18px] font-bold disabled:cursor-not-allowed disabled:opacity-40"
@@ -383,9 +417,10 @@ export function VenueBookingSection({
                           </span>
                           <button
                             type="button"
-                            onClick={() => updateAddonQty(addon.id, 1)}
+                            onClick={() => ubahAddon(addon.id, 1)}
+                            disabled={qty >= 10}
                             aria-label={`Tambah ${addon.nama}`}
-                            className="rounded-control border-border-strong bg-surface text-ink inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center border text-[18px] font-bold hover:bg-sky-100"
+                            className="rounded-control border-border-strong bg-surface text-ink inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center border text-[18px] font-bold hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             +
                           </button>
@@ -399,7 +434,6 @@ export function VenueBookingSection({
           </Card>
         </div>
 
-        {/* Ringkasan booking & Checkout sticky di kanan (DESIGN.md §5 & §9.4) */}
         <aside className="lg:sticky lg:top-24 lg:col-span-4">
           <Card className="p-5 sm:p-6">
             <h2 className="font-display text-ink text-[20px] font-bold">Ringkasan booking</h2>
@@ -415,141 +449,170 @@ export function VenueBookingSection({
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Tanggal</dt>
-                <dd className="text-ink text-right font-semibold">{selectedDateLabel.fullLabel}</dd>
+                <dd className="text-ink text-right font-semibold">{tanggalLabel.fullLabel}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Jam dipilih</dt>
-                <dd className="text-ink text-right font-semibold">
-                  {selectedHours.length > 0
-                    ? selectedHours.map((h) => formatJam(h)).join(', ')
-                    : 'Belum dipilih'}
+                <dt className="text-muted">Jam</dt>
+                <dd className="text-ink text-right font-semibold" data-testid="summary-jam">
+                  {jamMulai === null
+                    ? 'Belum dipilih'
+                    : `${formatRentangJam(jamMulai, durasi)} (${durasi} jam)`}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Sewa lapangan</dt>
-                <dd className="text-ink text-right font-semibold">{formatRupiah(courtSubtotal)}</dd>
+                <dd className="text-ink text-right font-semibold">{formatRupiah(sewa)}</dd>
               </div>
-              {addonsSubtotal > 0 ? (
+              {totalTambahan > 0 ? (
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted">Tambahan</dt>
                   <dd className="text-ink text-right font-semibold">
-                    {formatRupiah(addonsSubtotal)}
+                    {formatRupiah(totalTambahan)}
                   </dd>
                 </div>
               ) : null}
             </dl>
 
-            <form onSubmit={handleCheckoutSubmit} noValidate className="mt-4 space-y-4">
-              <div className="space-y-3">
-                <h3 className="text-ink text-[14px] font-bold">Data pemesan</h3>
-                <Input
-                  ref={namaRef}
-                  name="pemesanNama"
-                  label="Nama lengkap"
-                  placeholder="Contoh: Raka Pratama"
-                  required
-                  autoComplete="name"
-                  value={pemesanNama}
-                  error={fieldErrors.nama}
-                  onChange={(e) => {
-                    setPemesanNama(e.target.value);
-                    if (fieldErrors.nama) setFieldErrors((prev) => ({ ...prev, nama: undefined }));
-                  }}
-                />
-                <Input
-                  ref={noWaRef}
-                  name="pemesanNoWa"
-                  label="Nomor WhatsApp"
-                  type="tel"
-                  placeholder="0812xxxxxxxx"
-                  required
-                  autoComplete="tel"
-                  value={pemesanNoWa}
-                  error={fieldErrors.noWa}
-                  onChange={(e) => {
-                    setPemesanNoWa(e.target.value);
-                    if (fieldErrors.noWa) setFieldErrors((prev) => ({ ...prev, noWa: undefined }));
-                  }}
-                  helperText="E-tiket dan kode QR dikirim ke WhatsApp ini."
-                />
-                <Input
-                  name="pemesanEmail"
-                  label="Email (opsional)"
-                  type="email"
-                  placeholder="nama@email.com"
-                  value={pemesanEmail}
-                  onChange={(e) => setPemesanEmail(e.target.value)}
-                />
-              </div>
+            {bookingAktif ? (
+              <form onSubmit={onSubmit} noValidate className="mt-4 space-y-4">
+                <div className="space-y-3">
+                  <h3 className="text-ink text-[14px] font-bold">Data pemesan</h3>
+                  <Input
+                    ref={namaRef}
+                    name="pemesanNama"
+                    label="Nama lengkap"
+                    placeholder="Contoh: Raka Pratama"
+                    required
+                    autoComplete="name"
+                    value={nama}
+                    error={fieldErrors.nama}
+                    onChange={(e) => {
+                      setNama(e.target.value);
+                      if (fieldErrors.nama) setFieldErrors((p) => ({ ...p, nama: undefined }));
+                    }}
+                  />
+                  <Input
+                    ref={noWaRef}
+                    name="pemesanNoWa"
+                    label="Nomor WhatsApp"
+                    type="tel"
+                    inputMode="tel"
+                    placeholder="0812xxxxxxxx"
+                    required
+                    autoComplete="tel"
+                    value={noWa}
+                    error={fieldErrors.noWa}
+                    helperText="Admin mengonfirmasi booking dan mengirim cara bayar ke nomor ini."
+                    onChange={(e) => {
+                      setNoWa(e.target.value);
+                      if (fieldErrors.noWa) setFieldErrors((p) => ({ ...p, noWa: undefined }));
+                    }}
+                  />
+                  <Input
+                    name="pemesanEmail"
+                    label="Email (opsional)"
+                    type="email"
+                    placeholder="nama@email.com"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
 
-              <fieldset className="space-y-2">
-                <legend className="text-ink text-[14px] font-bold">Metode pembayaran</legend>
-                {PAYMENT_METHODS.map((item) => {
-                  const selected = metode === item.id;
-                  return (
-                    <label
-                      key={item.id}
-                      className={cn(
-                        'rounded-control duration-fast flex min-h-[44px] cursor-pointer items-start gap-2.5 border p-3 transition-colors',
-                        selected
-                          ? 'border-blue-600 bg-sky-100'
-                          : 'border-border-strong bg-surface hover:bg-bg',
-                      )}
+                <div>
+                  <label className="text-ink flex min-h-[44px] cursor-pointer items-start gap-2.5 text-[13px] leading-relaxed">
+                    <input
+                      ref={setujuRef}
+                      type="checkbox"
+                      name="persetujuan"
+                      checked={setuju}
+                      aria-invalid={fieldErrors.setuju ? true : undefined}
+                      aria-describedby={fieldErrors.setuju ? 'persetujuan-error' : undefined}
+                      onChange={(e) => {
+                        setSetuju(e.target.checked);
+                        if (fieldErrors.setuju)
+                          setFieldErrors((p) => ({ ...p, setuju: undefined }));
+                      }}
+                      className="accent-navy-900 mt-1 h-5 w-5 shrink-0"
+                    />
+                    <span>
+                      Saya setuju nama, nomor WhatsApp, dan email dipakai untuk memproses booking
+                      ini, sesuai{' '}
+                      <Link
+                        href="/kebijakan-privasi"
+                        target="_blank"
+                        className="font-semibold text-blue-600 underline underline-offset-2"
+                      >
+                        Kebijakan Privasi
+                      </Link>
+                      .
+                    </span>
+                  </label>
+                  {fieldErrors.setuju ? (
+                    <p
+                      id="persetujuan-error"
+                      role="alert"
+                      className="text-danger mt-1 text-[13px] font-medium"
                     >
-                      <input
-                        type="radio"
-                        name="metode"
-                        value={item.id}
-                        checked={selected}
-                        onChange={() => setMetode(item.id)}
-                        className="accent-navy-900 mt-1 h-4 w-4"
-                      />
-                      <span>
-                        <span className="text-ink block text-[14px] font-bold">{item.label}</span>
-                        <span className="text-muted block text-[12px]">{item.desc}</span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </fieldset>
+                      {fieldErrors.setuju}
+                    </p>
+                  ) : null}
+                </div>
 
-              <div className="border-border flex items-baseline justify-between border-t pt-3">
-                <span className="text-muted text-[14px] font-medium">Total bayar</span>
-                <span
-                  className="font-display text-ink text-[24px] font-extrabold"
-                  data-testid="summary-total"
-                >
-                  {formatRupiah(grandTotal)}
-                </span>
-              </div>
+                <Turnstile
+                  onToken={setTurnstileToken}
+                  resetKey={turnstileReset}
+                  onGagalMuat={() => setTurnstileGagal(true)}
+                />
 
-              {errorMessage ? (
-                <p
-                  role="alert"
-                  className="rounded-control border-danger-border bg-danger-bg text-danger border px-3 py-2 text-[13px] font-medium"
+                <div className="border-border flex items-baseline justify-between border-t pt-3">
+                  <span className="text-muted text-[14px] font-medium">Perkiraan total</span>
+                  <span
+                    className="font-display text-ink text-[24px] font-extrabold"
+                    data-testid="summary-total"
+                  >
+                    {formatRupiah(perkiraan)}
+                  </span>
+                </div>
+
+                {errorMessage ? (
+                  <p
+                    role="alert"
+                    className="rounded-control border-danger-border bg-danger-bg text-danger border px-3 py-2 text-[13px] font-medium"
+                  >
+                    {errorMessage}
+                  </p>
+                ) : null}
+
+                <Button
+                  id={BOOKING_BUTTON_ID}
+                  type="submit"
+                  variant="primary"
+                  fullWidth
+                  disabled={jamMulai === null || submitting}
                 >
-                  {errorMessage}
+                  {submitting
+                    ? 'Mengirim booking...'
+                    : jamMulai === null
+                      ? 'Pilih jam mulai dulu'
+                      : 'Booking Sekarang'}
+                </Button>
+
+                <p className="text-muted text-[12px] leading-relaxed">
+                  Belum bayar di sini. Setelah booking diajukan, jam ditahan sementara dan kamu
+                  mengirim konfirmasi ke admin lewat WhatsApp. Harga final dan cara bayar
+                  dikonfirmasi admin.
                 </p>
-              ) : null}
-
-              <Button
-                id={PAY_BUTTON_ID}
-                type="submit"
-                variant="primary"
-                fullWidth
-                disabled={selectedHours.length === 0 || submitting}
+              </form>
+            ) : (
+              <p
+                role="status"
+                className="rounded-control border-border bg-bg text-muted mt-4 border px-3.5 py-3 text-[13px] leading-relaxed"
               >
-                {submitting
-                  ? 'Mengunci slot...'
-                  : selectedHours.length === 0
-                    ? 'Pilih jam terlebih dahulu'
-                    : 'Bayar Sekarang'}
-              </Button>
-
-              <p className="text-muted text-[12px] leading-relaxed">
-                Slot akan dikunci selama 15 menit saat kamu menekan Bayar Sekarang.
+                Booking online belum aktif (mode prototipe tanpa Supabase). Jadwal di atas hanya
+                contoh.
               </p>
-            </form>
+            )}
           </Card>
         </aside>
       </div>
@@ -557,15 +620,15 @@ export function VenueBookingSection({
       <MobileScheduleBar
         startingPrice={venue.startingPrice}
         selection={
-          selectedHours.length > 0 && activeCourt
-            ? { hoursCount: selectedHours.length, courtName: activeCourt.nama, total: grandTotal }
+          jamMulai !== null && activeCourt
+            ? { durasi, courtName: activeCourt.nama, perkiraan }
             : null
         }
-        lock={activeLock}
         submitting={submitting}
-        onPay={submitCheckout}
-        onPickSchedule={scrollToSchedule}
-        payButtonId={PAY_BUTTON_ID}
+        onBook={() => void ajukan()}
+        onPickSchedule={keJadwal}
+        submitButtonId={BOOKING_BUTTON_ID}
+        bookingNonaktif={!bookingAktif}
       />
     </section>
   );

@@ -1,7 +1,8 @@
 import type { ComponentPropsWithRef } from 'react';
 import { cn } from '@/lib/format';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+/** danger: tindakan yang tidak bisa dibatalkan (DESIGN-ADMIN 5.7), mis. membatalkan booking. */
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSurface = 'light' | 'dark';
 
 export interface ButtonStyleOptions {
@@ -34,6 +35,7 @@ export function buttonVariants({
       surface === 'dark'
         ? 'border border-muted-dark/50 bg-transparent text-surface font-semibold hover:bg-navy-700'
         : 'border border-border-strong bg-surface text-ink font-semibold hover:bg-bg',
+    danger: 'bg-danger text-surface font-bold hover:bg-danger/90',
     ghost:
       surface === 'dark'
         ? 'bg-transparent text-muted-dark font-semibold hover:bg-navy-700 hover:text-surface'

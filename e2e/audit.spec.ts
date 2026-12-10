@@ -40,6 +40,8 @@ test.describe('Audit aksesibilitas (axe) & performa/stabilitas layout', () => {
       '/masuk',
       '/daftar',
       '/daftar-venue',
+      '/cek-pesanan',
+      '/kebijakan-privasi',
       '/halaman-tidak-ada',
     ]) {
       await page.goto(url);

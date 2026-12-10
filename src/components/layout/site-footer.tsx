@@ -42,6 +42,16 @@ export function SiteFooter({ className }: { className?: string }) {
                     Kosong Malam Ini
                   </Link>
                 </li>
+                <li>
+                  <Link href="/cek-pesanan" className="hover:text-surface">
+                    Cek Pesanan
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/kebijakan-privasi" className="hover:text-surface">
+                    Kebijakan Privasi
+                  </Link>
+                </li>
               </ul>
             </div>
 
