@@ -73,15 +73,16 @@ function hostSitus(request: Request): string | null {
 }
 
 function kotaPengunjung(request: Request): string | null {
-  const mentah = request.headers.get('x-vercel-ip-city');
-  if (!mentah) return null;
-  let kota = mentah;
+  const nfGeo = request.headers.get('x-nf-geo');
+  if (!nfGeo) return null;
   try {
-    kota = decodeURIComponent(mentah);
+    const data = JSON.parse(Buffer.from(nfGeo, 'base64').toString('utf8')) as {
+      city?: unknown;
+    };
+    return typeof data.city === 'string' ? bersihTeks(data.city, 80) : null;
   } catch {
-    // Biarkan nilai asli bila bukan URL-encoded.
+    return null;
   }
-  return bersihTeks(kota, 80);
 }
 
 export async function POST(request: Request): Promise<Response> {

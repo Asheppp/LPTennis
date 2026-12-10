@@ -23,7 +23,16 @@ function pesanSupabase(message: string): string {
   return 'Gagal masuk. Coba lagi sebentar lagi.';
 }
 
-/** Masuk dengan email dan kata sandi (Supabase Auth). Sesi disimpan di cookie oleh server. */
+const DOMAIN_USERNAME_BAWAAN = 'lptennis.test';
+
+/** Terima email penuh atau username singkat (mis. "admin" → "admin@lptennis.test"). */
+function normalkanIdentitasMasuk(input: string): string {
+  const teks = input.trim().toLowerCase();
+  if (!teks) return '';
+  return teks.includes('@') ? teks : `${teks}@${DOMAIN_USERNAME_BAWAAN}`;
+}
+
+/** Masuk dengan email atau username dan kata sandi (Supabase Auth). Sesi disimpan di cookie oleh server. */
 export async function masukAction(email: string, password: string): Promise<HasilMasuk> {
   if (!getSupabasePublicEnv()) {
     return {
@@ -31,9 +40,9 @@ export async function masukAction(email: string, password: string): Promise<Hasi
       pesan: 'Supabase belum dikonfigurasi. Isi .env.local lalu jalankan ulang server.',
     };
   }
-  const surel = email.trim().toLowerCase();
+  const surel = normalkanIdentitasMasuk(email);
   if (!surel || !password) {
-    return { ok: false, pesan: 'Email dan kata sandi wajib diisi.' };
+    return { ok: false, pesan: 'Email atau username dan kata sandi wajib diisi.' };
   }
 
   const supabase = await createSupabaseServerClient();

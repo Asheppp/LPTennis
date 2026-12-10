@@ -18,8 +18,8 @@ export function SiteFooter({ className }: { className?: string }) {
           <div className="max-w-sm">
             <LpLogo tone="dark" size="header" />
             <p className="text-muted-dark mt-3 text-[14px] leading-relaxed">
-              Platform pencarian dan booking lapangan tenis di Kota Semarang. Cek jadwal kosong
-              secara langsung dan pesan tanpa perlu menunggu balas chat.
+              Platform pencarian dan booking lapangan tenis di Kota Semarang. Cek jadwal kosong dan
+              perkiraan harga langsung, lalu konfirmasi cepat lewat WhatsApp.
             </p>
           </div>
 

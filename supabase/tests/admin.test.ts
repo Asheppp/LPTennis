@@ -436,7 +436,7 @@ describe.skipIf(!configured)('Panel admin', () => {
       await service.from('admin_audit_log').delete().eq('user_id', idPemantau);
       await service.auth.admin.deleteUser(idPemantau);
     }
-  });
+  }, 60_000); // membuat akun sementara + banyak RPC ke Supabase hosted
 
   it('admin tidak bisa menurunkan perannya sendiri', async () => {
     const { data: u } = await admin.auth.getUser();

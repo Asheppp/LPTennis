@@ -66,13 +66,18 @@ test.describe('Akun dan penjagaan halaman', () => {
     await page.waitForURL((u) => u.pathname.startsWith('/masuk'));
     await expect(page.getByRole('tab', { name: 'Pemain', selected: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Kirim tautan masuk' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Lanjutkan dengan Google' })).toBeVisible();
+    // Tombol Google hanya tampil bila NEXT_PUBLIC_LOGIN_GOOGLE=1 (provider aktif di Supabase).
+    await expect(page.getByRole('button', { name: 'Lanjutkan dengan Google' })).toHaveCount(
+      env('NEXT_PUBLIC_LOGIN_GOOGLE') === '1' ? 1 : 0,
+    );
   });
 
   test('pemain masuk lewat magic link, tautkan WA booking tamu, dan autofill checkout', async ({
     page,
   }) => {
     test.skip(!env('SUPABASE_SECRET_KEY'), 'Butuh SUPABASE_SECRET_KEY untuk uji magic link.');
+    // Alur panjang (booking → magic link → tautkan WA → halaman venue) di dev server.
+    test.slow();
     const service = createClient(env('NEXT_PUBLIC_SUPABASE_URL'), env('SUPABASE_SECRET_KEY'), {
       auth: { persistSession: false, autoRefreshToken: false },
     });
@@ -149,7 +154,8 @@ test.describe('Akun dan penjagaan halaman', () => {
 
       await page.getByLabel('Kode verifikasi (6 digit)').fill(kodeDemo);
       await page.getByRole('button', { name: 'Verifikasi & tautkan' }).click();
-      await expect(page.getByTestId('nomor-wa-tertaut')).toBeVisible();
+      // Tampilan berganti setelah router.refresh() merender ulang /akun di server (dev bisa > 5 dtk).
+      await expect(page.getByTestId('nomor-wa-tertaut')).toBeVisible({ timeout: 20_000 });
       await expect(page.getByTestId('daftar-booking-saya')).toContainText(bookingKode!);
 
       // Kunjungi halaman venue → form booking terisi otomatis.

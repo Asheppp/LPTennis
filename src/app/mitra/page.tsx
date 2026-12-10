@@ -9,6 +9,7 @@ import {
   ambilJadwal,
   ambilLapangan,
   ambilPembayaran,
+  ambilPencairanMitra,
   ambilProfilVenue,
   ambilRingkasan,
   ambilTeksWa,
@@ -147,10 +148,19 @@ async function muatTab(opts: {
       };
     }
     if (tab === 'pembayaran') {
-      const pembayaran = await ambilPembayaran(venueId, dari, sampai);
+      const [pembayaran, pencairan] = await Promise.all([
+        ambilPembayaran(venueId, dari, sampai),
+        ambilPencairanMitra(venueId),
+      ]);
       return {
         children: (
-          <TabPembayaran venue={venue} pembayaran={pembayaran} dari={dari} sampai={sampai} />
+          <TabPembayaran
+            venue={venue}
+            pembayaran={pembayaran}
+            pencairan={pencairan}
+            dari={dari}
+            sampai={sampai}
+          />
         ),
       };
     }

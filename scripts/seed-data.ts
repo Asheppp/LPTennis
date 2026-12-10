@@ -33,7 +33,6 @@ async function upsert(table: string, rows: object[], onConflict: string) {
 async function main() {
   const rows = buildSeedRows();
 
-  await upsert('facilities', rows.facilities, 'slug');
   await upsert('venues', rows.venues, 'slug');
 
   const { data: venueRows, error: venueError } = await db.from('venues').select('id, slug');
@@ -48,7 +47,6 @@ async function main() {
     list.map(({ slug, ...rest }) => ({ venue_id: idOf(slug), ...rest }));
 
   await upsert('venue_contacts', withVenue(rows.contacts), 'venue_id');
-  await upsert('venue_facilities', withVenue(rows.venueFacilities), 'venue_id,facility_slug');
   await upsert('venue_photos', withVenue(rows.photos), 'venue_id,urutan');
   await upsert('courts', withVenue(rows.courts), 'venue_id,urutan');
   await upsert('addons', withVenue(rows.addons), 'venue_id,nama');
@@ -71,8 +69,6 @@ async function main() {
   const tables = [
     'venues',
     'venue_contacts',
-    'facilities',
-    'venue_facilities',
     'venue_photos',
     'courts',
     'price_rules',

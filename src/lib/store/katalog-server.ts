@@ -1,5 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
+import { DAFTAR_FASILITAS } from '@/lib/fasilitas';
 import { getSupabasePublicEnv } from '@/lib/supabase/env';
 import { createSupabasePublicClient, venuePhotoUrl } from '@/lib/supabase/publik';
 import { addDaysToWibDateString, getWibTodayString } from '@/lib/timezone';
@@ -22,9 +23,8 @@ const SELECT_VENUE = `
   jam_lampu, parkir_mobil, parkir_motor, parkir_catatan, aturan, catatan, status,
   prioritas_kemitraan, terverifikasi, bisa_booking, unggulan, urutan_unggulan,
   batas_reschedule_jam, kebijakan_refund, skema_biaya, komisi_persen, biaya_langganan_bulanan,
-  data_contoh,
+  data_contoh, fasilitas,
   venue_contacts ( kontak_resmi, kontak_terverifikasi ),
-  venue_facilities ( facility_slug ),
   venue_photos ( id, storage_path, alt, kategori, urutan, kredit_nama, kredit_url ),
   courts (
     id, urutan, nama, permukaan, indoor, lampu, aktif,
@@ -40,16 +40,15 @@ async function ambilDariSupabase(): Promise<KatalogVenue> {
   const today = getWibTodayString(new Date());
   const lastDay = addDaysToWibDateString(today, HARI_KETERSEDIAAN - 1);
 
-  const [venuesRes, facilitiesRes, slotsRes] = await Promise.all([
+  const [venuesRes, slotsRes] = await Promise.all([
     db.from('venues').select(SELECT_VENUE).order('nama'),
-    db.from('facilities').select('slug, nama').order('nama'),
     db
       .from('slot_availability')
       .select('court_id, tanggal, jam, status')
       .gte('tanggal', today)
       .lte('tanggal', lastDay),
   ]);
-  const error = venuesRes.error ?? facilitiesRes.error ?? slotsRes.error;
+  const error = venuesRes.error ?? slotsRes.error;
   if (error) {
     throw new KatalogError(`Gagal memuat data venue dari Supabase: ${error.message}`);
   }
@@ -91,7 +90,7 @@ async function ambilDariSupabase(): Promise<KatalogVenue> {
       // Pemilik venue dibaca lewat sesi mitra (Tahap 4), bukan dari katalog publik.
       ownerId: null,
       dataContoh: v.data_contoh,
-      facilities: v.venue_facilities.map((f) => f.facility_slug),
+      facilities: v.fasilitas ?? [],
       photos: [...v.venue_photos]
         .sort((a, b) => a.urutan - b.urutan)
         .map((p) => ({
@@ -146,7 +145,7 @@ async function ambilDariSupabase(): Promise<KatalogVenue> {
   return {
     sumber: 'supabase',
     venues,
-    facilities: facilitiesRes.data ?? [],
+    facilities: [...DAFTAR_FASILITAS].sort((a, b) => a.nama.localeCompare(b.nama, 'id')),
     slotTerisi,
     dimuatPada: new Date().toISOString(),
   };

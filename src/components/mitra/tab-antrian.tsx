@@ -35,13 +35,21 @@ function waktuWib(iso: string): string {
   }).format(new Date(iso));
 }
 
+interface AksiWaSiap {
+  kode: string;
+  nama: string;
+  labelTombol: string;
+  keterangan: string;
+  href: string;
+}
+
 export function TabAntrian({ venue, antrian, teksWa, origin }: PropsTabAntrian) {
   const router = useRouter();
   const [tab, setTab] = useState<'konfirmasi' | 'bayar'>('konfirmasi');
   const [lunasUntuk, setLunasUntuk] = useState<AntrianItem | null>(null);
   const [tolakUntuk, setTolakUntuk] = useState<AntrianItem | null>(null);
   const [memproses, setMemproses] = useState<string | null>(null);
-  const [waTautan, setWaTautan] = useState<Record<string, string>>({});
+  const [aksiWa, setAksiWa] = useState<AksiWaSiap | null>(null);
 
   const daftar = antrian.filter((a) =>
     tab === 'konfirmasi' ? a.status === 'menunggu_konfirmasi' : a.status === 'menunggu_bayar',
@@ -87,7 +95,15 @@ export function TabAntrian({ venue, antrian, teksWa, origin }: PropsTabAntrian) 
       ...dataPesan(a),
       batas_bayar: `${waktuWib(hasil.batas)} WIB`,
     });
-    setWaTautan((p) => ({ ...p, [a.kode]: tautanWa(a.noWa, pesan) }));
+    setAksiWa({
+      kode: a.kode,
+      nama: a.pemesanNama,
+      labelTombol: tunai ? 'Buka WhatsApp (info bayar tunai)' : 'Buka WhatsApp (cara bayar)',
+      keterangan: tunai
+        ? 'Booking dikonfirmasi bayar tunai di venue. Kirim konfirmasi ke pemain:'
+        : 'Booking dikonfirmasi. Kirim instruksi pembayaran ke pemain:',
+      href: tautanWa(a.noWa, pesan),
+    });
     router.refresh();
   }
 
@@ -134,6 +150,34 @@ export function TabAntrian({ venue, antrian, teksWa, origin }: PropsTabAntrian) 
           ))}
         </div>
       </Card>
+
+      {aksiWa ? (
+        <Card
+          role="status"
+          data-testid="banner-wa-siap"
+          className="border-success-border bg-success-bg flex flex-wrap items-center justify-between gap-3 p-4"
+        >
+          <div className="min-w-0">
+            <p className="text-ink text-[14px] font-bold">
+              {aksiWa.kode} · {aksiWa.nama}
+            </p>
+            <p className="text-ink/85 text-[13px]">{aksiWa.keterangan}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={aksiWa.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-surface rounded-control inline-flex min-h-[44px] items-center bg-[#1F7A4D] px-4 text-[14px] font-semibold hover:bg-[#19653F]"
+            >
+              {aksiWa.labelTombol}
+            </a>
+            <Button type="button" variant="secondary" onClick={() => setAksiWa(null)}>
+              Tutup
+            </Button>
+          </div>
+        </Card>
+      ) : null}
 
       {daftar.length === 0 ? (
         <Card className="p-6 text-center">
@@ -221,18 +265,6 @@ export function TabAntrian({ venue, antrian, teksWa, origin }: PropsTabAntrian) 
             <Button type="button" variant="secondary" onClick={() => setTolakUntuk(a)}>
               Tolak
             </Button>
-            {waTautan[a.kode] ? (
-              <a
-                href={waTautan[a.kode]}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-surface rounded-control inline-flex min-h-[44px] items-center bg-[#1F7A4D] px-4 text-[14px] font-semibold"
-              >
-                {a.bayarDiTempat
-                  ? 'Buka WhatsApp (info bayar tunai)'
-                  : 'Buka WhatsApp (cara bayar)'}
-              </a>
-            ) : null}
           </div>
         </Card>
       ))}
@@ -246,7 +278,13 @@ export function TabAntrian({ venue, antrian, teksWa, origin }: PropsTabAntrian) 
               ...dataPesan(lunasUntuk),
               link_tiket: `${origin}/tiket/${lunasUntuk.kode}?t=${aksesToken}`,
             });
-            setWaTautan((p) => ({ ...p, [lunasUntuk.kode]: tautanWa(lunasUntuk.noWa, pesan) }));
+            setAksiWa({
+              kode: lunasUntuk.kode,
+              nama: lunasUntuk.pemesanNama,
+              labelTombol: 'Buka WhatsApp (kirim e-tiket)',
+              keterangan: 'Pembayaran dicatat lunas. Kirim link e-tiket ke pemain:',
+              href: tautanWa(lunasUntuk.noWa, pesan),
+            });
             setLunasUntuk(null);
             router.refresh();
           }}
@@ -257,12 +295,18 @@ export function TabAntrian({ venue, antrian, teksWa, origin }: PropsTabAntrian) 
         <ModalTolak
           item={tolakUntuk}
           onTutup={() => setTolakUntuk(null)}
-          onSukses={() => {
+          onSukses={(alasanTolak) => {
             const pesan = isiTemplate(teksWa.templateTolak, {
               ...dataPesan(tolakUntuk),
-              alasan: 'Jadwal sudah tidak tersedia',
+              alasan: alasanTolak || 'Jadwal sudah tidak tersedia',
             });
-            setWaTautan((p) => ({ ...p, [tolakUntuk.kode]: tautanWa(tolakUntuk.noWa, pesan) }));
+            setAksiWa({
+              kode: tolakUntuk.kode,
+              nama: tolakUntuk.pemesanNama,
+              labelTombol: 'Buka WhatsApp (info penolakan)',
+              keterangan: 'Booking ditolak dan jamnya dilepas. Kabari pemain lewat WhatsApp:',
+              href: tautanWa(tolakUntuk.noWa, pesan),
+            });
             setTolakUntuk(null);
             router.refresh();
           }}
@@ -373,7 +417,7 @@ function ModalTolak({
 }: {
   item: AntrianItem;
   onTutup: () => void;
-  onSukses: () => void;
+  onSukses: (alasan: string) => void;
 }) {
   const [alasan, setAlasan] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -390,7 +434,7 @@ function ModalTolak({
       return;
     }
     showToast(`${item.kode} ditolak dan jamnya dilepas.`, 'success');
-    onSukses();
+    onSukses(alasan.trim());
   }
 
   return (

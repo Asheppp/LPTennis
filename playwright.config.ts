@@ -7,7 +7,13 @@ loadEnvConfig(process.cwd(), true, { info: () => {}, error: console.error });
 export default defineConfig({
   testDir: './e2e',
   // Tes booking WhatsApp dan daftar venue memakai Supabase sungguhan: dijalankan lewat `npm run test:e2e:booking`.
-  testIgnore: ['**/booking-wa.spec.ts', '**/daftar-venue.spec.ts', '**/analitik.spec.ts', '**/admin.spec.ts'],
+  testIgnore: [
+    '**/booking-wa.spec.ts',
+    '**/daftar-venue.spec.ts',
+    '**/analitik.spec.ts',
+    '**/admin.spec.ts',
+    '**/audit-panel.spec.ts',
+  ],
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,

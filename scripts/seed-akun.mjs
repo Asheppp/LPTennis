@@ -58,8 +58,8 @@ async function main() {
         `Isi SEED_${account.env}_EMAIL dan SEED_${account.env}_PASSWORD di .env.local.`,
       );
     }
-    if (password.length < 12) {
-      throw new Error(`SEED_${account.env}_PASSWORD minimal 12 karakter.`);
+    if (password.length < 8) {
+      throw new Error(`SEED_${account.env}_PASSWORD minimal 8 karakter.`);
     }
 
     let user = await findUserByEmail(email);

@@ -1,5 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
+import { DAFTAR_FASILITAS } from '@/lib/fasilitas';
 import { ambilProfilSesi } from '@/lib/auth/sesi';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { venuePhotoUrl } from '@/lib/supabase/publik';
@@ -390,9 +391,8 @@ export async function ambilProfilVenue(venueId: string): Promise<ProfilVenue | n
     .select(
       `id, slug, nama, kecamatan, alamat, kode_pos, lat, lng, jam_buka, jam_tutup, jam_lampu,
        parkir_mobil, parkir_motor, parkir_catatan, aturan, catatan, status, bisa_booking,
-       batas_reschedule_jam, kebijakan_refund,
+       batas_reschedule_jam, kebijakan_refund, fasilitas,
        venue_contacts ( kontak_resmi, kontak_terverifikasi, wa_booking ),
-       venue_facilities ( facility_slug ),
        venue_photos ( id, storage_path, alt, kategori, urutan )`,
     )
     .eq('id', venueId)
@@ -425,7 +425,7 @@ export async function ambilProfilVenue(venueId: string): Promise<ProfilVenue | n
     waBooking: kontak?.wa_booking ?? null,
     kontakResmi: kontak?.kontak_resmi ?? null,
     kontakTerverifikasi: kontak?.kontak_terverifikasi ?? false,
-    fasilitas: (data.venue_facilities ?? []).map((f) => f.facility_slug),
+    fasilitas: data.fasilitas ?? [],
     foto: [...(data.venue_photos ?? [])]
       .sort((a, b) => a.urutan - b.urutan)
       .map((p) => ({
@@ -466,8 +466,34 @@ export interface FasilitasItem {
 }
 
 export async function ambilFasilitas(): Promise<FasilitasItem[]> {
+  return [...DAFTAR_FASILITAS].sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+}
+
+export interface PencairanMitra {
+  id: string;
+  periodeMulai: string;
+  periodeSelesai: string;
+  jumlah: number;
+  status: string;
+  dicairkanPada: string | null;
+}
+
+/** Riwayat status pencairan dana venue (PRD-ADMIN AD-36 / M-08). Dibatasi RLS `payouts`. */
+export async function ambilPencairanMitra(venueId: string): Promise<PencairanMitra[]> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.from('facilities').select('slug, nama').order('nama');
+  const { data, error } = await supabase
+    .from('payouts')
+    .select('id, periode_mulai, periode_selesai, jumlah, status, dicairkan_pada')
+    .eq('venue_id', venueId)
+    .order('periode_mulai', { ascending: false })
+    .limit(24);
   if (error) throw new Error(error.message);
-  return data ?? [];
+  return (data ?? []).map((p) => ({
+    id: p.id,
+    periodeMulai: p.periode_mulai,
+    periodeSelesai: p.periode_selesai,
+    jumlah: p.jumlah,
+    status: p.status,
+    dicairkanPada: p.dicairkan_pada,
+  }));
 }

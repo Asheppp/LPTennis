@@ -4,12 +4,9 @@
  * - `scripts/seed-data.ts` → mengisi database lewat API dengan secret key
  * Relasi memakai slug venue (dan urutan lapangan), bukan UUID, supaya seed idempoten.
  */
-import { FACILITIES } from '@/data/facilities';
 import { BASE_VENUES } from '@/data/venues';
 
 export function buildSeedRows() {
-  const facilities = FACILITIES.map((f) => ({ slug: f.slug, nama: f.nama }));
-
   const venues = BASE_VENUES.map((v) => ({
     slug: v.slug,
     nama: v.nama,
@@ -38,6 +35,7 @@ export function buildSeedRows() {
     skema_biaya: v.skemaBiaya,
     komisi_persen: v.komisiPersen,
     biaya_langganan_bulanan: v.biayaLanggananBulanan,
+    fasilitas: [...new Set(v.facilities)].sort(),
     data_contoh: true,
   }));
 
@@ -47,10 +45,6 @@ export function buildSeedRows() {
     kontak_resmi: v.kontakResmi!,
     kontak_terverifikasi: false,
   }));
-
-  const venueFacilities = BASE_VENUES.flatMap((v) =>
-    v.facilities.map((f) => ({ slug: v.slug, facility_slug: f })),
-  );
 
   const photos = BASE_VENUES.flatMap((v) =>
     v.photos.map((p, i) => ({
@@ -101,7 +95,7 @@ export function buildSeedRows() {
     })),
   );
 
-  return { facilities, venues, contacts, venueFacilities, photos, courts, priceRules, addons };
+  return { venues, contacts, photos, courts, priceRules, addons };
 }
 
 export type SeedRows = ReturnType<typeof buildSeedRows>;

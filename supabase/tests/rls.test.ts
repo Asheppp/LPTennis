@@ -51,6 +51,7 @@ describe.skipIf(!configured)('RLS Supabase', () => {
   let unityId: string;
   let catatanUnityAwal: string | null;
   let catatanOnosantAwal: string | null;
+  let fasilitasOnosantAwal: string[];
 
   beforeAll(async () => {
     service = createClient(url, secretKey, noSession);
@@ -60,7 +61,7 @@ describe.skipIf(!configured)('RLS Supabase', () => {
 
     const { data, error } = await service
       .from('venues')
-      .select('id, slug, parkir_catatan')
+      .select('id, slug, parkir_catatan, fasilitas')
       .in('slug', ['onosant-tennis-court', 'unity-sports-center']);
     if (error) throw error;
     const onosant = data.find((v) => v.slug === 'onosant-tennis-court')!;
@@ -69,12 +70,16 @@ describe.skipIf(!configured)('RLS Supabase', () => {
     unityId = unity.id;
     catatanOnosantAwal = onosant.parkir_catatan;
     catatanUnityAwal = unity.parkir_catatan;
+    fasilitasOnosantAwal = onosant.fasilitas ?? [];
   });
 
   afterAll(async () => {
     if (!service) return;
     // Kembalikan data yang mungkin berubah bila ada tes yang gagal di tengah jalan.
-    await service.from('venues').update({ parkir_catatan: catatanOnosantAwal }).eq('id', onosantId);
+    await service
+      .from('venues')
+      .update({ parkir_catatan: catatanOnosantAwal, fasilitas: fasilitasOnosantAwal })
+      .eq('id', onosantId);
     await service.from('venues').update({ parkir_catatan: catatanUnityAwal }).eq('id', unityId);
     await mitraOnosant?.auth.signOut();
     await admin?.auth.signOut();
@@ -94,11 +99,13 @@ describe.skipIf(!configured)('RLS Supabase', () => {
       }
     });
 
-    it('bisa membaca 19 venue publik beserta lapangan dan harga', async () => {
-      const { data: venues, error } = await anon.from('venues').select('id, status');
+    it('bisa membaca 19 venue publik beserta lapangan, harga, dan fasilitas', async () => {
+      const { data: venues, error } = await anon.from('venues').select('id, status, fasilitas');
       expect(error).toBeNull();
       expect(venues).toHaveLength(19);
       expect(venues!.every((v) => v.status !== 'draf')).toBe(true);
+      expect(venues!.every((v) => Array.isArray(v.fasilitas))).toBe(true);
+      expect(venues!.reduce((n, v) => n + v.fasilitas.length, 0)).toBeGreaterThan(0);
 
       const { count: courts } = await anon
         .from('courts')
@@ -166,6 +173,34 @@ describe.skipIf(!configured)('RLS Supabase', () => {
       await mitraOnosant
         .from('venues')
         .update({ parkir_catatan: catatanOnosantAwal })
+        .eq('id', onosantId);
+    });
+
+    it('bisa memperbarui fasilitas venue sendiri dan menolak slug tidak valid', async () => {
+      const { data, error } = await mitraOnosant
+        .from('venues')
+        .update({ fasilitas: ['parkir-mobil', 'shower'] })
+        .eq('id', onosantId)
+        .select('fasilitas');
+      expect(error).toBeNull();
+      expect(data).toEqual([{ fasilitas: ['parkir-mobil', 'shower'] }]);
+
+      const { error: errCheck } = await mitraOnosant
+        .from('venues')
+        .update({ fasilitas: ['slug-tidak-valid'] })
+        .eq('id', onosantId);
+      expect(errCheck?.code).toBe('23514');
+
+      const { data: lain } = await mitraOnosant
+        .from('venues')
+        .update({ fasilitas: ['kantin'] })
+        .eq('id', unityId)
+        .select('id');
+      expect(lain).toEqual([]);
+
+      await mitraOnosant
+        .from('venues')
+        .update({ fasilitas: fasilitasOnosantAwal })
         .eq('id', onosantId);
     });
 

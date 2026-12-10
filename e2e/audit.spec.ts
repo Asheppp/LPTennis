@@ -1,33 +1,6 @@
-import path from 'node:path';
 import { expect, test } from '@playwright/test';
+import { runAxeOnCurrentPage } from './axe';
 import { loginAs, logout } from './helpers';
-
-const axePath = path.join(process.cwd(), 'node_modules', 'axe-core', 'axe.min.js');
-
-interface AxeViolation {
-  id: string;
-  impact?: string;
-  description: string;
-  nodes: Array<{ html: string; target: string[] }>;
-}
-
-async function runAxeOnCurrentPage(page: import('@playwright/test').Page) {
-  await page.addScriptTag({ path: axePath });
-  const results = await page.evaluate(async () => {
-    const axe = (
-      window as unknown as {
-        axe: { run: (ctx: Document, opts?: object) => Promise<{ violations: AxeViolation[] }> };
-      }
-    ).axe;
-    return axe.run(document, {
-      runOnly: {
-        type: 'tag',
-        values: ['wcag2a', 'wcag2aa', 'wcag21aa'],
-      },
-    });
-  });
-  return results.violations;
-}
 
 test.describe('Audit aksesibilitas (axe) & performa/stabilitas layout', () => {
   test('halaman publik dan halaman 404 lolos audit axe WCAG 2.1 AA tanpa pelanggaran kritis/serius', async ({

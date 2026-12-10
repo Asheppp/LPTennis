@@ -268,9 +268,24 @@ export function GagalMuat({ pesan }: { pesan?: string }) {
   );
 }
 
-export function Tabel({ children, minLebar = 640 }: { children: ReactNode; minLebar?: number }) {
+export function Tabel({
+  children,
+  minLebar = 640,
+  label = 'Tabel, geser ke samping untuk kolom lain',
+}: {
+  children: ReactNode;
+  minLebar?: number;
+  label?: string;
+}) {
+  // Wadah gulir harus bisa difokus supaya pengguna keyboard bisa menggeser tabel (axe
+  // scrollable-region-focusable); role region + label memberi nama saat difokus.
   return (
-    <div className="overflow-x-auto">
+    <div
+      className="focus-visible:outline-navy-900 overflow-x-auto rounded-[6px] focus-visible:outline-2 focus-visible:outline-offset-2"
+      tabIndex={0}
+      role="region"
+      aria-label={label}
+    >
       <table className="w-full border-collapse text-[14px]" style={{ minWidth: minLebar }}>
         {children}
       </table>

@@ -752,3 +752,50 @@ Mengikuti `docs/PROMPT-SUPABASE.md` Tahap 7.
     header dihapus; tombol utama kanan atas kini **Cek Pesanan** dan **Masuk** tampil sebagai
     tautan teks ringan (untuk akun pemain opsional, mitra, dan admin). Form checkout tamu
     menegaskan "Tanpa perlu akun — cukup nama dan nomor WhatsApp aktif."
+
+## 2026-12-10 — Rapikan (Tahap 8, sebelum deploy)
+
+- **Batas error per bagian.** `error.tsx` di root, `/admin` (dirender di dalam AdminShell
+  sehingga menu tetap bisa dipakai), `/mitra`, dan `/akun`, plus `global-error.tsx` (gaya
+  ditulis langsung karena CSS global tidak dimuat). Tombol "Coba lagi" memakai `retry()` (Next
+  16.2+: memuat ulang data server), bukan `reset()` yang hanya merender ulang. Pesan asli tidak
+  ditampilkan; hanya `digest` sebagai "Kode laporan" untuk dicocokkan dengan log server.
+- **Audit axe panel.** `e2e/audit-panel.spec.ts` mengaudit 14 halaman admin, 6 tab Dashboard
+  Mitra, dan `/akun`. Satu temuan serius diperbaiki: wadah gulir `Tabel` (admin) tidak bisa
+  difokus keyboard (`scrollable-region-focusable`); kini `tabIndex=0`, `role="region"`, label,
+  dan cincin fokus. Fungsi axe dipindah ke `e2e/axe.ts` untuk dipakai kedua spec.
+- **Tombol Google di balik `NEXT_PUBLIC_LOGIN_GOOGLE=1`.** Provider Google belum aktif di
+  proyek; `signInWithOAuth` tetap mengalihkan ke Supabase dan pemain melihat JSON error mentah.
+  Tombol baru tampil setelah provider diaktifkan dan flag diisi.
+- **`npm run cek:bundle`** (`scripts/cek-bundle-rahasia.mjs`): setelah build, memindai
+  `.next/static` dan HTML/RSC hasil render untuk nilai `SUPABASE_SECRET_KEY`,
+  `TURNSTILE_SECRET_KEY`, kata sandi/TOTP seed, awalan `sb_secret_`, dan JWT service_role. Nilai
+  tidak pernah dicetak. Diuji dengan berkas umpan (terdeteksi, exit 1).
+- **Turnstile di produksi.** Tanpa `TURNSTILE_SECRET_KEY`, server memakai kunci uji Cloudflare
+  yang selalu lolos (perilaku lama, memudahkan lokal). Tidak diubah, tetapi README menandainya
+  wajib di produksi dan `.env.example` kini memuat variabel Turnstile, `NEXT_PUBLIC_SITE_URL`,
+  dan `NEXT_PUBLIC_LOGIN_GOOGLE`.
+- README: setup Supabase dari nol (termasuk pg_cron dan URL Configuration Auth), tabel variabel
+  lingkungan, akun awal (pemain, pemantau, status TOTP), dan langkah deploy Vercel. Deploy belum
+  dijalankan, menunggu persetujuan.
+
+
+## 2026-12-10 — Perapian database: `venues.fasilitas`, komentar tabel, dan `docs/DATABASE.md`
+
+- **Penggabungan `facilities` + `venue_facilities` ke kolom `venues.fasilitas`** (`20261210200000_venues_fasilitas_dan_komentar.sql` dan `20261210200100_hapus_tabel_fasilitas_lama.sql`):
+  - Daftar fasilitas hanya berupa 10 slug tetap, sehingga menyimpan langsung di `venues.fasilitas` (`text[] not null default '{}'`, constraint `CHECK` terhadap 10 slug yang diizinkan, serta index GIN `venues_fasilitas_gin_idx`) menghilangkan 2 tabel (`facilities`, `venue_facilities`) dan 1 join + 1 query terpisah pada pemuatan katalog maupun profil venue mitra. Jumlah tabel `public` berkurang dari 24 menjadi 22.
+  - Seluruh 139 baris di `venue_facilities` di-backfill ke `venues.fasilitas` di Migrasi 1, seluruh pemanggil aplikasi (`katalog-server.ts`, `mitra/data.ts`, `mitra/actions.ts`, `src/data/facilities.ts`) dan skrip seed dipindahkan ke sumber tunggal `src/lib/fasilitas.ts`, lalu kedua tabel lama dihapus di Migrasi 2 setelah seluruh tes lulus.
+- **Komentar objek database dan dokumentasi skema:**
+  - Seluruh 22 tabel dan 2 view di schema `public` diberi `COMMENT ON TABLE` / `COMMENT ON VIEW` satu kalimat dalam bahasa Indonesia agar terbaca langsung di dashboard Supabase.
+  - Dibuat `docs/DATABASE.md` berisi daftar tabel/view yang dikelompokkan (Venue, Booking, Pemesan & Akun, Admin & Rekap), fungsi tiap tabel dalam bahasa sederhana, dan diagram relasi `erDiagram` Mermaid.
+
+
+## 2026-12-10 — Target hosting beralih ke Netlify
+
+- Pemilik project memutuskan deploy langsung ke **Netlify** dari branch `supabase`.
+- Menambahkan `netlify.toml` (`command = "npm run build"`, `publish = ".next"`) tanpa mem-pin versi
+  `@netlify/plugin-nextjs` agar Netlify memakai Next.js Runtime terbaru otomatis, serta
+  menambahkan `/.netlify` ke `.gitignore`.
+- Mengganti pembacaan kota pengunjung di `src/app/api/track/route.ts` dari header
+  `x-vercel-ip-city` ke header geolokasi Netlify `x-nf-geo` (base64 JSON field `city`), serta
+  memperbarui keterangan di `/admin/pengunjung` dan panduan deploy di `README.md`.

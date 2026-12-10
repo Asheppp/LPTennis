@@ -44,8 +44,8 @@ export function HowItWorksSection() {
               Cara booking lapangan
             </h2>
             <p className="text-muted mt-2 text-[15px]">
-              Semua jadwal tampil langsung dari sistem venue, sehingga tidak ada lagi tanya-tanya
-              admin lewat chat.
+              Cek jadwal kosong dan perkiraan harga langsung di website, lalu selesaikan konfirmasi
+              dan pembayaran lewat WhatsApp.
             </p>
           </div>
         </RevealOnScroll>

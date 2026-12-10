@@ -29,6 +29,12 @@ const GALAT_CALLBACK: Record<string, string> = {
   nonaktif: 'Akun ini sedang dinonaktifkan. Hubungi admin LP Tennis.',
 };
 
+/**
+ * Tombol Google hanya tampil bila provider Google sudah diaktifkan di Supabase
+ * (Authentication → Providers). Tanpa itu Supabase membalas halaman error mentah.
+ */
+const LOGIN_GOOGLE = process.env.NEXT_PUBLIC_LOGIN_GOOGLE === '1';
+
 function beranda(peran: string): string {
   if (peran === 'admin' || peran === 'pemantau') return '/admin';
   if (peran === 'mitra') return '/mitra';
@@ -205,21 +211,25 @@ function LoginFormContent() {
               .
             </p>
 
-            <Button
-              type="button"
-              variant="secondary"
-              fullWidth
-              disabled={memuatGoogle}
-              onClick={handleMasukGoogle}
-            >
-              {memuatGoogle ? 'Mengarahkan ke Google...' : 'Lanjutkan dengan Google'}
-            </Button>
+            {LOGIN_GOOGLE ? (
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  fullWidth
+                  disabled={memuatGoogle}
+                  onClick={handleMasukGoogle}
+                >
+                  {memuatGoogle ? 'Mengarahkan ke Google...' : 'Lanjutkan dengan Google'}
+                </Button>
 
-            <div className="flex items-center gap-3">
-              <span className="bg-border h-px flex-1" aria-hidden="true" />
-              <span className="text-muted text-[12px] font-medium">atau lewat email</span>
-              <span className="bg-border h-px flex-1" aria-hidden="true" />
-            </div>
+                <div className="flex items-center gap-3">
+                  <span className="bg-border h-px flex-1" aria-hidden="true" />
+                  <span className="text-muted text-[12px] font-medium">atau lewat email</span>
+                  <span className="bg-border h-px flex-1" aria-hidden="true" />
+                </div>
+              </>
+            ) : null}
 
             {tautanTerkirim ? (
               <div
@@ -272,15 +282,15 @@ function LoginFormContent() {
             <form onSubmit={handleSubmitStaf} className="mt-5 space-y-4">
               <Input
                 name="email"
-                label="Email"
-                type="email"
-                autoComplete="email"
+                label="Email atau username"
+                type="text"
+                autoComplete="username"
                 autoCapitalize="none"
                 spellCheck={false}
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="nama@contoh.com"
+                placeholder="admin atau nama@contoh.com"
               />
               <Input
                 name="password"

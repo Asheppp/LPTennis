@@ -27,7 +27,8 @@
     "db:seed:pengaturan": "node scripts/seed-pengaturan.mjs",
     "db:seed:totp": "node scripts/seed-totp-admin.mjs",
     "db:uji-beban": "node scripts/uji-beban-admin.mjs",
-    "db:foto": "vite-node --config vitest.config.ts scripts/upload-foto.ts"
+    "db:foto": "vite-node --config vitest.config.ts scripts/upload-foto.ts",
+    "cek:bundle": "node scripts/cek-bundle-rahasia.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -60,19 +60,12 @@ const sql = [
 
 begin;
 `,
-  insertPlain('facilities', rows.facilities, ['slug', 'nama'], '(slug)'),
   insertPlain('venues', rows.venues as unknown as Row[], Object.keys(rows.venues[0]!), '(slug)'),
   insertViaSlug(
     'venue_contacts',
     rows.contacts,
     ['kontak_resmi', 'kontak_terverifikasi'],
     '(venue_id)',
-  ),
-  insertViaSlug(
-    'venue_facilities',
-    rows.venueFacilities,
-    ['facility_slug'],
-    '(venue_id, facility_slug)',
   ),
   insertViaSlug(
     'venue_photos',
@@ -103,5 +96,5 @@ writeFileSync(path.resolve(process.cwd(), 'supabase/seed.sql'), sql.join('\n'), 
 console.log(
   `seed.sql: ${rows.venues.length} venue, ${rows.courts.length} lapangan, ` +
     `${rows.priceRules.length} aturan harga, ${rows.addons.length} add-on, ` +
-    `${rows.photos.length} foto, ${rows.facilities.length} fasilitas.`,
+    `${rows.photos.length} foto.`,
 );

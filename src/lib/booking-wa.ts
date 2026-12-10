@@ -109,7 +109,7 @@ Lapangan     : {lapangan}
 Tanggal      : {tanggal}
 Jam          : {jam} ({durasi} jam)
 Tambahan     : {tambahan}
-Perkiraan total : {total}
+Total        : {total}
 
 Cek pesanan: {link_cek}
 

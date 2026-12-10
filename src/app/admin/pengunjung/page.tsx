@@ -190,7 +190,7 @@ export default async function RekapPengunjungPage({
               <p className="text-muted py-6 text-center text-[14px]">Belum ada kunjungan di rentang ini.</p>
             )}
           </Panel>
-          <Panel judul="Kota pengunjung" keterangan="10 kota teratas (dari lokasi Vercel)" className="xl:col-span-4">
+          <Panel judul="Kota pengunjung" keterangan="10 kota teratas (dari lokasi Netlify)" className="xl:col-span-4">
             <DaftarAngka data={kota.map((k) => ({ label: k.kunci, nilai: k.jumlah }))} kolom={['Kota', 'Kunjungan']} />
           </Panel>
         </div>

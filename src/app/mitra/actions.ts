@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { ambilProfilSesi } from '@/lib/auth/sesi';
+import { SLUG_FASILITAS } from '@/lib/fasilitas';
 import { kirimETiket } from '@/lib/notifikasi/e-tiket';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -430,18 +431,16 @@ export async function simpanFasilitasAction(
 ): Promise<HasilAksi> {
   try {
     const supabase = await createSupabaseServerClient();
-    const bersih = [...new Set(fasilitas.map((f) => teks(f, 60)).filter(Boolean))].slice(0, 30);
-    const { error: errHapus } = await supabase
-      .from('venue_facilities')
-      .delete()
-      .eq('venue_id', venueId);
-    if (errHapus) return gagal(errHapus);
-    if (bersih.length > 0) {
-      const { error } = await supabase
-        .from('venue_facilities')
-        .insert(bersih.map((f) => ({ venue_id: venueId, facility_slug: f })));
-      if (error) return gagal(error);
-    }
+    const bersih = [
+      ...new Set(fasilitas.map((f) => teks(f, 60)).filter((f) => SLUG_FASILITAS.has(f))),
+    ]
+      .sort()
+      .slice(0, 30);
+    const { error } = await supabase
+      .from('venues')
+      .update({ fasilitas: bersih })
+      .eq('id', venueId);
+    if (error) return gagal(error);
     segarkan();
     return { ok: true };
   } catch (err) {

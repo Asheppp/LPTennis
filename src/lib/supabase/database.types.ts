@@ -493,22 +493,6 @@ export type Database = {
           },
         ]
       }
-      facilities: {
-        Row: {
-          nama: string
-          slug: string
-        }
-        ComputedFields: never
-        Insert: {
-          nama: string
-          slug: string
-        }
-        Update: {
-          nama?: string
-          slug?: string
-        }
-        Relationships: []
-      }
       payments: {
         Row: {
           booking_id: string
@@ -859,37 +843,6 @@ export type Database = {
           },
         ]
       }
-      venue_facilities: {
-        Row: {
-          facility_slug: string
-          venue_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          facility_slug: string
-          venue_id: string
-        }
-        Update: {
-          facility_slug?: string
-          venue_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "venue_facilities_facility_slug_fkey"
-            columns: ["facility_slug"]
-            isOneToOne: false
-            referencedRelation: "facilities"
-            referencedColumns: ["slug"]
-          },
-          {
-            foreignKeyName: "venue_facilities_venue_id_fkey"
-            columns: ["venue_id"]
-            isOneToOne: false
-            referencedRelation: "venues"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       venue_members: {
         Row: {
           dibuat_pada: string
@@ -975,6 +928,7 @@ export type Database = {
           catatan: string | null
           data_contoh: boolean
           dibuat_pada: string
+          fasilitas: string[]
           google_place_id: string | null
           id: string
           jam_buka: number | null
@@ -1008,6 +962,7 @@ export type Database = {
           catatan?: string | null
           data_contoh?: boolean
           dibuat_pada?: string
+          fasilitas?: string[]
           google_place_id?: string | null
           id?: string
           jam_buka?: number | null
@@ -1040,6 +995,7 @@ export type Database = {
           catatan?: string | null
           data_contoh?: boolean
           dibuat_pada?: string
+          fasilitas?: string[]
           google_place_id?: string | null
           id?: string
           jam_buka?: number | null
