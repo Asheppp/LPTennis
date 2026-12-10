@@ -204,18 +204,18 @@ on conflict (venue_id, facility_slug) do nothing;
 insert into public.venue_photos (venue_id, storage_path, alt, kategori, urutan, kredit_nama, kredit_url)
 select v.id, x.storage_path, x.alt, x.kategori, x.urutan, x.kredit_nama, x.kredit_url
 from (values
-  ('onosant-tennis-court', '/venues/onosant-tennis-court/1.jpg', 'Lapangan clay beratap di OnoSant Tennis Court', 'lapangan', 1, 'Saraga', 'https://onosant.demo.saraga.id/'),
-  ('unity-sports-center', '/venues/unity-sports-center/1.jpg', 'Gedung Unity Sports Center dari depan', 'lainnya', 1, 'AYO Indonesia', 'https://ayo.co.id/v/unity-sports-center'),
-  ('cross-court-tennis-pickleball', '/venues/cross-court-tennis-pickleball/1.jpg', 'Lapangan hard court Cross Court dengan logo di tengah', 'lapangan', 1, 'AYO Indonesia', 'https://ayo.co.id/v/cross-court-tennis-pickleball'),
-  ('gor-indoor-pamularsih', '/venues/gor-indoor-pamularsih/1.jpg', 'Lapangan tenis indoor GOR Pamularsih', 'lapangan', 1, 'AYO Indonesia', 'https://ayo.co.id/v/gor-pamularsih'),
-  ('jjtc-bukitsari-tennis-park', '/venues/jjtc-bukitsari-tennis-park/1.jpg', 'Deretan lapangan outdoor JJTC Bukitsari Tennis Park', 'lapangan', 1, 'AYO Indonesia', 'https://ayo.co.id/v/jjtc-bukitsari-tennis-park'),
-  ('jjtc-bukitsari-tennis-park', '/venues/jjtc-bukitsari-tennis-park/2.jpg', 'Lapangan JJTC Bukitsari dilihat dari tribun', 'lapangan', 2, 'Trip.com', 'https://id.trip.com/travel-guide/attraction/banyumanik/jjtc-bukitsari-tennis-park-147180798/'),
-  ('metro-sports', '/venues/metro-sports/1.jpg', 'Gedung Metro Sports dari area parkir, dengan mobil terparkir di depannya', 'parkir', 1, 'Trip.com', 'https://id.trip.com/travel-guide/attraction/north-semarang/metro-sports-badminton-and-futsal-136909088/'),
-  ('lapangan-tenis-gajahmungkur', '/venues/lapangan-tenis-gajahmungkur/1.jpg', 'Lapangan Tenis Gajahmungkur dengan bangunan di belakangnya', 'lapangan', 1, 'Trip.com', 'https://id.trip.com/travel-guide/attraction/semarang/lapangan-tenis-gajahmungkur-138305981/'),
-  ('lapangan-tenis-gayamsari', '/venues/lapangan-tenis-gayamsari/1.jpg', 'Lapangan Tenis Gayamsari dengan pagar kawat', 'lapangan', 1, 'Trip.com', 'https://id.trip.com/travel-guide/attraction/semarang/lapangan-tenis-gayamsari-semarang-146539184/'),
-  ('lapangan-tenis-gusti-putri', '/venues/lapangan-tenis-gusti-putri/1.jpg', 'Gerbang dan pagar Lapangan Tenis Gusti Putri', 'lainnya', 1, 'Trip.com', 'https://id.trip.com/travel-guide/attraction/semarang/lapangan-tenis-gusti-putri-146975913/'),
-  ('lapangan-tenis-taman-setiabudi', '/venues/lapangan-tenis-taman-setiabudi/1.jpg', 'Lapangan Tenis Taman Setiabudi dan gedungnya', 'lapangan', 1, 'Trip.com', 'https://my.trip.com/travel-guide/attraction/semarang/lapangan-tenis-banyumanik-146658535'),
-  ('lapangan-tenis-jatidiri', '/venues/lapangan-tenis-jatidiri/1.jpg', 'Lapangan tenis outdoor di kawasan Stadion Jatidiri', 'lapangan', 1, 'BPPLOP Jateng', 'https://www.bpplop.jatengprov.go.id/sewa-event/Ng==/detail')
+  ('onosant-tennis-court', 'onosant-tennis-court/1.jpg', 'Lapangan clay beratap di OnoSant Tennis Court', 'lapangan', 1, 'Saraga', 'https://onosant.demo.saraga.id/'),
+  ('unity-sports-center', 'unity-sports-center/1.jpg', 'Gedung Unity Sports Center dari depan', 'lainnya', 1, 'AYO Indonesia', 'https://ayo.co.id/v/unity-sports-center'),
+  ('cross-court-tennis-pickleball', 'cross-court-tennis-pickleball/1.jpg', 'Lapangan hard court Cross Court dengan logo di tengah', 'lapangan', 1, 'AYO Indonesia', 'https://ayo.co.id/v/cross-court-tennis-pickleball'),
+  ('gor-indoor-pamularsih', 'gor-indoor-pamularsih/1.jpg', 'Lapangan tenis indoor GOR Pamularsih', 'lapangan', 1, 'AYO Indonesia', 'https://ayo.co.id/v/gor-pamularsih'),
+  ('jjtc-bukitsari-tennis-park', 'jjtc-bukitsari-tennis-park/1.jpg', 'Deretan lapangan outdoor JJTC Bukitsari Tennis Park', 'lapangan', 1, 'AYO Indonesia', 'https://ayo.co.id/v/jjtc-bukitsari-tennis-park'),
+  ('jjtc-bukitsari-tennis-park', 'jjtc-bukitsari-tennis-park/2.jpg', 'Lapangan JJTC Bukitsari dilihat dari tribun', 'lapangan', 2, 'Trip.com', 'https://id.trip.com/travel-guide/attraction/banyumanik/jjtc-bukitsari-tennis-park-147180798/'),
+  ('metro-sports', 'metro-sports/1.jpg', 'Gedung Metro Sports dari area parkir, dengan mobil terparkir di depannya', 'parkir', 1, 'Trip.com', 'https://id.trip.com/travel-guide/attraction/north-semarang/metro-sports-badminton-and-futsal-136909088/'),
+  ('lapangan-tenis-gajahmungkur', 'lapangan-tenis-gajahmungkur/1.jpg', 'Lapangan Tenis Gajahmungkur dengan bangunan di belakangnya', 'lapangan', 1, 'Trip.com', 'https://id.trip.com/travel-guide/attraction/semarang/lapangan-tenis-gajahmungkur-138305981/'),
+  ('lapangan-tenis-gayamsari', 'lapangan-tenis-gayamsari/1.jpg', 'Lapangan Tenis Gayamsari dengan pagar kawat', 'lapangan', 1, 'Trip.com', 'https://id.trip.com/travel-guide/attraction/semarang/lapangan-tenis-gayamsari-semarang-146539184/'),
+  ('lapangan-tenis-gusti-putri', 'lapangan-tenis-gusti-putri/1.jpg', 'Gerbang dan pagar Lapangan Tenis Gusti Putri', 'lainnya', 1, 'Trip.com', 'https://id.trip.com/travel-guide/attraction/semarang/lapangan-tenis-gusti-putri-146975913/'),
+  ('lapangan-tenis-taman-setiabudi', 'lapangan-tenis-taman-setiabudi/1.jpg', 'Lapangan Tenis Taman Setiabudi dan gedungnya', 'lapangan', 1, 'Trip.com', 'https://my.trip.com/travel-guide/attraction/semarang/lapangan-tenis-banyumanik-146658535'),
+  ('lapangan-tenis-jatidiri', 'lapangan-tenis-jatidiri/1.jpg', 'Lapangan tenis outdoor di kawasan Stadion Jatidiri', 'lapangan', 1, 'BPPLOP Jateng', 'https://www.bpplop.jatengprov.go.id/sewa-event/Ng==/detail')
 ) as x(slug, storage_path, alt, kategori, urutan, kredit_nama, kredit_url)
 join public.venues v on v.slug = x.slug
 on conflict (venue_id, urutan) do nothing;

@@ -26,7 +26,9 @@ Router (dengan server, bukan static export), React 19, TypeScript strict, Tailwi
    untuk anon/authenticated/service_role. Nama berkas migrasi = versi yang tercatat di database.
    `npm install && npm run dev` tetap jalan tanpa `.env.local` (mode prototipe) selama tahap
    perpindahan belum selesai.
-2. **Semua akses data lewat `src/lib/store/`.** Komponen dan halaman tidak boleh mengimpor
+2. **Semua akses data lewat `src/lib/store/`.** Data venue publik dari katalog: server memanggil
+   `muatKatalogVenue()` (`katalog-server.ts`), browser menerimanya lewat `KatalogProvider` di
+   root layout (ISR 60 detik). Komponen dan halaman tidak boleh mengimpor
    `src/data/`, `src/lib/supabase/`, atau memakai `localStorage` langsung. Isi store diganti ke
    Supabase per tahap dengan bentuk fungsi yang sama sebisa mungkin. Selama masih dummy: data
    statis di `src/data/`, perubahan pengguna lewat `storage.ts` dengan kunci `lptennis:`.
@@ -35,7 +37,9 @@ Router (dengan server, bukan static export), React 19, TypeScript strict, Tailwi
    Toast sukses hanya setelah aksi berhasil. Penyimpanan penuh melempar `StorageFullError`.
 4. **Data contoh harus jujur.** Harga, jadwal, foto, dan booking ditandai sebagai data contoh.
    **Jangan pernah menampilkan nomor telepon/WA atau kontak asli venue**: pakai
-   `08xx-xxxx-xxxx`. Tidak ada hotlink foto ke situs lain; foto lokal di `public/venues/{slug}/`.
+   `08xx-xxxx-xxxx`. Tidak ada hotlink foto ke situs lain: foto venue disimpan di Supabase Storage
+   bucket `venue-photos` (`{slug}/{n}.jpg`, unggah dengan `npm run db:foto`); `public/venues/`
+   hanya sumber unggahan dan cadangan mode prototipe.
 5. **Simulasi, bukan integrasi.** Pembayaran, notifikasi WhatsApp, dan email hanya simulasi di
    layar dengan label jelas ("simulasi", "Mode demo").
 6. **Keamanan.** `callbackUrl` hanya menerima path internal. Jangan commit `.env`,
@@ -67,6 +71,7 @@ npm run db:migrate  # terapkan supabase/migrations/ ke proyek terhubung
 npm run db:seed     # jalankan supabase/seed.sql (CLI)
 npm run db:seed:data   # isi data venue lewat API (secret key), sama dengan seed.sql
 npm run db:seed:akun   # akun admin + 2 mitra dari SEED_* di .env.local
+npm run db:foto     # unggah foto public/venues ke Storage dan perbarui venue_photos
 npm run test:rls    # tes RLS terhadap proyek Supabase sungguhan
 npm run db:types    # buat ulang src/lib/supabase/database.types.ts
 node scripts/generate-og.mjs   # buat ulang public/og.png

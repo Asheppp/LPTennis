@@ -89,7 +89,8 @@ export interface VenueRecord {
   komisiPersen: number;
   biayaLanggananBulanan: number;
   ownerId: string | null;
-  dataContoh: true;
+  /** Harga/jadwal belum dikonfirmasi pengelola: tampilkan label "Data contoh". */
+  dataContoh: boolean;
   facilities: string[];
   photos: PhotoRecord[];
   courts: CourtRecord[];

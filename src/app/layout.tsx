@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Inter, Kanit, Plus_Jakarta_Sans } from 'next/font/google';
+import { KatalogProvider } from '@/components/data/katalog-provider';
 import { Toaster } from '@/components/ui/toast';
+import { muatKatalogVenue } from '@/lib/store/katalog-server';
 import './globals.css';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -57,11 +59,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+/**
+ * Halaman dirender statis lalu diperbarui paling lambat setiap 60 detik (ISR), jadi perubahan data
+ * venue/harga di Supabase muncul di website tanpa build ulang.
+ */
+export const revalidate = 60;
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const katalog = await muatKatalogVenue();
   return (
     <html
       lang="id"
@@ -75,8 +84,10 @@ export default function RootLayout({
         >
           Langsung ke konten utama
         </a>
-        {children}
-        <Toaster />
+        <KatalogProvider katalog={katalog}>
+          {children}
+          <Toaster />
+        </KatalogProvider>
       </body>
     </html>
   );

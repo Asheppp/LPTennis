@@ -194,6 +194,12 @@ export function getMitraDashboard(
       if (occ.kind === 'past') return { hour, status: 'past' };
       occupied += 1;
       if (occ.kind === 'demo') return { hour, status: 'demo' };
+      if (occ.kind === 'database') {
+        return {
+          hour,
+          status: occ.status === 'diblokir' ? 'blocked' : occ.status === 'terisi' ? 'paid' : 'wait',
+        };
+      }
       if (occ.kind === 'block') {
         return { hour, status: 'blocked', blockId: occ.block.id, blockReason: occ.block.alasan };
       }

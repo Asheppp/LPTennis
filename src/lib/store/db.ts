@@ -1,12 +1,13 @@
 /**
- * Menggabungkan data statis (`src/data/`) dengan perubahan pengguna di `DemoState`.
- * Fungsi di sini murni: menerima state + waktu, mengembalikan data. Mudah diuji.
+ * Menggabungkan katalog venue (Supabase atau data prototipe, lihat `katalog.ts`) dengan
+ * perubahan pengguna di `DemoState`. Fungsi di sini murni: menerima state + waktu,
+ * mengembalikan data. Mudah diuji.
  */
 import { buildSeedBookings } from '@/data/bookings-seed';
 import { DEMO_USERS } from '@/data/users';
-import { BASE_VENUES } from '@/data/venues';
 import { getWibCurrentHour, getWibTodayString } from '@/lib/timezone';
 import { hashString } from './hash';
+import { getKatalog, isKatalogSupabase, type KatalogVenue, type SlotTerisiRecord } from './katalog';
 import type {
   BookingRecord,
   BookingStatus,
@@ -19,12 +20,13 @@ import type {
 /** Persentase slot yang dianggap terisi oleh pemesan di luar sistem (deterministik). */
 export const DEMO_FILL_PERCENT = 30;
 
-const venuesCache = new WeakMap<DemoState, VenueRecord[]>();
+const venuesCache = new WeakMap<DemoState, { katalog: KatalogVenue; venues: VenueRecord[] }>();
 
 export function getAllVenues(state: DemoState): VenueRecord[] {
+  const katalog = getKatalog();
   const cached = venuesCache.get(state);
-  if (cached) return cached;
-  const merged = BASE_VENUES.map((venue) => {
+  if (cached && cached.katalog === katalog) return cached.venues;
+  const merged = katalog.venues.map((venue) => {
     const override = state.venueOverrides[venue.id];
     return override ? { ...venue, ...override, id: venue.id, slug: venue.slug } : venue;
   });
@@ -33,7 +35,7 @@ export function getAllVenues(state: DemoState): VenueRecord[] {
     return override ? { ...venue, ...override, id: venue.id, slug: venue.slug } : venue;
   });
   const result = [...merged, ...extras];
-  venuesCache.set(state, result);
+  venuesCache.set(state, { katalog, venues: result });
   return result;
 }
 
@@ -67,6 +69,8 @@ export function getAllUsers(state: DemoState): UserRecord[] {
 let seedCache: { key: string; venues: VenueRecord[]; bookings: BookingRecord[] } | null = null;
 
 function getSeedBookings(state: DemoState, todayStr: string): BookingRecord[] {
+  // Data Supabase sungguhan: tidak ada booking contoh buatan.
+  if (isKatalogSupabase()) return [];
   const venues = getAllVenues(state);
   if (seedCache && seedCache.key === todayStr && seedCache.venues === venues) {
     return seedCache.bookings;
@@ -122,12 +126,13 @@ export type SlotOccupant =
   | { kind: 'booking'; booking: BookingRecord }
   | { kind: 'block'; block: SlotBlockRecord }
   | { kind: 'demo' }
+  | { kind: 'database'; status: SlotTerisiRecord['status'] }
   | { kind: 'past' };
 
 /**
  * Peta penghuni slot untuk satu venue di satu tanggal: courtId → jam → penghuni.
- * Urutan prioritas: booking (termasuk walk-in) → blokir mitra → jam yang sudah lewat →
- * slot terisi contoh (hash deterministik).
+ * Urutan prioritas: booking (termasuk walk-in) → blokir mitra → jam terisi menurut database
+ * (Supabase) → jam yang sudah lewat → slot terisi contoh (hash deterministik, hanya prototipe).
  */
 export function getSlotOccupancy(
   state: DemoState,
@@ -158,6 +163,16 @@ export function getSlotOccupancy(
     }
   }
 
+  const katalog = getKatalog();
+  for (const slot of katalog.slotTerisi) {
+    if (slot.tanggal !== tanggal) continue;
+    const courtMap = result.get(slot.courtId);
+    if (courtMap && !courtMap.has(slot.jam)) {
+      courtMap.set(slot.jam, { kind: 'database', status: slot.status });
+    }
+  }
+  const isiContoh = katalog.sumber === 'prototipe';
+
   if (venue.jamBuka !== null && venue.jamTutup !== null) {
     for (const court of venue.courts) {
       const courtMap = result.get(court.id)!;
@@ -165,7 +180,7 @@ export function getSlotOccupancy(
         if (courtMap.has(jam)) continue;
         if (tanggal < todayStr || (tanggal === todayStr && jam <= currentHour)) {
           courtMap.set(jam, { kind: 'past' });
-        } else if (isDemoFilledSlot(venue.slug, court.id, tanggal, jam)) {
+        } else if (isiContoh && isDemoFilledSlot(venue.slug, court.id, tanggal, jam)) {
           courtMap.set(jam, { kind: 'demo' });
         }
       }

@@ -424,3 +424,37 @@ menerapkannya dua kali.
   (IPv4 saja) dan 20/20 permintaan normal (median 37 ms). Penyebabnya koneksi yang putus sesaat,
   bukan RLS. `scripts/fetch-ulang.mjs` kini dipakai tes RLS dan skrip seed: kegagalan jaringan
   diulang hingga 3 kali dengan jeda; respons HTTP (termasuk penolakan server) tidak pernah diulang.
+
+## 2026-12-10 — Tahap 2 Supabase: data venue dari database
+
+- **Katalog venue** (`src/lib/store/katalog.ts`): satu objek berisi venue (lengkap dengan
+  lapangan, harga, add-on, foto, fasilitas) dan jam terisi 7 hari ke depan dari
+  `slot_availability`. Fungsi store yang sudah ada (`getAllVenues`, `getSlotOccupancy`,
+  `getVenueDetailBySlug`, `venueHref`, dst.) membaca katalog aktif, jadi komponen dan bentuk
+  fungsinya tidak berubah (sesuai PROMPT "pertahankan lapisan store").
+- **Server:** `muatKatalogVenue()` (`katalog-server.ts`, `server-only`, React `cache` per request)
+  memakai klien publik tanpa cookie (`src/lib/supabase/publik.ts`) supaya halaman tetap statis.
+  Root layout memuat katalog dan meneruskannya ke browser lewat `KatalogProvider`; halaman venue
+  memanggilnya lagi (dibagi lewat cache) untuk render server dan metadata.
+- **Revalidasi:** `export const revalidate = 60` di root layout dan halaman venue (model caching
+  tanpa Cache Components, karena `cacheComponents` tidak aktif). Diuji: harga diubah langsung di
+  database → muncul di halaman venue dan beranda setelah revalidasi. Ketersediaan slot juga
+  bisa terlambat hingga 60 detik; Realtime menyusul di Tahap 3.
+- **Mode prototipe tetap ada** selama perpindahan: tanpa `.env.local`, katalog = data
+  `src/data/` (termasuk booking contoh dan "30% slot terisi contoh"), sehingga `npm run dev`
+  tanpa env, tes unit, dan e2e tetap jalan. Dengan Supabase, booking contoh dan slot contoh
+  dimatikan: yang terisi hanya yang tercatat di database (atau booking browser sampai Tahap 3).
+- **Halaman venue:** `dynamicParams = true` (venue yang baru diterbitkan dirender saat pertama
+  dibuka); slug tak dikenal tetap 404. ID venue/lapangan kini UUID dari database.
+- **Foto:** bucket Storage `venue-photos` (publik, maks 5 MB, hanya gambar) lewat migrasi
+  `foto_storage_dan_skema_biaya`; 12 foto diunggah oleh `npm run db:foto`, kredit tetap di
+  `venue_photos`. URL publik dibentuk `venuePhotoUrl()`; path berawalan "/" dianggap file lokal.
+- **Perbaikan skema:** constraint `venues.skema_biaya` diselaraskan dengan aplikasi
+  (`'gratis_awal'`, sebelumnya tertulis `'gratis'`). `VenueRecord.dataContoh` kini `boolean`.
+- **Kontak venue** di halaman publik hanya dari `venue_contacts` yang terverifikasi; saat ini belum
+  ada yang diverifikasi, jadi kontak contoh `08xx-xxxx-xxxx` tidak lagi tampil.
+- **Pemilik venue (`ownerId`)** tidak ada di katalog publik (RLS `venue_members`); Dashboard Mitra
+  memakai sesi login Supabase di Tahap 4.
+- **Data uji yang tertinggal:** saat verifikasi, satu blokir uji dibuat di database
+  (OnoSant lapangan 1, 11 Des 2026 pukul 19.00, alasan "Uji Tahap 2 (akan dihapus)").
+  Penghapusannya ditolak saat konfirmasi, jadi masih ada sampai dihapus pemilik project.

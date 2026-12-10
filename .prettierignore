@@ -11,3 +11,4 @@ docs/DESIGN.md
 supabase/seed.sql
 src/lib/supabase/database.types.ts
 supabase/.temp
+src/data/venue-photos.json

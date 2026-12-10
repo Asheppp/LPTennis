@@ -1,8 +1,6 @@
 /**
  * Query venue untuk beranda dan halaman detail (F-01 s/d F-06), dihitung dari store.
  */
-import { FACILITIES } from '@/data/facilities';
-import { BASE_VENUES } from '@/data/venues';
 import { haversineDistanceKm, SEMARANG_CENTER } from '@/lib/geo';
 import { resolveSlotPrice } from '@/lib/pricing';
 import {
@@ -22,14 +20,31 @@ import {
   type VenueSlotMatrixDay,
 } from '@/lib/venues';
 import { getPublicVenues, getSlotOccupancy, isVenueBookable, findVenue } from './db';
+import { getKatalog, type KatalogVenue } from './katalog';
 import type { CourtRecord, DemoState, VenueRecord } from './types';
 
-const FACILITY_NAMES = new Map(FACILITIES.map((f) => [f.slug, f.nama]));
-const STATIC_VENUE_SLUGS = new Set(BASE_VENUES.map((v) => v.slug));
+/** Nama fasilitas dan slug venue yang punya halaman `/venue/{slug}`, per katalog. */
+const indeksKatalog = new WeakMap<
+  KatalogVenue,
+  { facilityNames: Map<string, string>; venueSlugs: Set<string> }
+>();
+
+function indeks() {
+  const katalog = getKatalog();
+  let hasil = indeksKatalog.get(katalog);
+  if (!hasil) {
+    hasil = {
+      facilityNames: new Map(katalog.facilities.map((f) => [f.slug, f.nama])),
+      venueSlugs: new Set(katalog.venues.map((v) => v.slug)),
+    };
+    indeksKatalog.set(katalog, hasil);
+  }
+  return hasil;
+}
 
 /**
- * Tautan halaman venue. Venue bawaan punya halaman statis `/venue/{slug}`; venue baru hasil
- * pengajuan (dibuat di browser) memakai `/venue/baru?slug=...`.
+ * Tautan halaman venue. Venue di katalog (Supabase atau bawaan prototipe) punya halaman
+ * `/venue/{slug}`; venue yang hanya ada di browser (prototipe) memakai `/venue/baru?slug=...`.
  */
 export function venueHref(
   slug: string,
@@ -38,7 +53,7 @@ export function venueHref(
 ): string {
   const params = new URLSearchParams();
   let path = `/venue/${slug}`;
-  if (!STATIC_VENUE_SLUGS.has(slug)) {
+  if (!indeks().venueSlugs.has(slug)) {
     path = '/venue/baru';
     params.set('slug', slug);
   }
@@ -56,7 +71,7 @@ export function surfacePlaceholderUrl(tone: SurfaceTone): string {
 
 function facilityList(venue: VenueRecord) {
   return venue.facilities
-    .map((slug) => ({ slug, nama: FACILITY_NAMES.get(slug) ?? slug }))
+    .map((slug) => ({ slug, nama: indeks().facilityNames.get(slug) ?? slug }))
     .sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
 }
 
@@ -80,7 +95,7 @@ export function getFilterMetadata(state: DemoState) {
   const kecamatans = Array.from(new Set(getPublicVenues(state).map((v) => v.kecamatan))).sort(
     (a, b) => a.localeCompare(b, 'id'),
   );
-  return { kecamatans, facilities: FACILITIES };
+  return { kecamatans, facilities: getKatalog().facilities };
 }
 
 export function getSemarangVenueCounts(state: DemoState) {

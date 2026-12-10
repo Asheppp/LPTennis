@@ -52,11 +52,11 @@ export function buildSeedRows() {
     v.facilities.map((f) => ({ slug: v.slug, facility_slug: f })),
   );
 
-  // Foto masih di public/venues/; dipindah ke Supabase Storage di Tahap 2.
   const photos = BASE_VENUES.flatMap((v) =>
     v.photos.map((p, i) => ({
       slug: v.slug,
-      storage_path: p.url,
+      // Path di bucket `venue-photos` (diunggah oleh `npm run db:foto`).
+      storage_path: p.url.replace(/^\/venues\//, ''),
       alt: p.alt,
       kategori: p.kategori,
       urutan: i + 1,

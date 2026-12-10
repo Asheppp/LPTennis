@@ -4,9 +4,10 @@ Website pencarian, perbandingan jadwal kosong, dan booking lapangan tenis se-Kot
 
 Branch `supabase` sedang mengubah prototipe data dummy (branch `prototype-dummy`, diarsipkan)
 menjadi **website dinamis dengan Supabase** (PRD v0.4 §1.1), bertahap sesuai
-[docs/PROMPT-SUPABASE.md](docs/PROMPT-SUPABASE.md). **Status: Tahap 1 (skema database, RLS, seed) selesai.**
-Database sudah berisi 19 venue dan akun admin + 2 mitra, tetapi halaman website masih membaca data
-prototipe dummy sampai Tahap 2 (data venue) dan Tahap 4 (login).
+[docs/PROMPT-SUPABASE.md](docs/PROMPT-SUPABASE.md). **Status: Tahap 2 (data venue dari Supabase) selesai.**
+Beranda, daftar venue, hero, dan halaman venue membaca venue, harga, fasilitas, foto (Storage),
+dan jam terisi dari Supabase; diperbarui paling lambat 60 detik. Booking masih tersimpan di
+browser sampai Tahap 3, login mitra/admin di Tahap 4.
 
 - Spesifikasi produk (v0.4): [docs/PRD.md](docs/PRD.md)
 - Website admin: [docs/PRD-ADMIN.md](docs/PRD-ADMIN.md) · [docs/DESIGN-ADMIN.md](docs/DESIGN-ADMIN.md)
@@ -75,8 +76,9 @@ Mengisi database dari nol (proyek baru):
 
 1. Terapkan migrasi: `npm run db:migrate` (atau lewat MCP Supabase).
 2. Isi data venue: `npm run db:seed:data` (atau `npm run db:seed` bila CLI sudah di-link).
-3. Isi `SEED_*` di `.env.local` (email dan kata sandi ≥ 12 karakter), lalu `npm run db:seed:akun`.
-4. Cek kebijakan akses: `npm run test:rls`.
+3. Unggah foto ke Storage: `npm run db:foto`.
+4. Isi `SEED_*` di `.env.local` (email dan kata sandi ≥ 12 karakter), lalu `npm run db:seed:akun`.
+5. Cek kebijakan akses: `npm run test:rls`.
 
 | Skrip                      | Fungsi                                                                                |
 | -------------------------- | ------------------------------------------------------------------------------------- |
@@ -161,9 +163,14 @@ Catatan halaman (sampai data pindah ke Supabase):
 
 ## Foto venue
 
-Simpan foto di `public/venues/{slug}/1.jpg`, `2.jpg`, dst. Skrip `scripts/scan-venue-photos.mjs`
-berjalan otomatis sebelum `dev` dan `build` dan mencatat foto yang ada. Venue tanpa foto memakai
-ilustrasi lapangan. Tidak ada hotlink ke situs lain.
+Dengan Supabase, foto venue disajikan dari bucket Storage `venue-photos` (`{slug}/{n}.jpg`,
+baca publik). Baris `venue_photos` menyimpan path, teks alt, kategori, dan kredit sumber.
+`npm run db:foto` mengunggah file dari `public/venues/{slug}/` ke bucket dan memperbarui path-nya
+(aman dijalankan ulang). Unggahan langsung oleh mitra menyusul di Tahap 4.
+
+Tanpa `.env.local` (mode prototipe), foto dibaca dari `public/venues/{slug}/1.jpg`, `2.jpg`, dst.
+Skrip `scripts/scan-venue-photos.mjs` berjalan otomatis sebelum `dev` dan `build` dan mencatat foto
+yang ada. Venue tanpa foto memakai ilustrasi lapangan. Tidak ada hotlink ke situs lain.
 
 Saat ini 10 venue punya foto yang diunduh dari halaman publik (AYO Indonesia, Trip.com, Saraga,
 BPPLOP Jateng). Sumber, teks alt, dan kategorinya dicatat di `foto` pada

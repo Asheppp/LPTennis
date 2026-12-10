@@ -83,6 +83,16 @@ export function updateDemoState<K extends keyof DemoState>(
   emit();
 }
 
+/**
+ * Memberi tahu komponen bahwa data turunan berubah walau isi state sama (mis. katalog venue
+ * dari server diperbarui), dengan membuat objek state baru.
+ */
+export function segarkanDemoState(): void {
+  if (typeof window === 'undefined') return;
+  current = { ...getDemoState() };
+  emit();
+}
+
 export function subscribeDemoState(listener: () => void): () => void {
   listeners.add(listener);
   if (listeners.size === 1 && typeof window !== 'undefined') {

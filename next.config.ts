@@ -8,8 +8,8 @@ const nextConfig: NextConfig = {
   // Dipertahankan dari versi statis supaya semua URL (mis. /venue/slug/) tetap sama.
   trailingSlash: true,
   images: {
-    // Foto masih di public/venues/. Optimasi gambar dinyalakan setelah foto pindah ke
-    // Supabase Storage (Tahap 2).
+    // Foto venue dari Supabase Storage ditampilkan dengan <img> biasa (URL publik bucket,
+    // sudah diperkecil saat diunggah), jadi optimasi gambar Next tidak dipakai.
     unoptimized: true,
   },
 };
