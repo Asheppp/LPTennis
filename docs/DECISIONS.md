@@ -529,3 +529,48 @@ menerapkannya dua kali.
   alur booking → link `wa.me` → konfirmasi & lunas admin → e-tiket QR, pembatalan di Cek pesanan,
   dan bar bawah HP). `playwright.config.ts` mengabaikan `booking-wa.spec.ts` agar `npm run test:e2e`
   tetap menguji alur dummy tanpa Supabase sampai Tahap 4.
+
+## 2026-12-10 - Tahap 4: login Supabase dan Dashboard Mitra
+
+- **Autentikasi**: Supabase Auth email + kata sandi (bukan username demo). `/masuk` memanggil
+  server action `masukAction` yang menyimpan sesi di cookie lewat `@supabase/ssr`;
+  `/lupa-sandi` mengirim tautan atur ulang dan `/atur-sandi` menukar kode lalu menyimpan kata
+  sandi baru. `/daftar` kini hanya menjelaskan bahwa akun pemain opsional menyusul di Tahap 7.
+- **Halaman statis tetap statis**: header dan halaman klien memakai hook `useSesi` yang mengambil
+  status dari route handler `/api/sesi` (tanpa cookie di root layout), sehingga halaman venue
+  yang di-prerender tidak berubah menjadi dinamis. Status awal `undefined` mencegah salah render
+  saat hidrasi.
+- **Penjagaan peran di server**: `src/app/mitra/layout.tsx` dan `src/app/admin/layout.tsx`
+  memanggil `ambilProfilSesi` (cookie + tabel `profiles`) dan menolak peran yang salah.
+  `src/proxy.ts` tetap menyegarkan sesi dan mengarahkan pengguna yang belum masuk ke
+  `/masuk?callbackUrl=...&perlu=...`. Admin boleh membuka `/mitra` untuk membantu operasional.
+- **Dashboard Mitra baru** menggantikan shell demo: tab Jadwal & check-in, Antrian konfirmasi,
+  Semua booking, Lapangan & harga, Pembayaran, dan Profil venue & foto. Data dibaca dari RPC
+  `mitra_*` (migrasi `20261210140000_dashboard_mitra.sql`) yang memakai
+  `private.boleh_kelola_venue` / `private.is_staf_admin` dan hanya diberikan ke `authenticated`.
+  Data pemesan tidak pernah dibaca langsung oleh mitra; nomor WhatsApp disamarkan di layar dan
+  lengkap hanya di tautan `wa.me`.
+- **Kebijakan Storage** baru membatasi unggah/ubah/hapus `venue-photos` ke folder
+  `{slug}/` milik venue yang dikelola (`private.venue_dari_slug` + `private.boleh_kelola_venue`).
+  Sebelumnya tidak ada kebijakan sehingga unggahan dari browser akan ditolak.
+- **Aksi tulis** memakai server action dengan sesi pengguna: walk-in, blokir/buka blokir, check-in,
+  konfirmasi, tandai lunas, tolak, perpanjang, simpan lapangan/harga, simpan profil/fasilitas, dan
+  unggah/hapus/urutkan foto. RPC lama (`confirm_booking`, `mark_paid`, `reject_booking`,
+  `extend_hold`) dipakai ulang. `revalidatePath('/mitra')` menyegarkan data setelah aksi.
+- **Admin sementara**: `/admin` menampilkan ringkasan nyata (venue terverifikasi, booking hari
+  ini, antrian) dan peringatan bila `settings.instruksi_bayar` masih memuat placeholder
+  `[NAMA BANK]`. Pengelolaan penuh tetap di Tahap 6. Shell demo mitra/admin dan `RoleGuard`
+  dihapus; modul `src/lib/store/*` yang tersisa hanya cadangan tampilan publik tanpa
+  `.env.local` dan masih diuji unit test.
+- **Migrasi**: diterapkan lewat `npx supabase db push --remote --yes` (mode agen tidak bisa
+  menampilkan dialog konfirmasi). Tipe database dibuat ulang dengan `npm run db:types`.
+- **Tes**: `playwright.config.ts` sekarang memuat `.env.local` dan memakai akun `SEED_*`
+  (bukan lagi mengosongkan env untuk alur dummy). `e2e/akun.spec.ts` menguji login mitra,
+  penjagaan `/admin`, semua tab dashboard memuat data, dan logout; `e2e/audit.spec.ts` ikut
+  mengaudit dashboard baru. `demo-flow.spec.ts` dihapus. Semua tes unit (92) dan E2E (14 + 3
+  booking) lolos, `typecheck`/`lint`/`build` bersih.
+- **Peringatan advisor yang disengaja**: fungsi `SECURITY DEFINER` yang dapat dipanggil
+  `authenticated` (termasuk 7 `mitra_*`) memang memeriksa peran di dalam; `private.batas_permintaan`
+  masih RLS-off di skema yang tidak diekspos; proteksi kata sandi bocor Supabase Auth masih mati.
+- **Belum selesai untuk produksi**: isi `settings.instruksi_bayar` dengan rekening resmi sebelum
+  menerima booking sungguhan; atur Site URL / Redirect URLs Supabase Auth untuk `/atur-sandi/`.

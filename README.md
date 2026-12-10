@@ -5,10 +5,11 @@ Website pencarian, perbandingan jadwal kosong, dan booking lapangan tenis se-Kot
 Branch `supabase` sedang mengubah prototipe data dummy (branch `prototype-dummy`, diarsipkan)
 menjadi **website dinamis dengan Supabase** (PRD v0.4 §1.1), bertahap sesuai
 [docs/PROMPT-SUPABASE.md](docs/PROMPT-SUPABASE.md) dan
-[docs/PROMPT-BOOKING-WA.md](docs/PROMPT-BOOKING-WA.md). **Status: Tahap 3 bagian 1–3 (booking lewat WhatsApp: migrasi, RPC, dan halaman pemain) selesai.**
+[docs/PROMPT-BOOKING-WA.md](docs/PROMPT-BOOKING-WA.md). **Status: Tahap 4 (login mitra/admin lewat Supabase Auth + Dashboard Mitra berbasis Supabase) selesai.**
 Beranda, daftar venue, hero, dan halaman venue membaca data dan ketersediaan real-time dari Supabase,
 serta pengajuan booking disimpan lewat server ke Supabase dengan konfirmasi WhatsApp, Cek pesanan,
-dan e-tiket QR. Login mitra/admin dan antrian konfirmasi dashboard menyusul di Tahap 4 dan Tahap 6.
+dan e-tiket QR. Mitra mengelola venue lewat `/mitra` dengan akun Supabase; dashboard admin lengkap
+(verifikasi venue, antrian semua venue, pengaturan) menyusul di Tahap 6.
 
 - Spesifikasi produk (v0.4): [docs/PRD.md](docs/PRD.md)
 - Website admin: [docs/PRD-ADMIN.md](docs/PRD-ADMIN.md) · [docs/DESIGN-ADMIN.md](docs/DESIGN-ADMIN.md)
@@ -18,23 +19,20 @@ dan e-tiket QR. Login mitra/admin dan antrian konfirmasi dashboard menyusul di T
 - Catatan keputusan teknis: [docs/DECISIONS.md](docs/DECISIONS.md)
 - Aturan project untuk asisten kode: [CLAUDE.md](CLAUDE.md) (merujuk [AGENTS.md](AGENTS.md))
 
-## Data saat ini (prototipe, sementara)
+## Data saat ini
 
-Sampai Tahap 2–4 selesai, halaman masih memakai data dummy dari prototipe:
+Dengan `.env.local` terisi, venue, lapangan, harga, ketersediaan, booking, dan pembayaran dibaca
+langsung dari Supabase. `src/data/` tetap menjadi sumber data awal (seed) dan cadangan tampilan
+publik bila `.env.local` kosong.
 
-- **Data statis** ada di `src/data/`: 19 venue tenis Semarang (nama, kecamatan, alamat, koordinat,
-  jam buka dari riset Google Maps), dilengkapi harga, lapangan, fasilitas, akun demo, dan sekitar
-  40 booking contoh untuk 7 hari ke depan. Semua venue bertanda `dataContoh: true`; nomor telepon
-  asli tidak pernah ditampilkan (`08xx-xxxx-xxxx`).
-- **Perubahan pengguna** (login, booking, walk-in, blokir slot, edit venue, pengajuan venue)
-  disimpan di `localStorage` dengan awalan `lptennis:`. Kalau localStorage tidak tersedia, data
-  disimpan di memori selama halaman terbuka.
-- **Semua akses data lewat `src/lib/store/`.** Komponen tidak membaca `src/data/` atau
-  localStorage langsung, jadi backend sungguhan bisa dipasang nanti cukup dengan mengganti isi
-  folder itu.
-- **Pembayaran dan notifikasi disimulasikan.** Tidak ada uang yang ditagih; "E-tiket dikirim ke
-  WhatsApp" hanya berupa notifikasi di layar.
-- Data demo tersimpan **per browser**: booking di satu perangkat tidak terlihat di perangkat lain.
+- **Akun mitra dan admin** memakai Supabase Auth (email + kata sandi). Dashboard mitra dan admin
+  dijaga di server: pengguna yang belum masuk diarahkan ke `/masuk`, dan peran yang tidak sesuai
+  mendapat halaman penjelasan.
+- **Data pemesan** hanya dibaca lewat RPC `security definer` yang memeriksa keanggotaan venue
+  (`mitra_jadwal`, `mitra_antrian`, `mitra_booking_list`, `mitra_pembayaran`, `mitra_check_in`,
+  `mitra_walk_in`). Nomor WhatsApp disamarkan di layar dan hanya dipakai lengkap di tautan WA.
+- **Sisa mode prototipe**: tanpa `.env.local`, halaman publik memakai data contoh dan dashboard
+  menampilkan pesan bahwa Supabase belum dikonfigurasi.
 
 ## Menjalankan
 
@@ -45,8 +43,8 @@ npm install
 npm run dev
 ```
 
-Buka http://localhost:3000. Tanpa `.env.local` aplikasi tetap jalan dalam mode prototipe
-(dashboard /mitra dan /admin memakai login dummy).
+Buka http://localhost:3000. Tanpa `.env.local` halaman publik tetap jalan dengan data contoh,
+tetapi login mitra/admin dan booking online tidak aktif.
 
 ## Supabase
 
@@ -100,20 +98,24 @@ Klien Supabase ada di `src/lib/supabase/`: `server.ts` (Server Component / route
 dari cookie), `client.ts` (browser), dan `admin.ts` (secret key, ditandai `server-only`). Sesi
 disegarkan oleh `src/proxy.ts` (pengganti `middleware.ts` di Next 16).
 
-## Akun demo
+## Akun mitra & admin
 
-Masuk di `/masuk` dengan **username** dan kata sandi. Kata sandi akun bawaan = nama peran + `123`.
+Masuk di `/masuk` dengan **email** dan kata sandi. Akun dibuat oleh `npm run db:seed:akun` dari
+variabel `SEED_*` di `.env.local`:
 
-| Peran         | Username      | Kata sandi  | Catatan                        |
-| ------------- | ------------- | ----------- | ------------------------------ |
-| Pemain        | `pemain`      | `pemain123` | Sudah punya 3 booking contoh   |
-| Mitra OnoSant | `mitra`       | `mitra123`  | Mengelola OnoSant Tennis Court |
-| Mitra Unity   | `mitra.unity` | `mitra123`  | Mengelola Unity Sports Center  |
-| Admin         | `admin`       | `admin123`  |                                |
+| Peran         | Email                     | Kata sandi            | Catatan                        |
+| ------------- | ------------------------- | --------------------- | ------------------------------ |
+| Mitra OnoSant | `SEED_MITRA_ONOSANT_EMAIL` | `SEED_MITRA_ONOSANT_PASSWORD` | Mengelola OnoSant Tennis Court |
+| Mitra Unity   | `SEED_MITRA_UNITY_EMAIL`   | `SEED_MITRA_UNITY_PASSWORD`   | Mengelola Unity Sports Center  |
+| Admin         | `SEED_ADMIN_EMAIL`         | `SEED_ADMIN_PASSWORD`         | Semua venue + ringkasan admin  |
 
-Akun pemain baru bisa dibuat di `/daftar` (dengan username sendiri). Akun mitra baru dibuat
-otomatis saat admin menyetujui pengajuan dari `/daftar-venue`: username dari bagian depan email
-pengaju (diberi akhiran angka bila sudah dipakai, tampil di notifikasi admin), kata sandi `mitra123`.
+Pemain tidak perlu akun: booking dan Cek pesanan memakai kode booking + nomor WhatsApp. Akun
+pemain opsional (F-12) menyusul di Tahap 7. Akun mitra baru akan dibuatkan admin saat alur
+verifikasi venue dibangun di Tahap 6.
+
+Lupa kata sandi: tautan di `/lupa-sandi` mengirim email atur ulang dari Supabase Auth. Atur
+**Site URL** dan **Redirect URLs** di dashboard Supabase (Authentication → URL Configuration) ke
+domain aplikasi + `/atur-sandi/` sebelum dipakai di produksi.
 
 ## Alur yang bisa dicoba
 
@@ -130,18 +132,14 @@ pengaju (diberi akhiran angka bila sudah dipakai, tampil di notifikasi admin), k
    kirim ulang WhatsApp, membuka e-tiket, atau membatalkan booking yang belum lunas.
 5. **E-tiket** di `/tiket/[kode]?t=[token]`: tersedia setelah booking berstatus `lunas` atau
    `selesai`, berisi kode `LPT-XXXXX` dan QR untuk check-in di venue.
-6. **Dashboard Mitra** (`/mitra`): papan jadwal, walk-in, blokir slot, check-in dengan kode atau
-   isi QR, lapangan & tarif, profil & foto, pembayaran & pencairan. *(Mode prototipe lokal sampai Tahap 4).*
-7. **Dashboard Admin** (`/admin`): toggle Terverifikasi / Bisa booking / Unggulan, urutan venue
-   unggulan hero, pengajuan venue (setujui → venue draf + akun mitra), transaksi & refund,
-   pencairan. *(Mode prototipe lokal sampai Tahap 4/6).*
-8. **Daftarkan venue** (`/daftar-venue`) → setujui di admin → masuk dengan username dari
-   notifikasi admin dan `mitra123` → terbitkan dan nyalakan booking di admin → venue tampil di `/venue/baru?slug=…`.
-
-## Reset data demo
-
-Tombol **"Reset data demo"** ada di Dashboard Admin (sidebar dan tab "Data demo"). Tombol ini menghapus semua kunci `lptennis:` di browser lalu memuat ulang halaman.
-Bisa juga lewat DevTools → Application → Local Storage.
+6. **Dashboard Mitra** (`/mitra`): papan jadwal + KPI, check-in kode/QR, walk-in, blokir slot,
+   antrian konfirmasi dengan tautan WhatsApp (template dari `settings`), semua booking, riwayat
+   pembayaran, lapangan & tarif, profil venue, fasilitas, dan unggah foto.
+7. **Dashboard Admin** (`/admin`): saat ini ringkasan platform (venue terverifikasi, booking hari
+   ini, antrian) dan peringatan bila instruksi bayar masih placeholder. Pengelolaan penuh
+   (verifikasi venue, antrian semua venue, pengaturan) menyusul di Tahap 6.
+8. **Daftarkan venue** (`/daftar-venue`) masih memakai alur prototipe dan akan disambungkan ke
+   admin pada Tahap 6.
 
 ## Build & menjalankan produksi
 
@@ -158,7 +156,7 @@ pratinjau Open Graph/Twitter (`public/og.png`) memakai URL lengkap domain hostin
 URL gambar memakai `http://localhost:3000`. Gambar dibuat ulang dengan
 `node scripts/generate-og.mjs`.
 
-Catatan halaman (sampai data pindah ke Supabase):
+Catatan halaman:
 
 - Halaman venue memakai rute dinamis `/venue/[slug]` (`dynamicParams = true`) dan venue baru
   mode prototipe memakai `/venue/baru?slug=…`.
@@ -170,7 +168,8 @@ Catatan halaman (sampai data pindah ke Supabase):
 Dengan Supabase, foto venue disajikan dari bucket Storage `venue-photos` (`{slug}/{n}.jpg`,
 baca publik). Baris `venue_photos` menyimpan path, teks alt, kategori, dan kredit sumber.
 `npm run db:foto` mengunggah file dari `public/venues/{slug}/` ke bucket dan memperbarui path-nya
-(aman dijalankan ulang). Unggahan langsung oleh mitra menyusul di Tahap 4.
+(aman dijalankan ulang). Mitra juga bisa mengunggah foto langsung dari tab **Profil venue & foto**
+di `/mitra`; kebijakan Storage membatasi tulis/hapus ke folder `{slug}/` venue yang dikelolanya.
 
 Tanpa `.env.local` (mode prototipe), foto dibaca dari `public/venues/{slug}/1.jpg`, `2.jpg`, dst.
 Skrip `scripts/scan-venue-photos.mjs` berjalan otomatis sebelum `dev` dan `build` dan mencatat foto
@@ -188,13 +187,13 @@ npm run typecheck
 npm run lint
 npm test          # Vitest: harga, normalisasi WA, template, durasi, proxy, store
 npm run test:rls  # Vitest: RLS dan RPC booking WhatsApp terhadap Supabase
-npm run test:e2e  # Playwright: hero, styleguide, audit axe, alur demo (butuh Chrome)
+npm run test:e2e  # Playwright: hero, styleguide, audit axe, login & dashboard (butuh Chrome)
 npm run test:e2e:booking # Playwright (HP): alur booking WhatsApp lengkap dengan Supabase
 ```
 
-`test:e2e` menjalankan dev server dengan env Supabase dikosongkan (`playwright.config.ts`) untuk
-menguji halaman publik dan alur dummy, sedangkan `test:e2e:booking` memakai `.env.local` lewat
-`playwright.supabase.config.ts`.
+`test:e2e` memakai `.env.local` dan akun `SEED_*` (login Supabase, penjagaan peran, semua tab
+dashboard mitra, audit axe), sedangkan `test:e2e:booking` menjalankan seluruh alur booking
+WhatsApp di viewport HP lewat `playwright.supabase.config.ts`.
 
 ## Stack
 

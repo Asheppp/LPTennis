@@ -8,48 +8,59 @@ import { SiteHeader } from '@/components/layout/site-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import type { UserRole } from '@/lib/store';
-import {
-  getCurrentUser,
-  homePathForRole,
-  loginWithPassword,
-  safeCallbackPath,
-  type PublicUser,
-} from '@/lib/store/auth';
-import { useDemoState } from '@/lib/store/hooks';
-import { errorMessage } from '@/lib/store/errors';
+import { muatSesi, useSesi } from '@/lib/auth/sesi-klien';
+import { safeCallbackPath } from '@/lib/store/auth';
+import { masukAction } from './actions';
 
-const ROLE_LABEL: Record<UserRole, string> = {
+type Peran = 'pemain' | 'mitra' | 'admin';
+
+const ROLE_LABEL: Record<Peran, string> = {
   pemain: 'Pemain',
   mitra: 'Mitra',
   admin: 'Admin',
 };
+
+function beranda(peran: string): string {
+  if (peran === 'admin') return '/admin';
+  if (peran === 'mitra') return '/mitra';
+  return '/';
+}
 
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = safeCallbackPath(searchParams.get('callbackUrl'));
   const rawNeeded = searchParams.get('perlu');
-  const neededRole: UserRole | null =
+  const neededRole: Peran | null =
     rawNeeded === 'pemain' || rawNeeded === 'mitra' || rawNeeded === 'admin' ? rawNeeded : null;
-  const currentUser = getCurrentUser(useDemoState());
+  const { user } = useSesi();
 
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [mengirim, setMengirim] = useState(false);
 
-  function goAfterLogin(user: PublicUser) {
-    const canUseCallback = callbackUrl && (!neededRole || neededRole === user.peran);
-    router.push(canUseCallback ? callbackUrl : homePathForRole(user.peran));
-  }
-
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    setMengirim(true);
     try {
-      goAfterLogin(loginWithPassword(username, password));
-    } catch (err) {
-      setError(errorMessage(err, 'Gagal masuk. Coba lagi.'));
+      const hasil = await masukAction(email, password);
+      if (!hasil.ok) {
+        setError(hasil.pesan);
+        return;
+      }
+      await muatSesi(true);
+      const bolehCallback =
+        callbackUrl &&
+        (!neededRole ||
+          (neededRole === 'admin' ? hasil.peran === 'admin' : hasil.peran === neededRole));
+      router.push(bolehCallback ? callbackUrl : beranda(hasil.peran));
+      router.refresh();
+    } catch {
+      setError('Gagal masuk. Periksa koneksi lalu coba lagi.');
+    } finally {
+      setMengirim(false);
     }
   }
 
@@ -60,8 +71,8 @@ function LoginFormContent() {
           role="status"
           className="rounded-control text-navy-900 border border-sky-300 bg-sky-100 px-4 py-3 text-[14px] font-medium"
         >
-          {currentUser
-            ? `Kamu masuk sebagai ${currentUser.nama} (${ROLE_LABEL[currentUser.peran].toLowerCase()}). `
+          {user
+            ? `Kamu masuk sebagai ${user.nama} (${ROLE_LABEL[user.peran === 'pemantau' ? 'pemain' : (user.peran as Peran)].toLowerCase()}). `
             : ''}
           Halaman tadi butuh akun <strong>{ROLE_LABEL[neededRole].toLowerCase()}</strong>. Silakan
           masuk dengan akun yang sesuai.
@@ -71,20 +82,26 @@ function LoginFormContent() {
       <Card className="p-6 sm:p-8">
         <h1 className="font-display text-ink text-[28px] font-extrabold">Masuk ke LP Tennis</h1>
         <p className="text-muted mt-1.5 text-[14px]">
-          Masuk sebagai pemain, mitra pengelola venue, atau admin.
+          Masuk sebagai mitra pengelola venue atau admin. Pemain tidak perlu akun: cukup kode
+          booking dan nomor WhatsApp di{' '}
+          <Link href="/cek-pesanan" className="font-semibold text-blue-600 hover:underline">
+            Cek pesanan
+          </Link>
+          .
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <Input
-            name="username"
-            label="Username"
-            autoComplete="username"
+            name="email"
+            label="Email"
+            type="email"
+            autoComplete="email"
             autoCapitalize="none"
             spellCheck={false}
             required
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder="Masukkan username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="nama@contoh.com"
           />
           <Input
             name="password"
@@ -106,15 +123,14 @@ function LoginFormContent() {
             </p>
           ) : null}
 
-          <Button type="submit" variant="primary" fullWidth>
-            Masuk
+          <Button type="submit" variant="primary" fullWidth disabled={mengirim}>
+            {mengirim ? 'Memeriksa...' : 'Masuk'}
           </Button>
         </form>
 
         <p className="text-muted mt-5 text-center text-[14px]">
-          Belum punya akun?{' '}
-          <Link href="/daftar" className="font-semibold text-blue-600 hover:underline">
-            Daftar di sini
+          <Link href="/lupa-sandi" className="font-semibold text-blue-600 hover:underline">
+            Lupa kata sandi?
           </Link>
         </p>
       </Card>

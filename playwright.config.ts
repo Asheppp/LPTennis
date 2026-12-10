@@ -1,4 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
+import { loadEnvConfig } from '@next/env';
+
+// Login memakai Supabase Auth, jadi kredensial SEED_* dan URL proyek harus tersedia.
+loadEnvConfig(process.cwd(), true, { info: () => {}, error: console.error });
 
 export default defineConfig({
   testDir: './e2e',
@@ -24,13 +28,5 @@ export default defineConfig({
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    // Tes e2e saat ini menguji alur data dummy. Env Supabase dikosongkan supaya proxy tidak
-    // mengunci /mitra dan /admin walau .env.local sudah terisi (Next tidak menimpa variabel
-    // yang sudah ada di proses). Dihapus setelah login Supabase dipakai (Tahap 4).
-    env: {
-      ...(process.env as Record<string, string>),
-      NEXT_PUBLIC_SUPABASE_URL: '',
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '',
-    },
   },
 });

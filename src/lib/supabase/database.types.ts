@@ -1117,6 +1117,88 @@ export type Database = {
         Args: { p_kode: string; p_token: string }
         Returns: undefined
       }
+      mitra_antrian: {
+        Args: { p_venue: string }
+        Returns: {
+          court_nama: string
+          dibuat_pada: string
+          ditahan_sampai: string
+          durasi_jam: number
+          jam_mulai: number
+          kode: string
+          no_wa: string
+          pemesan_nama: string
+          status: string
+          tanggal: string
+          total: number
+          wa_dibuka_pada: string
+        }[]
+      }
+      mitra_booking_list: {
+        Args: { p_dari: string; p_sampai: string; p_venue: string }
+        Returns: {
+          check_in_pada: string
+          court_nama: string
+          dibuat_pada: string
+          durasi_jam: number
+          jam_mulai: number
+          kode: string
+          no_wa_samaran: string
+          pemesan_nama: string
+          status: string
+          sumber: string
+          tanggal: string
+          total: number
+        }[]
+      }
+      mitra_check_in: { Args: { p_kode: string }; Returns: Json }
+      mitra_jadwal: {
+        Args: { p_tanggal: string; p_venue: string }
+        Returns: {
+          blok_alasan: string
+          blok_id: string
+          booking_kode: string
+          court_id: string
+          court_nama: string
+          jam: number
+          pemesan_nama: string
+          status: string
+          urutan: number
+        }[]
+      }
+      mitra_pembayaran: {
+        Args: { p_dari: string; p_sampai: string; p_venue: string }
+        Returns: {
+          court_nama: string
+          dibayar_pada: string
+          jam_mulai: number
+          jumlah: number
+          kode: string
+          metode: string
+          pemesan_nama: string
+          referensi: string
+          tanggal: string
+        }[]
+      }
+      mitra_teks_wa: { Args: Record<PropertyKey, never>; Returns: Json }
+      mitra_walk_in: {
+        Args: {
+          p_catatan?: string
+          p_court: string
+          p_durasi: number
+          p_jam_mulai: number
+          p_metode?: string
+          p_nama: string
+          p_no_wa: string
+          p_referensi?: string
+          p_tanggal: string
+        }
+        Returns: {
+          akses_token: string
+          kode: string
+          total: number
+        }[]
+      }
       reject_booking: {
         Args: { p_alasan: string; p_kode: string }
         Returns: undefined

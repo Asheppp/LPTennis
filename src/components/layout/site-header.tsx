@@ -7,8 +7,8 @@ import { LpLogo } from '@/components/brand/lp-logo';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { CloseIcon, MenuIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/format';
-import { getCurrentUser, logout } from '@/lib/store/auth';
-import { useDemoState } from '@/lib/store/hooks';
+import { keluarAction } from '@/app/masuk/actions';
+import { muatSesi, useSesi } from '@/lib/auth/sesi-klien';
 
 export interface SiteHeaderProps {
   /** 'solid' untuk halaman internal, 'transparent' untuk overlay di atas hero beranda */
@@ -29,12 +29,14 @@ const NAV_LINKS = [
  */
 export function SiteHeader({ mode = 'solid', className }: SiteHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const user = getCurrentUser(useDemoState());
+  const { user } = useSesi();
   const router = useRouter();
 
-  function handleLogout() {
-    logout();
+  async function handleLogout() {
+    await keluarAction();
+    await muatSesi(true);
     router.push('/');
+    router.refresh();
   }
 
   useEffect(() => {

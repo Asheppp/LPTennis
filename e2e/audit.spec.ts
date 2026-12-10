@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { loginAs } from './helpers';
+import { loginAs, logout } from './helpers';
 
 const axePath = path.join(process.cwd(), 'node_modules', 'axe-core', 'axe.min.js');
 
@@ -33,6 +33,8 @@ test.describe('Audit aksesibilitas (axe) & performa/stabilitas layout', () => {
   test('halaman publik dan halaman 404 lolos audit axe WCAG 2.1 AA tanpa pelanggaran kritis/serius', async ({
     page,
   }) => {
+    // Sembilan halaman, masing-masing menunggu networkidle; server dev bisa lambat saat kompilasi.
+    test.slow();
     for (const url of [
       '/',
       '/venue/onosant-tennis-court',
@@ -44,8 +46,9 @@ test.describe('Audit aksesibilitas (axe) & performa/stabilitas layout', () => {
       '/kebijakan-privasi',
       '/halaman-tidak-ada',
     ]) {
-      await page.goto(url);
-      await page.waitForLoadState('networkidle');
+      await page.goto(url, { waitUntil: 'load' });
+      // Dev server + HMR membuat networkidle tidak pernah stabil; cukup tunggu render singkat.
+      await page.waitForTimeout(500);
       const violations = await runAxeOnCurrentPage(page);
       const seriousOrCritical = violations.filter(
         (v) => v.impact === 'critical' || v.impact === 'serious',
@@ -69,8 +72,7 @@ test.describe('Audit aksesibilitas (axe) & performa/stabilitas layout', () => {
     ).toEqual([]);
 
     // Keluar lalu audit /admin
-    await page.getByRole('button', { name: 'Keluar' }).click();
-    await page.waitForURL((u) => u.pathname === '/');
+    await logout(page);
 
     await page.goto('/masuk');
     await loginAs(page, 'admin');

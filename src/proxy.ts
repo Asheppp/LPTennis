@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getSupabasePublicEnv } from '@/lib/supabase/env';
 
-/** Halaman yang wajib login, beserta peran yang dibutuhkan (pengecekan peran: Tahap 4). */
+/** Halaman yang wajib login. Peran diperiksa di layout server masing-masing. */
 const PROTECTED: Array<{ prefix: string; peran: 'mitra' | 'admin' }> = [
   { prefix: '/mitra', peran: 'mitra' },
   { prefix: '/admin', peran: 'admin' },
