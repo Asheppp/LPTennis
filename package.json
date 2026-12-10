@@ -15,10 +15,14 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:rls": "vitest run --config vitest.rls.config.ts",
     "db:link": "supabase link",
     "db:migrate": "supabase db push --remote",
+    "db:seed:generate": "vite-node --config vitest.config.ts scripts/generate-seed.ts",
+    "db:seed:data": "vite-node --config vitest.config.ts scripts/seed-data.ts",
     "db:seed": "supabase db query --remote --file supabase/seed.sql",
-    "db:types": "supabase gen types typescript --remote --schema public > src/lib/supabase/database.types.ts"
+    "db:types": "supabase gen types typescript --remote --schema public > src/lib/supabase/database.types.ts",
+    "db:seed:akun": "node scripts/seed-akun.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

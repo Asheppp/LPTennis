@@ -373,3 +373,54 @@ ditambahkan sekarang:
   yang sudah ada.
 - **Pertanyaan terbuka baru:** model persetujuan cookie (opt-in), batas sesi admin 12 jam di
   paket gratis, SMTP untuk undangan mitra.
+
+## 2026-12-10 — Tahap 1 Supabase: skema, RLS, seed
+
+Diterapkan ke proyek `eavlnnuaatefwgrxyxww` lewat MCP Supabase (CLI belum di-link). Berkas di
+`supabase/migrations/` dinamai sesuai versi yang tercatat di database, supaya `db:migrate` tidak
+menerapkannya dua kali.
+
+- **Migrasi:** `skema_awal` (semua tabel PRD §8, constraint, index, fungsi bantu di skema
+  `private`, trigger, view `slot_availability`, RLS), `izin_tabel`, `izin_private_service_role`.
+- **Tabel baru tidak otomatis diberi izin** ke `anon`/`authenticated`/`service_role` di proyek ini
+  (setelan Supabase terbaru). Izin diberikan eksplisit dan minimum: anon hanya SELECT data venue
+  publik + `slot_availability`; authenticated SELECT semua (disaring RLS) dan menulis tabel
+  tertentu; service_role penuh. Aturan ini dicatat di CLAUDE.md untuk migrasi berikutnya.
+- **Kontak resmi dipisah ke `venue_contacts`** (menyimpang dari PRD §8 yang menaruhnya di
+  `venues`; PRD diperbarui). Alasan: RLS bekerja per baris, jadi kolom kontak di `venues` akan ikut
+  terbaca publik. Publik hanya melihat kontak berstatus terverifikasi; kontak yang diubah mitra
+  otomatis kembali belum terverifikasi (trigger).
+- **Penjagaan kolom lewat trigger:** mitra tidak bisa mengubah status, verifikasi, bisa booking,
+  unggulan, data contoh, slug, atau skema biaya venue miliknya; pengguna tidak bisa mengubah peran
+  atau status aktif profilnya. Profil dibuat otomatis dengan peran `pemain`; peran lain hanya dari
+  admin atau skrip server.
+- **Booking ganda:** `unique (court_id, tanggal, jam)` di `booking_slots`; FK komposit memastikan
+  slot sesuai lapangan/tanggal booking, dan lapangan milik venue booking. Baris slot dihapus saat
+  booking batal/hangus (Tahap 3).
+- **`slot_availability`:** view `security_invoker` di atas fungsi `security definer` di skema
+  `private`, hanya mulai hari ini (WIB), hanya court/tanggal/jam/status. Kunci yang lewat
+  `dikunci_sampai` dianggap kosong.
+- **Bertentangan antara prompt dan PRD (dicatat sesuai instruksi prompt):** PROMPT-SUPABASE
+  Tahap 1 menyebut `customers` hanya bisa dibaca admin, sedangkan PRD §6 menyebut data pemesan
+  terlihat oleh admin dan mitra venue terkait. Diambil: tabel `customers` hanya admin; mitra akan
+  mendapat nama/WA pemesan untuk venue miliknya lewat RPC terbatas di Tahap 4.
+- **Seed:** `scripts/seed-rows.ts` membentuk baris dari `src/data/` (sama persis dengan
+  prototipe), dipakai `generate-seed.ts` → `supabase/seed.sql` (jalur CLI) dan `seed-data.ts`
+  (lewat API dengan secret key, dipakai sekarang). Keduanya idempoten. Skrip TypeScript dijalankan
+  dengan `vite-node` (bawaan Vitest) supaya alias `@/` terbaca; env dibaca dengan `@next/env`.
+- **Akun awal:** `scripts/seed-akun.mjs` membuat admin + mitra OnoSant + mitra Unity dari
+  `SEED_*` di `.env.local` (email bawaan `@lptennis.test`, kata sandi acak 24 karakter yang dibuat
+  saat setup). Akun bisa diganti dengan mengubah `.env.local` lalu menjalankan ulang skrip.
+- **Foto** masih menunjuk `public/venues/...` (`storage_path`); dipindah ke Storage di Tahap 2.
+- **Tes RLS** (`npm run test:rls`, `supabase/tests/rls.test.ts`) terpisah dari `npm test` karena
+  butuh jaringan dan `.env.local`. 12 tes: anon tidak bisa membaca customers/booking/log, anon
+  hanya melihat venue publik dan kontak terverifikasi, mitra OnoSant tidak bisa mengubah venue
+  Unity atau kolom khusus admin atau perannya sendiri, admin bisa membaca semuanya.
+- **Advisor Supabase:** keamanan bersih kecuali "leaked password protection" (setelan Auth di
+  dashboard). Perbaikan performa (memecah kebijakan `for all` dan 2 index FK komposit) **ditolak
+  saat konfirmasi**, jadi belum diterapkan; tidak memengaruhi keamanan.
+- **Gangguan jaringan saat tes/seed (2026-12-10):** `npm run test:rls` sempat gagal dengan
+  `fetch failed` setelah ±12 detik (batas koneksi bawaan Node 10 detik), padahal saat dicek DNS
+  (IPv4 saja) dan 20/20 permintaan normal (median 37 ms). Penyebabnya koneksi yang putus sesaat,
+  bukan RLS. `scripts/fetch-ulang.mjs` kini dipakai tes RLS dan skrip seed: kegagalan jaringan
+  diulang hingga 3 kali dengan jeda; respons HTTP (termasuk penolakan server) tidak pernah diulang.

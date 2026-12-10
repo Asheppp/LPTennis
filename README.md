@@ -4,8 +4,9 @@ Website pencarian, perbandingan jadwal kosong, dan booking lapangan tenis se-Kot
 
 Branch `supabase` sedang mengubah prototipe data dummy (branch `prototype-dummy`, diarsipkan)
 menjadi **website dinamis dengan Supabase** (PRD v0.4 §1.1), bertahap sesuai
-[docs/PROMPT-SUPABASE.md](docs/PROMPT-SUPABASE.md). **Status: Tahap 0 (fondasi) selesai.** Data
-dan login di halaman masih dari prototipe dummy sampai tahap berikutnya.
+[docs/PROMPT-SUPABASE.md](docs/PROMPT-SUPABASE.md). **Status: Tahap 1 (skema database, RLS, seed) selesai.**
+Database sudah berisi 19 venue dan akun admin + 2 mitra, tetapi halaman website masih membaca data
+prototipe dummy sampai Tahap 2 (data venue) dan Tahap 4 (login).
 
 - Spesifikasi produk (v0.4): [docs/PRD.md](docs/PRD.md)
 - Website admin: [docs/PRD-ADMIN.md](docs/PRD-ADMIN.md) · [docs/DESIGN-ADMIN.md](docs/DESIGN-ADMIN.md)
@@ -70,11 +71,22 @@ Buka http://localhost:3000. Tanpa `.env.local` aplikasi tetap jalan dalam mode p
 Setelah `.env.local` terisi, `/mitra` dan `/admin` diarahkan ke `/masuk` bila belum masuk
 dengan akun Supabase.
 
-| Skrip                | Fungsi                                                              |
-| -------------------- | ------------------------------------------------------------------- |
-| `npm run db:migrate` | Terapkan migrasi di `supabase/migrations/` ke proyek yang terhubung |
-| `npm run db:seed`    | Jalankan `supabase/seed.sql` di proyek yang terhubung               |
-| `npm run db:types`   | Buat ulang `src/lib/supabase/database.types.ts` dari skema proyek   |
+Mengisi database dari nol (proyek baru):
+
+1. Terapkan migrasi: `npm run db:migrate` (atau lewat MCP Supabase).
+2. Isi data venue: `npm run db:seed:data` (atau `npm run db:seed` bila CLI sudah di-link).
+3. Isi `SEED_*` di `.env.local` (email dan kata sandi ≥ 12 karakter), lalu `npm run db:seed:akun`.
+4. Cek kebijakan akses: `npm run test:rls`.
+
+| Skrip                      | Fungsi                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------- |
+| `npm run db:migrate`       | Terapkan migrasi di `supabase/migrations/` ke proyek yang terhubung                   |
+| `npm run db:seed`          | Jalankan `supabase/seed.sql` di proyek yang terhubung (lewat CLI)                     |
+| `npm run db:seed:generate` | Buat ulang `supabase/seed.sql` dari data di `src/data/`                               |
+| `npm run db:seed:data`     | Isi data venue lewat API dengan secret key (tanpa CLI); isinya sama dengan `seed.sql` |
+| `npm run db:seed:akun`     | Buat/perbarui akun admin dan 2 mitra dari variabel `SEED_*` di `.env.local`           |
+| `npm run test:rls`         | Uji kebijakan RLS terhadap proyek Supabase sungguhan                                  |
+| `npm run db:types`         | Buat ulang `src/lib/supabase/database.types.ts` dari skema proyek                     |
 
 Perintah yang mengubah database hosted meminta konfirmasi; untuk otomatisasi set
 `SUPABASE_YES=1` di shell (bukan di `.env`).

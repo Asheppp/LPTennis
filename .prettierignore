@@ -8,3 +8,6 @@ test-results
 docs/PRD.md
 docs/DESIGN.md
 
+supabase/seed.sql
+src/lib/supabase/database.types.ts
+supabase/.temp

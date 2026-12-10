@@ -21,7 +21,9 @@ Router (dengan server, bukan static export), React 19, TypeScript strict, Tailwi
 
 1. **Backend = Supabase.** Postgres, Auth, Storage, Realtime lewat klien di `src/lib/supabase/`
    (`server.ts`, `client.ts`, `admin.ts`). Jangan menambah ORM atau auth library lain. RLS aktif
-   di semua tabel sejak migrasi pertama. Skema hanya lewat `supabase/migrations/`.
+   di semua tabel sejak migrasi pertama. Skema hanya lewat `supabase/migrations/`. Proyek tidak
+   memberi izin otomatis ke tabel baru: setiap migrasi yang menambah tabel wajib menulis `grant`
+   untuk anon/authenticated/service_role. Nama berkas migrasi = versi yang tercatat di database.
    `npm install && npm run dev` tetap jalan tanpa `.env.local` (mode prototipe) selama tahap
    perpindahan belum selesai.
 2. **Semua akses data lewat `src/lib/store/`.** Komponen dan halaman tidak boleh mengimpor
@@ -62,7 +64,10 @@ npm start           # next start
 npm run test:e2e    # Playwright, butuh Chrome; dev server port 3000 dengan env Supabase kosong
 npm run db:link     # hubungkan Supabase CLI ke proyek (sekali)
 npm run db:migrate  # terapkan supabase/migrations/ ke proyek terhubung
-npm run db:seed     # jalankan supabase/seed.sql
+npm run db:seed     # jalankan supabase/seed.sql (CLI)
+npm run db:seed:data   # isi data venue lewat API (secret key), sama dengan seed.sql
+npm run db:seed:akun   # akun admin + 2 mitra dari SEED_* di .env.local
+npm run test:rls    # tes RLS terhadap proyek Supabase sungguhan
 npm run db:types    # buat ulang src/lib/supabase/database.types.ts
 node scripts/generate-og.mjs   # buat ulang public/og.png
 ```

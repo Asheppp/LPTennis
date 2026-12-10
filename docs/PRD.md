@@ -337,8 +337,9 @@ Skema lengkap dibuat sebagai migrasi di `supabase/migrations/`. Nama kolom memak
 
 | Tabel | Kolom utama |
 |---|---|
-| `venues` | id, nama, slug, kecamatan, alamat, lat, lng, jam_buka, jam_tutup, jam_lampu, parkir_mobil, parkir_motor, parkir_catatan, aturan, kontak_resmi, kontak_terverifikasi, status (mitra / info_saja / instansi / draf), terverifikasi, bisa_booking, unggulan, urutan_unggulan, data_contoh, dibuat_pada |
-| `venue_photos` | id, venue_id, storage_path, kategori (lapangan / parkir / ruang_ganti / lainnya), urutan, kredit |
+| `venues` | id, nama, slug, kecamatan, alamat, lat, lng, jam_buka, jam_tutup, jam_lampu, parkir_mobil, parkir_motor, parkir_catatan, aturan, status (mitra / info_saja / instansi / draf), terverifikasi, bisa_booking, unggulan, urutan_unggulan, data_contoh, dibuat_pada |
+| `venue_contacts` | venue_id, kontak_resmi, kontak_terverifikasi, diverifikasi_oleh, diverifikasi_pada. Dipisah dari `venues` supaya publik hanya bisa membaca kontak yang sudah diverifikasi admin |
+| `venue_photos` | id, venue_id, storage_path, alt, kategori (lapangan / parkir / ruang_ganti / lainnya), urutan, kredit_nama, kredit_url |
 | `facilities`, `venue_facilities` | daftar fasilitas dan relasinya ke venue |
 | `courts` | id, venue_id, nama, permukaan, indoor, lampu, aktif |
 | `price_rules` | id, court_id, hari (weekday / weekend), jam_mulai, jam_selesai, harga_per_jam |
